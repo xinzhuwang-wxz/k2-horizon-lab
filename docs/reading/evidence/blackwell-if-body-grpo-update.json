@@ -1,0 +1,222 @@
+{
+  "run": "/root/autodl-tmp/k2-horizon-lab/runs/gpu0-grpo-stage-diagnostics/if-512-body-update",
+  "summary": {
+    "status": "updated",
+    "groups_observed": 2,
+    "groups_informative": 1,
+    "optimizer_updates": 2,
+    "updates_with_nonzero_weight_probe_delta": 2,
+    "train_sample_reward_mean": 0.125,
+    "heldout_before": 1.0,
+    "heldout_after": 1.0,
+    "saved_checkpoint": "checkpoint"
+  },
+  "manifest": {
+    "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+    "input_config_sha256": "11b8d9f820b13a74b404864dc167495bdcbb6cbf1719273a770023f0a772467e",
+    "reference_checkpoint_id": null,
+    "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+    "train_ids": [
+      "if-train-01",
+      "if-train-02",
+      "if-train-03",
+      "if-train-04",
+      "if-train-05",
+      "if-train-06",
+      "if-train-07",
+      "if-train-08"
+    ],
+    "heldout_ids": [
+      "if-heldout-01",
+      "if-heldout-02",
+      "if-heldout-03",
+      "if-heldout-04"
+    ],
+    "options": {
+      "self_test": false,
+      "model": "models/merge-rl_code2",
+      "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+      "output": "runs/gpu0-grpo-stage-diagnostics/if-512-body-update",
+      "fixture": "/root/autodl-tmp/k2-horizon-lab/setup/grpo-choice/stages-grpo/prompts.json",
+      "domain": "if",
+      "two_choice": false,
+      "device": "cuda:0",
+      "compute": "bf16",
+      "attention": "sdpa",
+      "chat": true,
+      "k2_final_answer": true,
+      "trust_remote_code": true,
+      "probe_only": false,
+      "reference": null,
+      "reference_id": null,
+      "beta": 0.0,
+      "seed": 51,
+      "max_groups": 4,
+      "max_updates": 2,
+      "group_size": 4,
+      "updates_per_group": 2,
+      "max_new_tokens": 512,
+      "lr": 5e-06,
+      "clip": 0.2,
+      "grad_clip": 1.0,
+      "choice_token_ids": null,
+      "k2_reasoning_close_id": 64030
+    },
+    "torch_version": "2.12.1+cu130",
+    "dtype": "float32 parameters; optional BF16 autocast",
+    "objective": "completion-only token mean, clipped GRPO and optional sampled k3 reference KL",
+    "action_support": null,
+    "scope": "reduced diagnostic, independent of the original RL360 execution"
+  },
+  "groups": [
+    {
+      "group": 1,
+      "case": "if-train-08",
+      "informative": false,
+      "reward_mean": 0.0,
+      "reward_std_population": 0.0,
+      "samples": [
+        {
+          "case": "if-train-08",
+          "reward": 0.0,
+          "completion_tokens": 512,
+          "completion_excerpt": ""
+        },
+        {
+          "case": "if-train-08",
+          "reward": 0.0,
+          "completion_tokens": 512,
+          "completion_excerpt": ""
+        },
+        {
+          "case": "if-train-08",
+          "reward": 0.0,
+          "completion_tokens": 512,
+          "completion_excerpt": ""
+        },
+        {
+          "case": "if-train-08",
+          "reward": 0.0,
+          "completion_tokens": 512,
+          "completion_excerpt": ""
+        }
+      ]
+    },
+    {
+      "group": 2,
+      "case": "if-train-03",
+      "informative": true,
+      "reward_mean": 0.25,
+      "reward_std_population": 0.4330126941204071,
+      "samples": [
+        {
+          "case": "if-train-03",
+          "reward": 0.0,
+          "completion_tokens": 512,
+          "completion_excerpt": ""
+        },
+        {
+          "case": "if-train-03",
+          "reward": 1.0,
+          "completion_tokens": 403,
+          "completion_excerpt": "\nmoon,stone"
+        },
+        {
+          "case": "if-train-03",
+          "reward": 0.0,
+          "completion_tokens": 132,
+          "completion_excerpt": "\n- *Print these words separated by one comma and no spaces:* \"moon and stone\""
+        },
+        {
+          "case": "if-train-03",
+          "reward": 0.0,
+          "completion_tokens": 512,
+          "completion_excerpt": ""
+        }
+      ],
+      "updates": [
+        {
+          "loss_per_target": -0.019627696508930002,
+          "entropy_nats_per_target": 1.0156194504596545,
+          "reference_kl_proxy_per_target": null,
+          "grad_norm_before_clipping": 6.143962383270264,
+          "weight_probe": "lm_head.weight",
+          "weight_probe_max_abs_delta": 4.9853697419166565e-06,
+          "target_tokens": 1559
+        },
+        {
+          "loss_per_target": -0.042041810373987736,
+          "entropy_nats_per_target": 1.023050559033485,
+          "reference_kl_proxy_per_target": null,
+          "grad_norm_before_clipping": 6.901120185852051,
+          "weight_probe": "lm_head.weight",
+          "weight_probe_max_abs_delta": 4.978850483894348e-06,
+          "target_tokens": 1559
+        }
+      ]
+    }
+  ],
+  "heldout_before": {
+    "accuracy": 1.0,
+    "count": 4,
+    "samples": [
+      {
+        "case": "if-heldout-01",
+        "reward": 1.0,
+        "completion_tokens": 100,
+        "completion_excerpt": "\nFOG"
+      },
+      {
+        "case": "if-heldout-02",
+        "reward": 1.0,
+        "completion_tokens": 200,
+        "completion_excerpt": "\n(elm)"
+      },
+      {
+        "case": "if-heldout-03",
+        "reward": 1.0,
+        "completion_tokens": 261,
+        "completion_excerpt": "\ngrain:4"
+      },
+      {
+        "case": "if-heldout-04",
+        "reward": 1.0,
+        "completion_tokens": 199,
+        "completion_excerpt": "\nC/T"
+      }
+    ]
+  },
+  "heldout_after": {
+    "accuracy": 1.0,
+    "count": 4,
+    "samples": [
+      {
+        "case": "if-heldout-01",
+        "reward": 1.0,
+        "completion_tokens": 56,
+        "completion_excerpt": "\nFOG"
+      },
+      {
+        "case": "if-heldout-02",
+        "reward": 1.0,
+        "completion_tokens": 219,
+        "completion_excerpt": "\n(elm)"
+      },
+      {
+        "case": "if-heldout-03",
+        "reward": 1.0,
+        "completion_tokens": 238,
+        "completion_excerpt": "\ngrain:4"
+      },
+      {
+        "case": "if-heldout-04",
+        "reward": 1.0,
+        "completion_tokens": 302,
+        "completion_excerpt": "\nC/T"
+      }
+    ]
+  },
+  "checkpoint_sha256": "dcc7c6677e5b08507321b343799b8ced786653fb19efcd6e74fe656fec53b6d8",
+  "checkpoint_file": "checkpoint/model.safetensors",
+  "script_sha256": "c18c4003f629572b124cc6c233c3807cba7a1bfdbf06031d9cdb91bdd9692e80"
+}

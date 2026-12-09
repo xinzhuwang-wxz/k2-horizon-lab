@@ -1,0 +1,296 @@
+{
+  "scope": "Probe-only scoring comparison. Same fixed Code2 weight, prompt sequence, seeds, 512-token limit and sampling parameters; per-sample lengths matched. The logs do not contain rollout token hashes.",
+  "script_sha256": "c18c4003f629572b124cc6c233c3807cba7a1bfdbf06031d9cdb91bdd9692e80",
+  "runs": {
+    "whole": {
+      "manifest": {
+        "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+        "input_config_sha256": "11b8d9f820b13a74b404864dc167495bdcbb6cbf1719273a770023f0a772467e",
+        "reference_checkpoint_id": null,
+        "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+        "train_ids": [
+          "if-train-01",
+          "if-train-02",
+          "if-train-03",
+          "if-train-04",
+          "if-train-05",
+          "if-train-06",
+          "if-train-07",
+          "if-train-08"
+        ],
+        "heldout_ids": [
+          "if-heldout-01",
+          "if-heldout-02",
+          "if-heldout-03",
+          "if-heldout-04"
+        ],
+        "options": {
+          "self_test": false,
+          "model": "models/merge-rl_code2",
+          "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+          "output": "runs/gpu0-grpo-stage-diagnostics/if-512-whole",
+          "fixture": "/root/autodl-tmp/k2-horizon-lab/setup/grpo-choice/stages-grpo/prompts.json",
+          "domain": "if",
+          "two_choice": false,
+          "device": "cuda:0",
+          "compute": "bf16",
+          "attention": "sdpa",
+          "chat": true,
+          "k2_final_answer": false,
+          "trust_remote_code": true,
+          "probe_only": true,
+          "reference": null,
+          "reference_id": null,
+          "beta": 0.0,
+          "seed": 51,
+          "max_groups": 4,
+          "max_updates": 2,
+          "group_size": 4,
+          "updates_per_group": 2,
+          "max_new_tokens": 512,
+          "lr": 5e-06,
+          "clip": 0.2,
+          "grad_clip": 1.0,
+          "choice_token_ids": null,
+          "k2_reasoning_close_id": null
+        },
+        "torch_version": "2.12.1+cu130",
+        "dtype": "float32 parameters; optional BF16 autocast",
+        "objective": "completion-only token mean, clipped GRPO and optional sampled k3 reference KL",
+        "action_support": null,
+        "scope": "reduced diagnostic, independent of the original RL360 execution"
+      },
+      "summary": {
+        "status": "probe_only",
+        "groups_observed": 4,
+        "groups_informative": 0,
+        "optimizer_updates": 0,
+        "updates_with_nonzero_weight_probe_delta": 0,
+        "train_sample_reward_mean": 0.0,
+        "heldout_before": 0.0,
+        "heldout_after": null,
+        "saved_checkpoint": null
+      },
+      "groups": [
+        {
+          "group": 1,
+          "case": "if-train-08",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            512,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "group": 2,
+          "case": "if-train-03",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            512,
+            403,
+            132,
+            512
+          ]
+        },
+        {
+          "group": 3,
+          "case": "if-train-01",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            512,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "group": 4,
+          "case": "if-train-02",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            414,
+            512,
+            179,
+            512
+          ]
+        }
+      ]
+    },
+    "body": {
+      "manifest": {
+        "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+        "input_config_sha256": "11b8d9f820b13a74b404864dc167495bdcbb6cbf1719273a770023f0a772467e",
+        "reference_checkpoint_id": null,
+        "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+        "train_ids": [
+          "if-train-01",
+          "if-train-02",
+          "if-train-03",
+          "if-train-04",
+          "if-train-05",
+          "if-train-06",
+          "if-train-07",
+          "if-train-08"
+        ],
+        "heldout_ids": [
+          "if-heldout-01",
+          "if-heldout-02",
+          "if-heldout-03",
+          "if-heldout-04"
+        ],
+        "options": {
+          "self_test": false,
+          "model": "models/merge-rl_code2",
+          "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+          "output": "runs/gpu0-grpo-stage-diagnostics/if-512-body",
+          "fixture": "/root/autodl-tmp/k2-horizon-lab/setup/grpo-choice/stages-grpo/prompts.json",
+          "domain": "if",
+          "two_choice": false,
+          "device": "cuda:0",
+          "compute": "bf16",
+          "attention": "sdpa",
+          "chat": true,
+          "k2_final_answer": true,
+          "trust_remote_code": true,
+          "probe_only": true,
+          "reference": null,
+          "reference_id": null,
+          "beta": 0.0,
+          "seed": 51,
+          "max_groups": 4,
+          "max_updates": 2,
+          "group_size": 4,
+          "updates_per_group": 2,
+          "max_new_tokens": 512,
+          "lr": 5e-06,
+          "clip": 0.2,
+          "grad_clip": 1.0,
+          "choice_token_ids": null,
+          "k2_reasoning_close_id": 64030
+        },
+        "torch_version": "2.12.1+cu130",
+        "dtype": "float32 parameters; optional BF16 autocast",
+        "objective": "completion-only token mean, clipped GRPO and optional sampled k3 reference KL",
+        "action_support": null,
+        "scope": "reduced diagnostic, independent of the original RL360 execution"
+      },
+      "summary": {
+        "status": "probe_only",
+        "groups_observed": 4,
+        "groups_informative": 2,
+        "optimizer_updates": 0,
+        "updates_with_nonzero_weight_probe_delta": 0,
+        "train_sample_reward_mean": 0.125,
+        "heldout_before": 1.0,
+        "heldout_after": null,
+        "saved_checkpoint": null
+      },
+      "groups": [
+        {
+          "group": 1,
+          "case": "if-train-08",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            512,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "group": 2,
+          "case": "if-train-03",
+          "informative": true,
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            512,
+            403,
+            132,
+            512
+          ]
+        },
+        {
+          "group": 3,
+          "case": "if-train-01",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            512,
+            512,
+            512,
+            512
+          ]
+        },
+        {
+          "group": 4,
+          "case": "if-train-02",
+          "informative": true,
+          "rewards": [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          "completion_tokens": [
+            414,
+            512,
+            179,
+            512
+          ]
+        }
+      ],
+      "rewarded_examples": [
+        {
+          "case": "if-train-03",
+          "text": "\nmoon,stone"
+        },
+        {
+          "case": "if-train-02",
+          "text": "\nPLUM"
+        }
+      ]
+    }
+  }
+}

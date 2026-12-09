@@ -107,8 +107,25 @@
           </div>
           <figcaption>按完成 token 数是否等于 128 计数。三个探针的已采训练奖励都为零。</figcaption>
         </figure>
-        <p>IF 例题要求把 <samp>zip</samp> 重复并以下划线相连。首条回复仍在复述和解释指令，没输出评分器要求的单独字符串。STEM 的首条回复已经在推理中算出 <samp>6 m/s</samp>，仍未以模板要求的最终答案行结束。128 token 上限与评分范围都可能掩盖正式答案。因此接下来的指令实验先放宽长度，再用相同采样设置比较整段评分与正文评分。</p>
+        <p>IF 例题要求把 <samp>zip</samp> 重复并以下划线相连。首条回复仍在复述和解释指令，没输出评分器要求的单独字符串。STEM 的首条回复已经在推理中算出 <samp>6 m/s</samp>，仍未以模板要求的最终答案行结束。128 token 上限与评分范围都可能掩盖正式答案。因此先把指令实验的上限放宽到 512，再用相同采样设置比较整段评分与正文评分。</p>
+        <p>高推理模板预填了开始标记。解码会先产出推理，读到对应的结束标记后才进入正文。IF 的精确匹配应该在正文上执行。把切分放在 token 层，可以在去掉特殊 token 之前找到这个边界。</p>
+        <pre tabindex="0"><code>def k2_final_token_ids(completion, close_id):
+    close_positions = (completion == close_id).nonzero(as_tuple=True)[0]
+    if close_positions.numel() == 0:
+        return completion[:0]
+    return completion[close_positions[0].item() + 1:]</code></pre>
+        <ol class="call-path" start="168">
+          <li>输入只含生成后的 token，以及 tokenizer 核对过的高推理结束标记 ID。</li>
+          <li>找出所有结束标记所在的位置。</li>
+          <li>检查生成是否到达正文分界。</li>
+          <li>若没有结束标记，正文为空，精确匹配不会给正奖励。</li>
+          <li>取第一个结束标记后的 token，随后才解码和评分。</li>
+        </ol>
+        <p>评分函数收到正文，训练循环保留完整生成序列，概率和梯度仍覆盖整个回复。这样可以单独观察奖励读数发生了什么变化。</p>
+        <p>两条探针从同一 Code2 权重起跑，共用高推理模板、种子、提示顺序和采样参数。16 对回复长度逐条一致，日志未保存逐 token 哈希。整段评分答对 0 条，正文评分识别出了 <samp>moon,stone</samp> 和 <samp>PLUM</samp>，各让一组出现奖励方差。固定四题留出集在整段规则下为 0/4，在正文规则下为 4/4。两条探针都未更新模型。</p>
+        <p>看到奖励有方差后，另起一次同权重短训练。第二组的奖励为 [0, 1, 0, 0]，触发两次优化更新，每次使用 1,559 个目标 token。两步的输出头探针最大变化约 4.99 × 10<sup>−6</sup> 与 4.98 × 10<sup>−6</sup>。正文评分的四题留出仍为 4/4。此次训练验证了奖励能进入实际优化，四题已经到达满分，无法用来量化提升。</p>
         <p class="sources"><a href="evidence/blackwell-stage-grpo-reward-probes.json">三个探针的父权重、原始奖励和实际长度</a></p>
+        <p class="sources"><a href="evidence/blackwell-if-body-scoring-pair.json">512 token 评分对照</a> · <a href="evidence/blackwell-if-body-grpo-update.json">两次更新、留出结果和检查点摘要</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/41871da2f0bad70988861899bde9f4e15f9f6758/scripts/stages-run-grpo.py#L168-L172">结束标记定位</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/41871da2f0bad70988861899bde9f4e15f9f6758/scripts/stages-run-grpo.py#L203-L214">正文评分与完整序列保留</a></p>
       </section>
     </article>
   </main>
