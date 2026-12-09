@@ -1,0 +1,257 @@
+{
+  "published_revision": "80ff53c554af345e8d18930ad2b5b9413d13a8f7",
+  "verified_shard_sha256": {
+    "model-00001-of-00028.safetensors": "9faad58067a23e82e382375492b0cdd6588150c49f2b52a0f8ef1f8ba7621c57",
+    "model-00002-of-00028.safetensors": "1e2f5667383f4b5b953333688d2caf8369031560d32948cf26671e77d146ee2a",
+    "model-00003-of-00028.safetensors": "ef7a1b97edb7ae5958d51b85543f8122694244a33007835d8c883beebb98422d",
+    "model-00004-of-00028.safetensors": "1931dc2772b24922d4a2625984fc8e8475db6907c50bc7459085768d107acced",
+    "model-00005-of-00028.safetensors": "1550c4b2a05765e3c12c0c467e1b6de91c9901008686921d4a0c7b7b5cfa3ebf",
+    "model-00006-of-00028.safetensors": "71f34b664256a9b2856eca1ae41aa92ce4229d098183a81696e2796fa026a04f",
+    "model-00007-of-00028.safetensors": "0db99811044331568eaa4d2fe6fc7a91c2b44e63e8863f66b4dc5d809b9d6e0e",
+    "model-00008-of-00028.safetensors": "57c77d0c99bb7eb5a45347c9af7c787837697c3ca9f96146094710d09d0a36c8",
+    "model-00009-of-00028.safetensors": "970fdb0a710e04c3db1b195322b95a726478d48bc3524fd6fc2873733bc37c0c",
+    "model-00010-of-00028.safetensors": "723630c44ea9efd0c6dcdc0f259838411f29338980ab216580ff47366f451fea",
+    "model-00011-of-00028.safetensors": "a95717435830a0200221c8519e7a1315bdee79e88db6dcbd395ec290215f03d6",
+    "model-00012-of-00028.safetensors": "ed7839af9e13030e3fdfa44e3cdca187e823fade4494e3d30a3f6188db887d2e",
+    "model-00013-of-00028.safetensors": "f879212bfe8e239e6fea575def70424cbb3cf4a385adb629cf37d3b61f6ebef4",
+    "model-00014-of-00028.safetensors": "c9120503642c989f397f94f87109f004bc0d4c0d878414c1d02330a80c64ff21",
+    "model-00015-of-00028.safetensors": "0f4ea99691da8017139878c5cfc7d2ebb37beb798768857ea8629502ef8a34aa",
+    "model-00016-of-00028.safetensors": "84e050bcc2d25053b22b6d91d6d4deb5256be3a652d3c8b7a33a3e398d4b3db0",
+    "model-00017-of-00028.safetensors": "b33b6e05903de1bd4b789f25a101d519827dd9768d084b3695a76eb5af59c2b4",
+    "model-00018-of-00028.safetensors": "b7abaa22a1d8af4c02ce34ed8445e59aa5269ba7371f5e1d4c1fb866c277a87d",
+    "model-00019-of-00028.safetensors": "80a35351ec42857b672eb12293613adc9d2da6555222915c642f32e381121f82",
+    "model-00020-of-00028.safetensors": "dde506cedc52fa52e9d56162d3cf91843b2bae4ff2251920a9b63fd3aeb17828",
+    "model-00021-of-00028.safetensors": "d2dafecd9fade15f8e645bf5b0c1fde0ae358bccc86f4a9dd114aaf7dc271957",
+    "model-00022-of-00028.safetensors": "8354d5e6b813b644387dc8275a95f576f4c3b73f40c20e5f48c1b67663c7e28c",
+    "model-00023-of-00028.safetensors": "cf8541bae8b62e96cd625c28755abc3f79bddc781ff81b133021622c6e318111",
+    "model-00024-of-00028.safetensors": "b23b07555ffd03173e5faa6aa176fa8eb78d9738455e593ff148513571d9142a",
+    "model-00025-of-00028.safetensors": "99efb9619494c07a9499f633edd300c1cb9d2ffab6c519b15413eb2e1f134d29",
+    "model-00026-of-00028.safetensors": "0d2dfb1aafc3c35fc56f3236131824b3732143d472c9ad498884214c61d80e1e",
+    "model-00027-of-00028.safetensors": "003b9f66e2efde9d9670fab427132d7130caea1ce9405a494afe9c3a8ba5e0cf",
+    "model-00028-of-00028.safetensors": "31b48f515ca000dc7d2106c94435a040e1f4c2ee89c225ed428a77bb155b25f1"
+  },
+  "published_weight_validation": [
+    "models/merge-rl_rl-merged/model-00001-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00002-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00003-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00004-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00005-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00006-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00007-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00008-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00009-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00010-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00011-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00012-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00013-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00014-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00015-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00016-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00017-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00018-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00019-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00020-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00021-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00022-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00023-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00024-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00025-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00026-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00027-of-00028.safetensors: OK",
+    "models/merge-rl_rl-merged/model-00028-of-00028.safetensors: OK"
+  ],
+  "script_sha256": "53669db3117c6c11ef5f06ef4f7ea627c11466566b16fb52397a9d5c212dce71",
+  "scope": "All 255 logical BF16 tensors, independent of file layout; pure weights before MOPD.",
+  "result": {
+    "formula": "BF16(Code2 + a*(IF-Code2) + b*(STEM-Code2))",
+    "fit_target": "observed BF16 merged delta, unweighted least squares in FP64 over sampled coordinates",
+    "fit": {
+      "inferred_if_coefficient": 1.0018379842398328,
+      "inferred_stem_coefficient": 0.4952995479431517,
+      "sampled_coordinates": 369152,
+      "coordinates_with_any_expert_delta": 69773,
+      "gram_rank": 2,
+      "gram_condition_number": 4.063355179155975
+    },
+    "layout": {
+      "compatible_tensors": 255,
+      "total_coordinates": 1078285824,
+      "fit_tensors": 191,
+      "heldout_tensors": 64,
+      "holdout_selection": "zero-based sorted tensor index modulo four equals zero",
+      "sample_per_tensor": 2048,
+      "seed": 42
+    },
+    "candidate_effective_coefficients_if_stem": {
+      "fitted_least_squares": [
+        1.0018379842398328,
+        0.4952995479431517
+      ],
+      "manifest_values_as_effective_coefficients": [
+        1.0,
+        0.5
+      ],
+      "manifest_values_swapped": [
+        0.5,
+        1.0
+      ],
+      "balanced_deltas": [
+        0.5,
+        0.5
+      ],
+      "unit_deltas": [
+        1.0,
+        1.0
+      ],
+      "code2_only": [
+        0.0,
+        0.0
+      ]
+    },
+    "heldout": {
+      "fitted_least_squares": {
+        "coordinates": 318919680,
+        "bf16_exact": 300980830,
+        "bf16_exact_fraction": 0.9437511977937517,
+        "published_changes_vs_base": 42224538,
+        "bf16_exact_on_published_changes": 25950616,
+        "bf16_exact_fraction_on_published_changes": 0.6145861441989016,
+        "rmse_after_bf16_cast": 7.270169828731418e-06,
+        "max_abs_error_after_bf16_cast": 0.00048828125
+      },
+      "manifest_values_as_effective_coefficients": {
+        "coordinates": 318919680,
+        "bf16_exact": 318919680,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 42224538,
+        "bf16_exact_on_published_changes": 42224538,
+        "bf16_exact_fraction_on_published_changes": 1.0,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      },
+      "manifest_values_swapped": {
+        "coordinates": 318919680,
+        "bf16_exact": 284425652,
+        "bf16_exact_fraction": 0.8918410177760118,
+        "published_changes_vs_base": 42224538,
+        "bf16_exact_on_published_changes": 20587545,
+        "bf16_exact_fraction_on_published_changes": 0.48757300790360336,
+        "rmse_after_bf16_cast": 8.866722141824465e-06,
+        "max_abs_error_after_bf16_cast": 0.000244140625
+      },
+      "balanced_deltas": {
+        "coordinates": 318919680,
+        "bf16_exact": 299886487,
+        "bf16_exact_fraction": 0.9403197914910739,
+        "published_changes_vs_base": 42224538,
+        "bf16_exact_on_published_changes": 24306446,
+        "bf16_exact_fraction_on_published_changes": 0.5756474114648691,
+        "rmse_after_bf16_cast": 4.230419046533903e-06,
+        "max_abs_error_after_bf16_cast": 0.0001220703125
+      },
+      "unit_deltas": {
+        "coordinates": 318919680,
+        "bf16_exact": 288006602,
+        "bf16_exact_fraction": 0.903069393522532,
+        "published_changes_vs_base": 42224538,
+        "bf16_exact_on_published_changes": 24149870,
+        "bf16_exact_fraction_on_published_changes": 0.571939235901172,
+        "rmse_after_bf16_cast": 7.832410463439282e-06,
+        "max_abs_error_after_bf16_cast": 0.000244140625
+      },
+      "code2_only": {
+        "coordinates": 318919680,
+        "bf16_exact": 276695142,
+        "bf16_exact_fraction": 0.8676013408768001,
+        "published_changes_vs_base": 42224538,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": 0.0,
+        "rmse_after_bf16_cast": 1.0057276763967344e-05,
+        "max_abs_error_after_bf16_cast": 0.00048828125
+      },
+      "merge360_replay": {
+        "coordinates": 318919680,
+        "bf16_exact": 318919680,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 42224538,
+        "bf16_exact_on_published_changes": 42224538,
+        "bf16_exact_fraction_on_published_changes": 1.0,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      }
+    },
+    "heldout_scope": "every coordinate in held-out tensors",
+    "all_tensor_scan": {
+      "fitted_least_squares": {
+        "coordinates": 1078285824,
+        "bf16_exact": 1009951748,
+        "bf16_exact_fraction": 0.9366271219754068,
+        "published_changes_vs_base": 153472962,
+        "bf16_exact_on_published_changes": 91645676,
+        "bf16_exact_fraction_on_published_changes": 0.5971454177055631,
+        "rmse_after_bf16_cast": 7.867878710434706e-06,
+        "max_abs_error_after_bf16_cast": 0.00048828125
+      },
+      "manifest_values_as_effective_coefficients": {
+        "coordinates": 1078285824,
+        "bf16_exact": 1078285824,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 153472962,
+        "bf16_exact_on_published_changes": 153472962,
+        "bf16_exact_fraction_on_published_changes": 1.0,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      },
+      "manifest_values_swapped": {
+        "coordinates": 1078285824,
+        "bf16_exact": 951876959,
+        "bf16_exact_fraction": 0.8827686850865991,
+        "published_changes_vs_base": 153472962,
+        "bf16_exact_on_published_changes": 75959145,
+        "bf16_exact_fraction_on_published_changes": 0.4949350296634009,
+        "rmse_after_bf16_cast": 9.548501014137142e-06,
+        "max_abs_error_after_bf16_cast": 0.00048828125
+      },
+      "balanced_deltas": {
+        "coordinates": 1078285824,
+        "bf16_exact": 1010228587,
+        "bf16_exact_fraction": 0.9368838618803914,
+        "published_changes_vs_base": 153472962,
+        "bf16_exact_on_published_changes": 89737232,
+        "bf16_exact_fraction_on_published_changes": 0.5847103674196371,
+        "rmse_after_bf16_cast": 4.463726279437087e-06,
+        "max_abs_error_after_bf16_cast": 0.0001220703125
+      },
+      "unit_deltas": {
+        "coordinates": 1078285824,
+        "bf16_exact": 960358203,
+        "bf16_exact_fraction": 0.8906341728925484,
+        "published_changes_vs_base": 153472962,
+        "bf16_exact_on_published_changes": 84368220,
+        "bf16_exact_fraction_on_published_changes": 0.5497269284475007,
+        "rmse_after_bf16_cast": 8.484049567721178e-06,
+        "max_abs_error_after_bf16_cast": 0.00048828125
+      },
+      "code2_only": {
+        "coordinates": 1078285824,
+        "bf16_exact": 924812862,
+        "bf16_exact_fraction": 0.8576694985837077,
+        "published_changes_vs_base": 153472962,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": 0.0,
+        "rmse_after_bf16_cast": 1.0779146574010122e-05,
+        "max_abs_error_after_bf16_cast": 0.00048828125
+      },
+      "merge360_replay": {
+        "coordinates": 1078285824,
+        "bf16_exact": 1078285824,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 153472962,
+        "bf16_exact_on_published_changes": 153472962,
+        "bf16_exact_fraction_on_published_changes": 1.0,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      }
+    }
+  }
+}

@@ -8,7 +8,7 @@
   "official_artifacts": "https://ifm.ai/k2/artifacts/",
   "official_training_logs": "https://wandb.ai/llm360/K2-Horizon-0.9B",
   "refs_api": "https://huggingface.co/api/models/IFM/K2-Horizon-0.9B/refs",
-  "status_scope": "Model repository refs and one published serving revision. Training data are tracked separately.",
+  "status_scope": "Repository refs and separately pinned serving revision. Local paths describe the inventory checkout. new_autodl_weight_verification records verified full weight payloads on the new instance. Training data are tracked separately.",
   "native_resume_state": "No original xLLM optimizer or training-state payload found in these trees. Native resume artifacts are not verified through this inventory.",
   "revisions": [
     {
@@ -127,7 +127,12 @@
           "upstream_payload_sha256": "6392cc67c8dcc7aef1575f94ecdf3c7113b7d0e8f4e7058c4c3c74d4d876c365",
           "xet_hash": "fff9259ff88ef41be3ce31548429f3c086a580330825b7464c04c056297b6a3f",
           "local_sha256": "9809a46ab7bbf264b4e39cf571e14d36bd3d9ab9d369fd99726097174270ab7f",
-          "local_path": "upstream/K2-Horizon-0.9B/model-00000-of-00001.safetensors"
+          "local_path": "upstream/K2-Horizon-0.9B/model-00000-of-00001.safetensors",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/official/model-00000-of-00001.safetensors",
+            "sha256": "6392cc67c8dcc7aef1575f94ecdf3c7113b7d0e8f4e7058c4c3c74d4d876c365",
+            "evidence": "blackwell-serving-transfer-recovery.json"
+          }
         },
         {
           "path": "model.safetensors.index.json",
@@ -275,7 +280,12 @@
           "git_blob_id": "54fe574b29c7730b385e86a1824f4f90baa8961a",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "fea8dedb2b5a954210880d31a6620962f493ae48ef95465a575ee90f2bb4644b",
-          "xet_hash": "2372f87f52e3f74eded86809e11f79eb10291aed43fa3c8aefdbc114e9368cd1"
+          "xet_hash": "2372f87f52e3f74eded86809e11f79eb10291aed43fa3c8aefdbc114e9368cd1",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_stem/model-00000-of-00001.safetensors",
+            "sha256": "fea8dedb2b5a954210880d31a6620962f493ae48ef95465a575ee90f2bb4644b",
+            "evidence": "blackwell-full-merge-replay.json"
+          }
         },
         {
           "path": "model.safetensors.index.json",
@@ -411,7 +421,12 @@
           "git_blob_id": "594fa767a3babe45387c09093be59affc063f319",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "c463bca5ebe2ad9fbe61c69c585a69627845a6a4e03fe4e4edeeee59669b5dc7",
-          "xet_hash": "bde7aee57c3958641bc9fb8a0efb61ef6c6707c268b8dafb3b6564737721918f"
+          "xet_hash": "bde7aee57c3958641bc9fb8a0efb61ef6c6707c268b8dafb3b6564737721918f",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_if/model-00000-of-00001.safetensors",
+            "sha256": "c463bca5ebe2ad9fbe61c69c585a69627845a6a4e03fe4e4edeeee59669b5dc7",
+            "evidence": "blackwell-full-merge-replay.json"
+          }
         },
         {
           "path": "model.safetensors.index.json",
@@ -547,7 +562,12 @@
           "git_blob_id": "1b689da51c487983adf032aef164328039adc4aa",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "8a65edbc15a73420d9771bbb768f39a728f84e1966eb05633bcd01f3b99810cc",
-          "xet_hash": "910644da804fa9d82d5e94d74698561c67065e90f658f331db30cf5ba26967f9"
+          "xet_hash": "910644da804fa9d82d5e94d74698561c67065e90f658f331db30cf5ba26967f9",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_code2/model-00000-of-00001.safetensors",
+            "sha256": "8a65edbc15a73420d9771bbb768f39a728f84e1966eb05633bcd01f3b99810cc",
+            "evidence": "blackwell-full-merge-replay.json"
+          }
         },
         {
           "path": "model.safetensors.index.json",
@@ -9423,7 +9443,12 @@
           "git_blob_id": "8d7d74733131db27e7945b63ef376401c57f3676",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "9faad58067a23e82e382375492b0cdd6588150c49f2b52a0f8ef1f8ba7621c57",
-          "xet_hash": "2556966805dface491e91e95bb4779f18f35cfca8c023c4f8c2cc08aea848736"
+          "xet_hash": "2556966805dface491e91e95bb4779f18f35cfca8c023c4f8c2cc08aea848736",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00001-of-00028.safetensors",
+            "sha256": "9faad58067a23e82e382375492b0cdd6588150c49f2b52a0f8ef1f8ba7621c57",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00002-of-00028.safetensors",
@@ -9431,7 +9456,12 @@
           "git_blob_id": "de62354d0580baa089d9a126d9d207b157578b34",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "1e2f5667383f4b5b953333688d2caf8369031560d32948cf26671e77d146ee2a",
-          "xet_hash": "7f4068d6184870032f6f2d96a902b58b5dc51b82ff9bd0fceb786e174a245bdf"
+          "xet_hash": "7f4068d6184870032f6f2d96a902b58b5dc51b82ff9bd0fceb786e174a245bdf",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00002-of-00028.safetensors",
+            "sha256": "1e2f5667383f4b5b953333688d2caf8369031560d32948cf26671e77d146ee2a",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00003-of-00028.safetensors",
@@ -9439,7 +9469,12 @@
           "git_blob_id": "82e3391dff47182d4145f1b88540d8e710053ddc",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "ef7a1b97edb7ae5958d51b85543f8122694244a33007835d8c883beebb98422d",
-          "xet_hash": "951335ce3ab153b02a07f39064237ef9ecc0b4792142f3a7191e87f10368cf84"
+          "xet_hash": "951335ce3ab153b02a07f39064237ef9ecc0b4792142f3a7191e87f10368cf84",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00003-of-00028.safetensors",
+            "sha256": "ef7a1b97edb7ae5958d51b85543f8122694244a33007835d8c883beebb98422d",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00004-of-00028.safetensors",
@@ -9447,7 +9482,12 @@
           "git_blob_id": "bf243e6576102b8315131cf26417c63a5b63a0bc",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "1931dc2772b24922d4a2625984fc8e8475db6907c50bc7459085768d107acced",
-          "xet_hash": "e443f212163419cb51982cf87e3f1faa5ff28973c8b00c838dc47fc7ae792d8b"
+          "xet_hash": "e443f212163419cb51982cf87e3f1faa5ff28973c8b00c838dc47fc7ae792d8b",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00004-of-00028.safetensors",
+            "sha256": "1931dc2772b24922d4a2625984fc8e8475db6907c50bc7459085768d107acced",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00005-of-00028.safetensors",
@@ -9455,7 +9495,12 @@
           "git_blob_id": "0c97343cec841672fe652ac4e7451716c3cda970",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "1550c4b2a05765e3c12c0c467e1b6de91c9901008686921d4a0c7b7b5cfa3ebf",
-          "xet_hash": "acd4faf57a1074bf6cae5550891ae6b4885be97c6ef58383ee689adf249cd0ca"
+          "xet_hash": "acd4faf57a1074bf6cae5550891ae6b4885be97c6ef58383ee689adf249cd0ca",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00005-of-00028.safetensors",
+            "sha256": "1550c4b2a05765e3c12c0c467e1b6de91c9901008686921d4a0c7b7b5cfa3ebf",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00006-of-00028.safetensors",
@@ -9463,7 +9508,12 @@
           "git_blob_id": "60287ff77f93f91d3a314cd39fee61f81752d3de",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "71f34b664256a9b2856eca1ae41aa92ce4229d098183a81696e2796fa026a04f",
-          "xet_hash": "7cddccae77eddb0dba498fd796c7e55101ae0d8d4a34be5357ea209cbb04a5cd"
+          "xet_hash": "7cddccae77eddb0dba498fd796c7e55101ae0d8d4a34be5357ea209cbb04a5cd",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00006-of-00028.safetensors",
+            "sha256": "71f34b664256a9b2856eca1ae41aa92ce4229d098183a81696e2796fa026a04f",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00007-of-00028.safetensors",
@@ -9471,7 +9521,12 @@
           "git_blob_id": "71b496ccddba55b809a86a5a66b133e00059f985",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "0db99811044331568eaa4d2fe6fc7a91c2b44e63e8863f66b4dc5d809b9d6e0e",
-          "xet_hash": "f76bc2fa4c779d62c2d6f5b28a02f63a0eba28316620cf9e6c1e58f94df29240"
+          "xet_hash": "f76bc2fa4c779d62c2d6f5b28a02f63a0eba28316620cf9e6c1e58f94df29240",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00007-of-00028.safetensors",
+            "sha256": "0db99811044331568eaa4d2fe6fc7a91c2b44e63e8863f66b4dc5d809b9d6e0e",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00008-of-00028.safetensors",
@@ -9479,7 +9534,12 @@
           "git_blob_id": "2a5445331e89cf189f47e4833578600c343bb394",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "57c77d0c99bb7eb5a45347c9af7c787837697c3ca9f96146094710d09d0a36c8",
-          "xet_hash": "e9dc40a04a9098a28132360df119a5c58e4a7ce815727089ada175d407ff86c5"
+          "xet_hash": "e9dc40a04a9098a28132360df119a5c58e4a7ce815727089ada175d407ff86c5",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00008-of-00028.safetensors",
+            "sha256": "57c77d0c99bb7eb5a45347c9af7c787837697c3ca9f96146094710d09d0a36c8",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00009-of-00028.safetensors",
@@ -9487,7 +9547,12 @@
           "git_blob_id": "5bb7046f5fc2b56f1213b1b6db33ee16a14958c6",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "970fdb0a710e04c3db1b195322b95a726478d48bc3524fd6fc2873733bc37c0c",
-          "xet_hash": "8e22e84831810ea97aa4faa5f3a1010755fa0c869fb7be74427e2821aab2e470"
+          "xet_hash": "8e22e84831810ea97aa4faa5f3a1010755fa0c869fb7be74427e2821aab2e470",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00009-of-00028.safetensors",
+            "sha256": "970fdb0a710e04c3db1b195322b95a726478d48bc3524fd6fc2873733bc37c0c",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00010-of-00028.safetensors",
@@ -9495,7 +9560,12 @@
           "git_blob_id": "d295a614ff84661b1904cab3d20f36090e1fc4e5",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "723630c44ea9efd0c6dcdc0f259838411f29338980ab216580ff47366f451fea",
-          "xet_hash": "1acd124c10037200616f1a9ecb4924659590e357d6e34b3aea28bb079f826d54"
+          "xet_hash": "1acd124c10037200616f1a9ecb4924659590e357d6e34b3aea28bb079f826d54",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00010-of-00028.safetensors",
+            "sha256": "723630c44ea9efd0c6dcdc0f259838411f29338980ab216580ff47366f451fea",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00011-of-00028.safetensors",
@@ -9503,7 +9573,12 @@
           "git_blob_id": "2a60e7139274b92fadd24ce8fe091c6e894dcd96",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "a95717435830a0200221c8519e7a1315bdee79e88db6dcbd395ec290215f03d6",
-          "xet_hash": "e52e035e6ca9da9f5d826b9f4ac0491330be26cb10266cbfc59d0d046016be52"
+          "xet_hash": "e52e035e6ca9da9f5d826b9f4ac0491330be26cb10266cbfc59d0d046016be52",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00011-of-00028.safetensors",
+            "sha256": "a95717435830a0200221c8519e7a1315bdee79e88db6dcbd395ec290215f03d6",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00012-of-00028.safetensors",
@@ -9511,7 +9586,12 @@
           "git_blob_id": "c9328075a0c71af344641781bee2fbd66cae4972",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "ed7839af9e13030e3fdfa44e3cdca187e823fade4494e3d30a3f6188db887d2e",
-          "xet_hash": "9ae2ca413e44ed27b9ecb077261a6cb0b2be6fe94b5982a9f9ecf948b144c282"
+          "xet_hash": "9ae2ca413e44ed27b9ecb077261a6cb0b2be6fe94b5982a9f9ecf948b144c282",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00012-of-00028.safetensors",
+            "sha256": "ed7839af9e13030e3fdfa44e3cdca187e823fade4494e3d30a3f6188db887d2e",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00013-of-00028.safetensors",
@@ -9519,7 +9599,12 @@
           "git_blob_id": "a73f0ece998b300172404e25741b2a90089f997d",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "f879212bfe8e239e6fea575def70424cbb3cf4a385adb629cf37d3b61f6ebef4",
-          "xet_hash": "be6f4d1cdcc07b70e900deed911afccbbe627cb53e85b6f5c480989bde9b9d07"
+          "xet_hash": "be6f4d1cdcc07b70e900deed911afccbbe627cb53e85b6f5c480989bde9b9d07",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00013-of-00028.safetensors",
+            "sha256": "f879212bfe8e239e6fea575def70424cbb3cf4a385adb629cf37d3b61f6ebef4",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00014-of-00028.safetensors",
@@ -9527,7 +9612,12 @@
           "git_blob_id": "750a4038e9465a2d1fc4201b9c9f5b7b328dbca8",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "c9120503642c989f397f94f87109f004bc0d4c0d878414c1d02330a80c64ff21",
-          "xet_hash": "20829564af2ac43ee8982c18a2ea13327f7187de8b9fdd3509d97248669cb20b"
+          "xet_hash": "20829564af2ac43ee8982c18a2ea13327f7187de8b9fdd3509d97248669cb20b",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00014-of-00028.safetensors",
+            "sha256": "c9120503642c989f397f94f87109f004bc0d4c0d878414c1d02330a80c64ff21",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00015-of-00028.safetensors",
@@ -9535,7 +9625,12 @@
           "git_blob_id": "de59a76508a1e6e9034e102328b1095e92b5e484",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "0f4ea99691da8017139878c5cfc7d2ebb37beb798768857ea8629502ef8a34aa",
-          "xet_hash": "c91ebddab84dfac4bd8f55c213466a5905651fa64ef50794152bbbda1fb2dfa0"
+          "xet_hash": "c91ebddab84dfac4bd8f55c213466a5905651fa64ef50794152bbbda1fb2dfa0",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00015-of-00028.safetensors",
+            "sha256": "0f4ea99691da8017139878c5cfc7d2ebb37beb798768857ea8629502ef8a34aa",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00016-of-00028.safetensors",
@@ -9543,7 +9638,12 @@
           "git_blob_id": "d4c805fa488e44dd08ec9ff4e25f74130f56ebaf",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "84e050bcc2d25053b22b6d91d6d4deb5256be3a652d3c8b7a33a3e398d4b3db0",
-          "xet_hash": "de3d9914c286cf846c54161c793ffcbe56d47cc181b87a8e3bad2f9531bc4d42"
+          "xet_hash": "de3d9914c286cf846c54161c793ffcbe56d47cc181b87a8e3bad2f9531bc4d42",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00016-of-00028.safetensors",
+            "sha256": "84e050bcc2d25053b22b6d91d6d4deb5256be3a652d3c8b7a33a3e398d4b3db0",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00017-of-00028.safetensors",
@@ -9551,7 +9651,12 @@
           "git_blob_id": "8a957cc0aba2970922d2c7412b46b1259ee83eb1",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "b33b6e05903de1bd4b789f25a101d519827dd9768d084b3695a76eb5af59c2b4",
-          "xet_hash": "745290de7d7bba7155aec239fe69accc2b0c365c00e5b90c66e2c06fc7215e19"
+          "xet_hash": "745290de7d7bba7155aec239fe69accc2b0c365c00e5b90c66e2c06fc7215e19",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00017-of-00028.safetensors",
+            "sha256": "b33b6e05903de1bd4b789f25a101d519827dd9768d084b3695a76eb5af59c2b4",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00018-of-00028.safetensors",
@@ -9559,7 +9664,12 @@
           "git_blob_id": "52db565261c0aa299cbfdde434383359c8e11144",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "b7abaa22a1d8af4c02ce34ed8445e59aa5269ba7371f5e1d4c1fb866c277a87d",
-          "xet_hash": "addf5433fc31df5f1318907aae077b70a6af5a378a55917df0be0e203b4a6844"
+          "xet_hash": "addf5433fc31df5f1318907aae077b70a6af5a378a55917df0be0e203b4a6844",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00018-of-00028.safetensors",
+            "sha256": "b7abaa22a1d8af4c02ce34ed8445e59aa5269ba7371f5e1d4c1fb866c277a87d",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00019-of-00028.safetensors",
@@ -9567,7 +9677,12 @@
           "git_blob_id": "432d83eec58be9d44925b22fba0e68dc6f9c8e34",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "80a35351ec42857b672eb12293613adc9d2da6555222915c642f32e381121f82",
-          "xet_hash": "f78b68551e323592415bbc149930452685c669dc1ce5f794e5c4e49ad90ee9c2"
+          "xet_hash": "f78b68551e323592415bbc149930452685c669dc1ce5f794e5c4e49ad90ee9c2",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00019-of-00028.safetensors",
+            "sha256": "80a35351ec42857b672eb12293613adc9d2da6555222915c642f32e381121f82",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00020-of-00028.safetensors",
@@ -9575,7 +9690,12 @@
           "git_blob_id": "e5d41353a9c8bb33e29c5b3f398c062f978e2e8b",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "dde506cedc52fa52e9d56162d3cf91843b2bae4ff2251920a9b63fd3aeb17828",
-          "xet_hash": "5fb6ee5fc1bd7c0e0467e819d89e848590c5a797eae0d63e8b91882797872dca"
+          "xet_hash": "5fb6ee5fc1bd7c0e0467e819d89e848590c5a797eae0d63e8b91882797872dca",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00020-of-00028.safetensors",
+            "sha256": "dde506cedc52fa52e9d56162d3cf91843b2bae4ff2251920a9b63fd3aeb17828",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00021-of-00028.safetensors",
@@ -9583,7 +9703,12 @@
           "git_blob_id": "3adab37f64ad04e6ab71de746db8222856d0d76b",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "d2dafecd9fade15f8e645bf5b0c1fde0ae358bccc86f4a9dd114aaf7dc271957",
-          "xet_hash": "b4e975e3dc6fdbe5d81948247864e2b0c3cc75372421a286006e94a3d72842e7"
+          "xet_hash": "b4e975e3dc6fdbe5d81948247864e2b0c3cc75372421a286006e94a3d72842e7",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00021-of-00028.safetensors",
+            "sha256": "d2dafecd9fade15f8e645bf5b0c1fde0ae358bccc86f4a9dd114aaf7dc271957",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00022-of-00028.safetensors",
@@ -9591,7 +9716,12 @@
           "git_blob_id": "8b1d3988e2ebdeb9f614847d1beefc178a46b24f",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "8354d5e6b813b644387dc8275a95f576f4c3b73f40c20e5f48c1b67663c7e28c",
-          "xet_hash": "dd89a46f8eea7973247fae8c0eafe98d68f9dddbeef3dafabe664d14b62449c9"
+          "xet_hash": "dd89a46f8eea7973247fae8c0eafe98d68f9dddbeef3dafabe664d14b62449c9",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00022-of-00028.safetensors",
+            "sha256": "8354d5e6b813b644387dc8275a95f576f4c3b73f40c20e5f48c1b67663c7e28c",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00023-of-00028.safetensors",
@@ -9599,7 +9729,12 @@
           "git_blob_id": "717fd87ada87171a0f557b76ba94265700d1741e",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "cf8541bae8b62e96cd625c28755abc3f79bddc781ff81b133021622c6e318111",
-          "xet_hash": "ef9a663534b1fcf742da420c899060e21cc5a2c78fc6b2865d0c97379aae11ec"
+          "xet_hash": "ef9a663534b1fcf742da420c899060e21cc5a2c78fc6b2865d0c97379aae11ec",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00023-of-00028.safetensors",
+            "sha256": "cf8541bae8b62e96cd625c28755abc3f79bddc781ff81b133021622c6e318111",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00024-of-00028.safetensors",
@@ -9607,7 +9742,12 @@
           "git_blob_id": "7eb720babff735c883c577bda38f43faa945b475",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "b23b07555ffd03173e5faa6aa176fa8eb78d9738455e593ff148513571d9142a",
-          "xet_hash": "c9a4dc87403231388dc7eec671852b0b24ca68c728c55d126a082f9d52df2f04"
+          "xet_hash": "c9a4dc87403231388dc7eec671852b0b24ca68c728c55d126a082f9d52df2f04",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00024-of-00028.safetensors",
+            "sha256": "b23b07555ffd03173e5faa6aa176fa8eb78d9738455e593ff148513571d9142a",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00025-of-00028.safetensors",
@@ -9615,7 +9755,12 @@
           "git_blob_id": "1aeea018b8b83c93c452bccdaf3fdc7f9a2a0347",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "99efb9619494c07a9499f633edd300c1cb9d2ffab6c519b15413eb2e1f134d29",
-          "xet_hash": "564d1f2cc6ded80aa44933f7647d3dcb1e906928d8c9bc05757979c93dd2926e"
+          "xet_hash": "564d1f2cc6ded80aa44933f7647d3dcb1e906928d8c9bc05757979c93dd2926e",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00025-of-00028.safetensors",
+            "sha256": "99efb9619494c07a9499f633edd300c1cb9d2ffab6c519b15413eb2e1f134d29",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00026-of-00028.safetensors",
@@ -9623,7 +9768,12 @@
           "git_blob_id": "45d660cdf28e9f7cd89c2350610f7bbd944632ce",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "0d2dfb1aafc3c35fc56f3236131824b3732143d472c9ad498884214c61d80e1e",
-          "xet_hash": "2b4533f01b4b084f387fc9ec87f15f3f0374d9114d6987584b22a8ffaa6825af"
+          "xet_hash": "2b4533f01b4b084f387fc9ec87f15f3f0374d9114d6987584b22a8ffaa6825af",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00026-of-00028.safetensors",
+            "sha256": "0d2dfb1aafc3c35fc56f3236131824b3732143d472c9ad498884214c61d80e1e",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00027-of-00028.safetensors",
@@ -9631,7 +9781,12 @@
           "git_blob_id": "962897d3b2027c451d3bedfe5abada0a2aa6b977",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "003b9f66e2efde9d9670fab427132d7130caea1ce9405a494afe9c3a8ba5e0cf",
-          "xet_hash": "9313b1605c6cce3376af7709a957570e1a427c225255056ebf4fdbdc4f3f5402"
+          "xet_hash": "9313b1605c6cce3376af7709a957570e1a427c225255056ebf4fdbdc4f3f5402",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00027-of-00028.safetensors",
+            "sha256": "003b9f66e2efde9d9670fab427132d7130caea1ce9405a494afe9c3a8ba5e0cf",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model-00028-of-00028.safetensors",
@@ -9639,7 +9794,12 @@
           "git_blob_id": "006f539905ed19e0e0f39b22e1a83e11993830fd",
           "acquisition_status": "indexed",
           "upstream_payload_sha256": "31b48f515ca000dc7d2106c94435a040e1f4c2ee89c225ed428a77bb155b25f1",
-          "xet_hash": "b8914b228234f943530a7f1ad5b9687849361e74be3832dd5b31026fa918b70d"
+          "xet_hash": "b8914b228234f943530a7f1ad5b9687849361e74be3832dd5b31026fa918b70d",
+          "new_autodl_weight_verification": {
+            "path": "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_rl-merged/model-00028-of-00028.safetensors",
+            "sha256": "31b48f515ca000dc7d2106c94435a040e1f4c2ee89c225ed428a77bb155b25f1",
+            "evidence": "blackwell-published-merge-bitwise.json"
+          }
         },
         {
           "path": "model.safetensors.index.json",

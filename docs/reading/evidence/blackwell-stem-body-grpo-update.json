@@ -1,0 +1,194 @@
+{
+  "run": "/root/autodl-tmp/k2-horizon-lab/runs/gpu0-grpo-stage-diagnostics/stem-512-body",
+  "summary": {
+    "status": "updated",
+    "groups_observed": 1,
+    "groups_informative": 1,
+    "optimizer_updates": 2,
+    "updates_with_nonzero_weight_probe_delta": 2,
+    "train_sample_reward_mean": 0.75,
+    "heldout_before": 0.25,
+    "heldout_after": 0.25,
+    "saved_checkpoint": "checkpoint"
+  },
+  "manifest": {
+    "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+    "input_config_sha256": "11b8d9f820b13a74b404864dc167495bdcbb6cbf1719273a770023f0a772467e",
+    "reference_checkpoint_id": null,
+    "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+    "train_ids": [
+      "stem-train-01",
+      "stem-train-02",
+      "stem-train-03",
+      "stem-train-04",
+      "stem-train-05",
+      "stem-train-06",
+      "stem-train-07",
+      "stem-train-08"
+    ],
+    "heldout_ids": [
+      "stem-heldout-01",
+      "stem-heldout-02",
+      "stem-heldout-03",
+      "stem-heldout-04"
+    ],
+    "options": {
+      "self_test": false,
+      "model": "models/merge-rl_code2",
+      "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+      "output": "runs/gpu0-grpo-stage-diagnostics/stem-512-body",
+      "fixture": "/root/autodl-tmp/k2-horizon-lab/setup/grpo-choice/stages-grpo/prompts.json",
+      "domain": "stem",
+      "two_choice": false,
+      "device": "cuda:0",
+      "compute": "bf16",
+      "attention": "sdpa",
+      "chat": true,
+      "k2_final_answer": true,
+      "trust_remote_code": true,
+      "probe_only": false,
+      "reference": null,
+      "reference_id": null,
+      "beta": 0.0,
+      "seed": 51,
+      "max_groups": 4,
+      "max_updates": 2,
+      "group_size": 4,
+      "updates_per_group": 2,
+      "max_new_tokens": 512,
+      "lr": 5e-06,
+      "clip": 0.2,
+      "grad_clip": 1.0,
+      "choice_token_ids": null,
+      "k2_reasoning_close_id": 64030
+    },
+    "torch_version": "2.12.1+cu130",
+    "dtype": "float32 parameters; optional BF16 autocast",
+    "objective": "completion-only token mean, clipped GRPO and optional sampled k3 reference KL",
+    "action_support": null,
+    "scope": "reduced diagnostic, independent of the original RL360 execution"
+  },
+  "groups": [
+    {
+      "group": 1,
+      "case": "stem-train-08",
+      "informative": true,
+      "reward_mean": 0.75,
+      "reward_std_population": 0.4330126941204071,
+      "samples": [
+        {
+          "case": "stem-train-08",
+          "reward": 1.0,
+          "completion_tokens": 306,
+          "completion_excerpt": "\nFinal: 6"
+        },
+        {
+          "case": "stem-train-08",
+          "reward": 1.0,
+          "completion_tokens": 314,
+          "completion_excerpt": "\nFinal: 6"
+        },
+        {
+          "case": "stem-train-08",
+          "reward": 0.0,
+          "completion_tokens": 512,
+          "completion_excerpt": ""
+        },
+        {
+          "case": "stem-train-08",
+          "reward": 1.0,
+          "completion_tokens": 249,
+          "completion_excerpt": "\nFinal: 6"
+        }
+      ],
+      "updates": [
+        {
+          "loss_per_target": 0.27885062447671527,
+          "entropy_nats_per_target": 0.7955388781128372,
+          "reference_kl_proxy_per_target": null,
+          "grad_norm_before_clipping": 5.57642936706543,
+          "weight_probe": "lm_head.weight",
+          "weight_probe_max_abs_delta": 4.693865776062012e-06,
+          "target_tokens": 1381
+        },
+        {
+          "loss_per_target": 0.25806571192537675,
+          "entropy_nats_per_target": 0.8037114457579991,
+          "reference_kl_proxy_per_target": null,
+          "grad_norm_before_clipping": 4.458391189575195,
+          "weight_probe": "lm_head.weight",
+          "weight_probe_max_abs_delta": 4.723668098449707e-06,
+          "target_tokens": 1381
+        }
+      ]
+    }
+  ],
+  "heldout_before": {
+    "accuracy": 0.25,
+    "count": 4,
+    "samples": [
+      {
+        "case": "stem-heldout-01",
+        "reward": 0.0,
+        "completion_tokens": 512,
+        "completion_excerpt": ""
+      },
+      {
+        "case": "stem-heldout-02",
+        "reward": 0.0,
+        "completion_tokens": 512,
+        "completion_excerpt": ""
+      },
+      {
+        "case": "stem-heldout-03",
+        "reward": 1.0,
+        "completion_tokens": 420,
+        "completion_excerpt": "\nFinal: 9"
+      },
+      {
+        "case": "stem-heldout-04",
+        "reward": 0.0,
+        "completion_tokens": 512,
+        "completion_excerpt": ""
+      }
+    ]
+  },
+  "heldout_after": {
+    "accuracy": 0.25,
+    "count": 4,
+    "samples": [
+      {
+        "case": "stem-heldout-01",
+        "reward": 0.0,
+        "completion_tokens": 512,
+        "completion_excerpt": ""
+      },
+      {
+        "case": "stem-heldout-02",
+        "reward": 0.0,
+        "completion_tokens": 512,
+        "completion_excerpt": ""
+      },
+      {
+        "case": "stem-heldout-03",
+        "reward": 1.0,
+        "completion_tokens": 307,
+        "completion_excerpt": "\nFinal: 9"
+      },
+      {
+        "case": "stem-heldout-04",
+        "reward": 0.0,
+        "completion_tokens": 512,
+        "completion_excerpt": ""
+      }
+    ]
+  },
+  "checkpoint_sha256": "eec81c9771a7509e00d4accdf4dfd849871d84c1abc127f243152ef0093f0796",
+  "checkpoint_file": "checkpoint/model.safetensors",
+  "script_sha256": "c18c4003f629572b124cc6c233c3807cba7a1bfdbf06031d9cdb91bdd9692e80",
+  "code2_checkpoint_binding": {
+    "verified_sha256": "8a65edbc15a73420d9771bbb768f39a728f84e1966eb05633bcd01f3b99810cc",
+    "verified_path": "models/merge-rl_code2/model-00000-of-00001.safetensors",
+    "note": "The recorded --checkpoint-id is a label with a transcription error. The runner opened the checkpoint in manifest.options.model. Rehashing those actual bytes confirmed the pinned upstream digest."
+  }
+}

@@ -1,0 +1,503 @@
+{
+  "checkpoint_sha256": "fcba39afdc9b66d34f0ef336a3eb626bcf69b6faac5e79b93206a360fd1daa7f",
+  "hardware": "RTX PRO 6000 Blackwell GPU0",
+  "runtime": "SGLang 1.0.0, TorchNative, BF16, TP1, 4096 context, loopback",
+  "serve_invocation": "CUDA_VISIBLE_DEVICES=0 serving-env/bin/sglang serve --model-path runs/gpu0-mopd-official-experts/checkpoint --served-model-name k2-mopd-local --host 127.0.0.1 --port 30101 --tp 1 --dtype bfloat16 --context-length 4096 --attention-backend torch_native --sampling-backend pytorch --mem-fraction-static 0.35 --cuda-graph-backend-decode disabled --cuda-graph-backend-prefill disabled --reasoning-parser k2_horizon",
+  "fp32_startup_error": "ValueError: Native xLLM/K2 Horizon serving requires --dtype bfloat16: the released checkpoints persist float32 dtype metadata but their weights and validated runtime contract are BF16.",
+  "offline_bf16_weight_cast_audit": {
+    "base": "models/merge-task-arithmetic-replay/model-00000-of-00001.safetensors",
+    "trained": "runs/gpu0-mopd-official-experts/checkpoint/model.safetensors",
+    "tensors": 255,
+    "total_coordinates": 1078285824,
+    "different_bf16_bits": 2544291,
+    "equal_bf16_bits": 1075741533,
+    "max_absolute_change_after_bf16_cast": 4.76837158203125e-07,
+    "top_changed_tensors": [
+      {
+        "name": "model.layers.11.mlp.gate_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 25769
+      },
+      {
+        "name": "model.layers.12.mlp.gate_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24998
+      },
+      {
+        "name": "model.layers.10.mlp.down_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24685
+      },
+      {
+        "name": "model.layers.10.mlp.gate_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24675
+      },
+      {
+        "name": "model.layers.14.mlp.gate_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24609
+      },
+      {
+        "name": "model.layers.13.mlp.gate_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24526
+      },
+      {
+        "name": "model.layers.15.mlp.gate_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24453
+      },
+      {
+        "name": "model.layers.16.mlp.gate_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24437
+      },
+      {
+        "name": "model.layers.17.mlp.gate_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24167
+      },
+      {
+        "name": "model.layers.11.mlp.down_proj.weight",
+        "total": 7864320,
+        "changed_bf16_bits": 24095
+      }
+    ],
+    "method": "For each matching tensor, cast the saved FP32 student to BF16 on CPU, reinterpret both BF16 tensors as int16 for bit equality, and separately measure the maximum numerical change after cast. The runtime GPU weights were not dumped."
+  },
+  "health_success": true,
+  "model": {
+    "id": "k2-mopd-local",
+    "object": "model",
+    "created": 1796794005,
+    "owned_by": "sglang",
+    "root": "k2-mopd-local",
+    "parent": null,
+    "max_model_len": 4096
+  },
+  "http_probe": {
+    "id": "8e5e32ff471a496ba330e9c3cf1314ef",
+    "object": "chat.completion",
+    "created": 1796794007,
+    "model": "k2-mopd-local",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "\nParis is the capital of France.",
+          "reasoning_content": "Okay, the user is asking, \"In one sentence, what is the capital of France?\" Hmm, that seems straightforward. France's capital is Paris. But wait, maybe they're testing if I know it's a common fact. Let me confirm: yes, Paris is the capital of France. The user might be a student or someone checking a quick fact. They probably want a concise answer. No trick here—just the answer. I'll keep it simple: \"Paris is the capital of France.\" No extra fluff. They said \"in one sentence,\" so just that. No need for explanations.\n"
+        },
+        "logprobs": null,
+        "finish_reason": "stop",
+        "matched_stop": 64019
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 21,
+      "total_tokens": 157,
+      "completion_tokens": 136,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 127,
+      "completion_tokens_details": {
+        "reasoning_tokens": 127
+      }
+    },
+    "metadata": {
+      "weight_version": "default",
+      "weight_versions": [
+        {
+          "version": "default",
+          "start": 0,
+          "end": 136
+        }
+      ]
+    }
+  },
+  "evaluation": {
+    "fixture_sha256": "440b021be55323552172ed252cfabf30e4340735181e3c106b039c0945f3f54d",
+    "max_tokens": 256,
+    "parallelism": 4,
+    "summary": {
+      "protocol": "local-arithmetic-smoke-v1",
+      "samples": 12,
+      "eval360_correct": 9,
+      "eval360_accuracy": 0.75,
+      "truncated": 11,
+      "correct_excluding_truncations": 1,
+      "grades_file": "results/k2-mopd-local/k2_arithmetic_smoke_v1_grades.jsonl"
+    },
+    "rows": [
+      {
+        "id": "arith-01",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          true
+        ]
+      },
+      {
+        "id": "arith-02",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          true
+        ]
+      },
+      {
+        "id": "arith-03",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          true
+        ]
+      },
+      {
+        "id": "arith-04",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          false
+        ]
+      },
+      {
+        "id": "arith-05",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          true
+        ]
+      },
+      {
+        "id": "arith-06",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          true
+        ]
+      },
+      {
+        "id": "arith-07",
+        "finish_reasons": [
+          "stop"
+        ],
+        "correct": [
+          true
+        ]
+      },
+      {
+        "id": "arith-08",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          true
+        ]
+      },
+      {
+        "id": "arith-09",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          false
+        ]
+      },
+      {
+        "id": "arith-10",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          false
+        ]
+      },
+      {
+        "id": "arith-11",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          true
+        ]
+      },
+      {
+        "id": "arith-12",
+        "finish_reasons": [
+          "length"
+        ],
+        "correct": [
+          true
+        ]
+      }
+    ]
+  },
+  "paired_untrained_merge_reference": {
+    "checkpoint_sha256": "8429b3b725a857e6d050d3c238ad797a09981aa325a0415413a1f820e0377a6b",
+    "setup": "Same GPU0, SGLang configuration, BF16 and chat evaluation protocol. Independently launched in sequence on the same bound port.",
+    "request_kwargs": {
+      "temperature": 0.0,
+      "top_p": 1.0,
+      "max_tokens": 256,
+      "extra_body": {
+        "chat_template_kwargs": {
+          "reasoning_effort": "high"
+        }
+      }
+    },
+    "summary": {
+      "protocol": "local-arithmetic-smoke-v1",
+      "samples": 12,
+      "eval360_correct": 8,
+      "eval360_accuracy": 0.6666666666666666,
+      "truncated": 12,
+      "correct_excluding_truncations": 0,
+      "grades_file": "results/k2-merge-before-mopd/k2_arithmetic_smoke_v1_grades.jsonl"
+    },
+    "rows": [
+      {
+        "id": "arith-01",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            false
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "arith-02",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "arith-03",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "arith-04",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            false
+          ]
+        }
+      },
+      {
+        "id": "arith-05",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "arith-06",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "arith-07",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            false
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "stop"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "arith-08",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "arith-09",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            false
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            false
+          ]
+        }
+      },
+      {
+        "id": "arith-10",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            false
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            false
+          ]
+        }
+      },
+      {
+        "id": "arith-11",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      },
+      {
+        "id": "arith-12",
+        "before": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        },
+        "after": {
+          "finish_reasons": [
+            "length"
+          ],
+          "correct": [
+            true
+          ]
+        }
+      }
+    ]
+  },
+  "serve_environment": {
+    "CUDA_VISIBLE_DEVICES": "0",
+    "CUDA_HOME": "/usr/local/cuda-13.0",
+    "PATH_prefix": "/usr/local/cuda-13.0/bin:$PWD/serving-env/bin",
+    "HF_HUB_OFFLINE": "1",
+    "TRANSFORMERS_OFFLINE": "1",
+    "TOKENIZERS_PARALLELISM": "false"
+  }
+}

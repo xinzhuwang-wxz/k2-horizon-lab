@@ -418,5 +418,10 @@
       "heldout": 0.0,
       "first_sample_excerpt": "We have a problem: \"A runner travels 360 metres in 60 seconds. What is the average speed in metres per second? End with a line in the form Final: n, where n is an integer.\"\n\nInterpretation: The runner travels a distance of 360 meters in time of 60 seconds. So average speed = distance/time = 360 meters/60 seconds = 6 m/s. That is likely the answer. However we need a line in the form Final: n, where n is an integer. So we give result as Final: 6. But also check units? Yes m/s.\n\nTh"
     }
+  },
+  "code2_checkpoint_binding": {
+    "verified_sha256": "8a65edbc15a73420d9771bbb768f39a728f84e1966eb05633bcd01f3b99810cc",
+    "verified_path": "models/merge-rl_code2/model-00000-of-00001.safetensors",
+    "note": "The recorded --checkpoint-id is a label with a transcription error. The runner opened the checkpoint in manifest.options.model. Rehashing those actual bytes confirmed the pinned upstream digest."
   }
 }

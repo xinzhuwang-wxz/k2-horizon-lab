@@ -218,5 +218,10 @@
   },
   "checkpoint_sha256": "dcc7c6677e5b08507321b343799b8ced786653fb19efcd6e74fe656fec53b6d8",
   "checkpoint_file": "checkpoint/model.safetensors",
-  "script_sha256": "c18c4003f629572b124cc6c233c3807cba7a1bfdbf06031d9cdb91bdd9692e80"
+  "script_sha256": "c18c4003f629572b124cc6c233c3807cba7a1bfdbf06031d9cdb91bdd9692e80",
+  "code2_checkpoint_binding": {
+    "verified_sha256": "8a65edbc15a73420d9771bbb768f39a728f84e1966eb05633bcd01f3b99810cc",
+    "verified_path": "models/merge-rl_code2/model-00000-of-00001.safetensors",
+    "note": "The recorded --checkpoint-id is a label with a transcription error. The runner opened the checkpoint in manifest.options.model. Rehashing those actual bytes confirmed the pinned upstream digest."
+  }
 }

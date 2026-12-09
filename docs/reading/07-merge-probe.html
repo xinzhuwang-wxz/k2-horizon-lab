@@ -160,7 +160,7 @@ return result</code></pre>
           </ol>
           <figcaption>对输出张量与发布张量的原始前缀字节分别计算 SHA-256，两者一致。容器文件各自包含独立头部，不属于这次哈希对照。与上一节只比较保留坐标的探针不同，这里复算整个已接收前缀。<a href="evidence/merge-prefix-cli-replay.json">实际 CLI 重放回执</a></figcaption>
         </figure>
-        <p>这个测试件只能核验单个张量前缀的合并代码。完整分片仍在下载校验，全模型逐位重建还没有结论。上游的 MOPD 和能力评估需要单独的运行证据。</p>
+        <p>这一轮只核验了单个张量前缀。全模型的 28 个发布分片后来全部到齐并完成对照，结果附在后续记录。 <a href="14-merge-mopd.html#merge">整模逐位对照</a></p>
       </section>
       <section id="code2-reload">
         <h2>第一个完整输入：Code2 重载</h2>
@@ -172,7 +172,7 @@ for name in DOMAINS:
     candidate = AutoTokenizer.from_pretrained(paths[name], local_files_only=True, trust_remote_code=True)
     if candidate.get_vocab() != student_vocab:
         raise ValueError(f"Student and {name} have different token-to-id mappings")</code></pre>
-        <p>蒸馏脚本先从学生取得 token 到 ID 的字典，再按领域加载每个固定教师的本地 tokenizer。发现映射不同就中止，因为同一 logits 列可能对应不同 token。目前通过的是三位教师之间的预检，待合并文件生成后还会把学生纳入这项校验。</p>
+        <p>蒸馏脚本先从学生取得 token 到 ID 的字典，再按领域加载每个固定教师的本地 tokenizer。发现映射不同就中止，因为同一 logits 列可能对应不同 token。这个预检先比较三位教师，学生的同样检查随真正的蒸馏运行完成。 <a href="14-merge-mopd.html">后续运行</a></p>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-run-mopd.py#L217-L224">蒸馏前的映射检查</a> · <a href="evidence/blackwell-merge-teacher-tokenizer-preflight.json">CPU 实测</a> · <a href="evidence/merge-teacher-tokenizer-staging.json">固定文件验证</a></p>
 
         <p class="sources"><a href="evidence/blackwell-code2-reference-chat.json">Code2 生成回执</a> · <a href="evidence/blackwell-if-reference-chat.json">IF 生成回执</a> · <a href="evidence/blackwell-official-reference-chat.json">发布权重的同问题回执</a> · <a href="evidence/hf-artifact-manifest.json">固定 revision 和分片哈希</a></p>

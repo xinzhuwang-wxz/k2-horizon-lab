@@ -292,5 +292,10 @@
         }
       ]
     }
+  },
+  "code2_checkpoint_binding": {
+    "verified_sha256": "8a65edbc15a73420d9771bbb768f39a728f84e1966eb05633bcd01f3b99810cc",
+    "verified_path": "models/merge-rl_code2/model-00000-of-00001.safetensors",
+    "note": "The recorded --checkpoint-id is a label with a transcription error. The runner opened the checkpoint in manifest.options.model. Rehashing those actual bytes confirmed the pinned upstream digest."
   }
 }

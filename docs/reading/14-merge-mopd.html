@@ -19,6 +19,7 @@
       <a href="#tokens">回复 token 对齐</a>
       <a href="#objective">蒸馏目标与更新</a>
       <a href="#result">固定前缀对照</a>
+      <a href="#serve">蒸馏检查点部署</a>
     </nav>
     <article class="story">
       <header class="article-head">
@@ -28,7 +29,24 @@
       </header>
       <section id="merge">
         <h2>先构造完整学生，再检查蒸馏路径</h2>
-        <p>此前拿到部分发布分片时，只能在对应坐标确认 BF16 复算一致。Code2、IF、STEM 三份完整教师通过各自的 SHA-256 校验后，在新机器的 CPU 上运行 <code>merge360 task-arithmetic</code>。输入差分权重 1 与 0.5，归一化后乘回 scale 1.5，得到 Code2 + (IF − Code2) + 0.5 × (STEM − Code2)。输出单分片包含 2,156,571,648 字节的张量数据，<code>merge360 validate</code> 读取并验证了 255 个张量。该检查证明本地完整输出可以读取。与发布权重的整模型逐元素比较仍在单独核验。</p>
+        <p>此前拿到部分发布分片时，只能在对应坐标确认 BF16 复算一致。Code2、IF、STEM 三份完整教师通过各自的 SHA-256 校验后，在新机器的 CPU 上运行 <code>merge360 task-arithmetic</code>。输入差分权重 1 与 0.5，归一化后乘回 scale 1.5，得到 Code2 + (IF − Code2) + 0.5 × (STEM − Code2)。输出单分片包含 2,156,571,648 字节的张量数据，<code>merge360 validate</code> 读取并验证了 255 个张量。</p>
+        <p>随后校验发布的 28 个分片，按张量名称和形状对齐本地单分片输出。255 个张量的 1,078,285,824 个 BF16 坐标全部逐位一致，其中 153,472,962 个位置相对 Code2 发生变化。比较器按块读取原始 BF16 位模式，因此容器文件头和分片方式可以不同。早先通过最小二乘拟合得到的 1.00184、0.49530 在全量上只匹配 93.66%，说明系数接近仍会跨过一些 BF16 舍入边界，复现时有必要验证发布的精确系数。</p>
+        <pre tabindex="0"><code>if replay is not None:
+    predictions = (*predictions, ("merge360_replay", bits[4]))
+for recipe, prediction in predictions:
+    if name in heldout_names:
+        heldout[recipe].add(prediction, bits[3], changed)
+    if all_results is not None:
+        all_results[recipe].add(prediction, bits[3], changed)</code></pre>
+        <ol class="call-path" start="251">
+          <li>检查是否提供本地合并结果。</li>
+          <li>把本地输出的原始 BF16 位模式加入待验证列表。</li>
+          <li>分别遍历公式候选和本地复算结果。</li>
+          <li>判断当前张量是否属于预先固定的留出集合。</li>
+          <li>在留出集合中与发布张量 <code>bits[3]</code> 对比。</li>
+          <li>全量模式另开独立计数器。</li>
+          <li>对每个张量块累积逐位相等数和数值误差。</li>
+        </ol>
         <figure class="diagram">
           <p class="diagram-head">一次更新中，各权重的职责</p>
           <ol class="flow">
@@ -39,7 +57,7 @@
           </ol>
           <figcaption>数据流示意。教师和参考模型只参与评分，梯度更新进入学生。</figcaption>
         </figure>
-        <p class="sources"><a href="07-merge-probe.html">任务向量公式与 BF16 坐标复算</a> · <a href="evidence/blackwell-full-merge-replay.json">整模合并、命令和摘要</a> · <a href="evidence/blackwell-merge-teacher-tokenizer-preflight.json">教师词表一致性检查</a></p>
+        <p class="sources"><a href="07-merge-probe.html">任务向量公式与 BF16 坐标复算</a> · <a href="evidence/blackwell-full-merge-replay.json">整模合并、命令和摘要</a> · <a href="evidence/blackwell-published-merge-bitwise.json">28 个发布分片摘要与逐位比较回执</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-analyze-merge.py#L236-L257">张量分块对照源码</a></p>
       </section>
       <section id="tokens">
         <h2>第一个回复 token 由哪个位置预测</h2>
@@ -119,6 +137,43 @@ if not torch.isfinite(loss).item():
           <figcaption>裁剪前的全局梯度范数。第 1、3 步超过阈值，第二步低于阈值。横条共用同一线性尺度。</figcaption>
         </figure>
         <p class="sources"><a href="evidence/blackwell-mopd-three-teacher.json">配置、逐步日志、固定前缀、检查点摘要与重载证据</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-run-mopd.py#L109-L135">固定前缀评估源码</a></p>
+      </section>
+      <section id="serve">
+        <h2>训练检查点是 FP32，原生服务只接受 BF16</h2>
+        <p>重载通过后，把同一份带哈希的 FP32 检查点交给 SGLang。首次启动声明 <code>--dtype float32</code>，模型构造时被原生 K2 运行时拒绝。第二次只改变运行时 dtype，加载同一文件，以 BF16 在 GPU0 提供 loopback API。</p>
+        <pre tabindex="0"><code>if getattr(config, "model_type", None) in ("xllm", "k2_horizon"):
+    if torch.get_default_dtype() != torch.bfloat16:
+        raise ValueError(
+            "Native xLLM/K2 Horizon serving requires --dtype bfloat16: "
+            "the released checkpoints persist float32 dtype metadata but "
+            "their weights and validated runtime contract are BF16."
+        )</code></pre>
+        <ol class="call-path" start="659">
+          <li>从加载配置识别 xLLM 或 K2 Horizon 模型。</li>
+          <li>检查当前构造张量使用的默认 dtype。</li>
+          <li>不满足运行时合约时直接抛出异常。</li>
+          <li>错误明确指出启动参数必须选择 BF16。</li>
+          <li>发布配置可能写着 FP32 元数据。</li>
+          <li>原生路径据此明确要求 BF16 运行。</li>
+          <li>构造中止，直到换用受支持的 dtype。</li>
+        </ol>
+        <p>要判断运行时还能保留多少更新，先看这些小幅 FP32 变化有多少穿过 BF16 舍入阈值。CPU 把蒸馏权重转换到 BF16，与初始合并权重逐位比较。全部 1,078,285,824 个坐标中有 2,544,291 个出现不同的 BF16 位模式，约 0.236%。这是加载前的离线舍入审计。本地训练检查点仍保存 FP32 精度。</p>
+        <p>BF16 服务通过健康检查和模型 ID 查询。真实 chat 探针返回 <samp>Paris is the capital of France.</samp>，用 136 个输出 token，其中 127 个记为推理，最终以 <code>stop</code> 结束。</p>
+        <p>随后在同一 GPU 顺序切换蒸馏前后的权重，用相同的 BF16 运行时、聊天模板、并发和 256 token 上限再测固定 12 题。</p>
+        <figure class="diagram">
+          <div class="table-wrap" role="region" aria-label="蒸馏前后评分与截断" tabindex="0">
+            <table>
+              <caption>同一 GPU 与提示协议下的 12 题 Eval360</caption>
+              <thead><tr><th scope="col">模型状态</th><th scope="col">评分答对</th><th scope="col">截断</th><th scope="col">完成且答对</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">蒸馏前</th><td>8</td><td>12</td><td>0</td></tr>
+                <tr><th scope="row">蒸馏三步后</th><td>9</td><td>11</td><td>1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>两题从错变对，一题从对变错。截断比例很高，结论限于这套上线验证。</figcaption>
+        </figure>
+        <p class="sources"><a href="https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/models/xllm.py#L653-L665">SGLang 原生 dtype 校验源码</a> · <a href="evidence/blackwell-mopd-native-deployment.json">启动回执、舍入审计与生成结果</a></p>
       </section>
     </article>
   </main>
