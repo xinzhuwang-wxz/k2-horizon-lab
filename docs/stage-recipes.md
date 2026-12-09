@@ -72,3 +72,5 @@ python scripts/stages-analyze-merge.py "$BASE" "$EXPERT_IF" "$EXPERT_STEM" "$OFF
 再将收到的真实片段封装成一个单张量的测试夹具，运行锁定版本的 merge360 CPU 入口。相对权重与上面相同，验证器通过 1 个 BF16 张量。前缀 1,048,576 个位置逐位一致，包括 66,528 个变化位置，且重建与发布前缀的 SHA-256 相同。这些夹具只承载实际权值片段，无法当作模型使用。完整分片校验和全模型对照仍在单独推进。 [CPU 复算回执](reading/evidence/merge-prefix-cli-replay.json)
 
 依次向分析器传入四个原始 shard 文件路径，并添加 `--prefix-tensor lm_head.weight`，可复查第一个实验。此模式接受仍在下载的分片，仅校验实际读取的字节范围，完整模式则使用校验通过的四个目录。完整下载后由 [stages-run-merge.sh](../scripts/stages-run-merge.sh) 串联读取、merge360 和全量检查。它先将结果写在独立目录中，检测到同配置的中断产物时用上游 `--resume`。
+
+发布参照的全量读取和三位专家的全量合并可以分开执行。下载器用 `--only rl_code2 rl_if rl_stem` 先取三位专家，随后 `bash stages-run-merge.sh "$LAB" --experts-only` 验证完整输出结构。剩余的发布参照分片完成后，再以默认模式检查全部张量。每次网络中断都会读取服务端响应范围，先写临时文件，范围确认后才追加到已保存的前缀。
