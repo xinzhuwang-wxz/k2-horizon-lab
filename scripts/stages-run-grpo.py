@@ -228,7 +228,14 @@ def evaluate(model, tokenizer, cases, generation, args, device):
     return {"accuracy": sum(row["reward"] for row in rows) / len(rows), "count": len(rows), "samples": rows}
 
 
-def weight_probe(model):
+def weight_probe(model, choice_token_ids=None):
+    if choice_token_ids is not None:
+        output_weight = model.get_output_embeddings().weight
+        token = choice_token_ids[0]
+        for name, value in model.named_parameters():
+            if value is output_weight and value.requires_grad:
+                return f"{name}[{token}]", value[token].reshape(-1)[:2048]
+        raise ValueError("No trainable output weight for the sampled action")
     for name, value in reversed(list(model.named_parameters())):
         if value.requires_grad and value.ndim == 2:
             return name, value.reshape(-1)[:2048]
@@ -258,7 +265,7 @@ def update_group(model, reference, optimizer, group, advantages, args, device, u
             kl_sum += kl.detach().sum().item()
 
         grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip, error_if_nonfinite=True)
-        name, probe = weight_probe(model)
+        name, probe = weight_probe(model, args.choice_token_ids)
         before = probe.detach().clone()
         optimizer.step()
         delta = (probe.detach() - before).abs().max().item()
@@ -441,6 +448,9 @@ def self_test():
             self.head = torch.nn.Linear(5, 5, bias=False)
             torch.nn.init.zeros_(self.head.weight)
 
+        def get_output_embeddings(self):
+            return self.head
+
         def forward(self, input_ids, attention_mask, use_cache):
             return SimpleNamespace(logits=self.head(F.one_hot(input_ids, num_classes=5).float()))
 
@@ -488,7 +498,8 @@ def self_test():
                            settings, torch.device("cpu"), update_limit=2)
     assert updates[0]["reference_kl_proxy_per_target"] == 0.0
     assert updates[1]["reference_kl_proxy_per_target"] > 0.0
-    assert all(item["target_tokens"] == 2 and item["weight_probe_max_abs_delta"] > 0 for item in updates)
+    assert all(item["target_tokens"] == 2 and item["weight_probe"] == "head.weight[3]"
+               and item["weight_probe_max_abs_delta"] > 0 for item in updates)
     assert choice_policy.head.weight[2, 1].item() == 20.0
     print("PASS: group variance, clipping, completion masking, reward, frozen reference and two-choice support")
 

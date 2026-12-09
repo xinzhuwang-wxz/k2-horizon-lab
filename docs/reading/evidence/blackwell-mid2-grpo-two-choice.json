@@ -1,0 +1,117 @@
+{
+  "date": "2026-12-09",
+  "parent": "models/gpu0-mid2-hf",
+  "parent_export_sha256_list": "d732adc19a3049588adb98d90931f1f4dfa08840499c85a221f7f5405bc17e09",
+  "run_ids": [
+    "gpu0-grpo-mid2-math-two-choice",
+    "gpu0-grpo-mid2-math-two-choice-checked"
+  ],
+  "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+  "protocol": {
+    "domain": "math",
+    "action_support": {
+      "A": 34,
+      "B": 35
+    },
+    "max_new_tokens": 1,
+    "group_size": 4,
+    "optimizer_updates": 2,
+    "matched_training_group": true
+  },
+  "reward_vector": [
+    1.0,
+    0.0,
+    1.0,
+    1.0
+  ],
+  "heldout_items": 6,
+  "initial_probe_summary": {
+    "status": "updated",
+    "groups_observed": 1,
+    "groups_informative": 1,
+    "optimizer_updates": 2,
+    "updates_with_nonzero_weight_probe_delta": 0,
+    "train_sample_reward_mean": 0.75,
+    "heldout_before": 0.3333333333333333,
+    "heldout_after": 0.3333333333333333,
+    "saved_checkpoint": "checkpoint"
+  },
+  "corrected_probe_summary": {
+    "status": "updated",
+    "groups_observed": 1,
+    "groups_informative": 1,
+    "optimizer_updates": 2,
+    "updates_with_nonzero_weight_probe_delta": 2,
+    "train_sample_reward_mean": 0.75,
+    "heldout_before": 0.3333333333333333,
+    "heldout_after": 0.3333333333333333,
+    "saved_checkpoint": "checkpoint"
+  },
+  "corrected_update_metrics": [
+    {
+      "loss_per_target": 2.9802322387695312e-08,
+      "entropy_nats_per_target": 0.693137526512146,
+      "reference_kl_proxy_per_target": null,
+      "grad_norm_before_clipping": 23.368160247802734,
+      "weight_probe": "lm_head.weight[34]",
+      "weight_probe_max_abs_delta": 5.000270903110504e-06,
+      "target_tokens": 4
+    },
+    {
+      "loss_per_target": -0.006765455007553101,
+      "entropy_nats_per_target": 0.6930726766586304,
+      "reference_kl_proxy_per_target": null,
+      "grad_norm_before_clipping": 23.288320541381836,
+      "weight_probe": "lm_head.weight[34]",
+      "weight_probe_max_abs_delta": 5.0067901611328125e-06,
+      "target_tokens": 4
+    }
+  ],
+  "saved_lm_head_row_checks": {
+    "initial_probe": {
+      "0": {
+        "changed": 0,
+        "coordinates": 1536,
+        "max_abs_delta": 0.0
+      },
+      "1": {
+        "changed": 0,
+        "coordinates": 1536,
+        "max_abs_delta": 0.0
+      },
+      "34": {
+        "changed": 1536,
+        "coordinates": 1536,
+        "max_abs_delta": 1.0007061064243317e-05
+      },
+      "35": {
+        "changed": 1536,
+        "coordinates": 1536,
+        "max_abs_delta": 1.0007061064243317e-05
+      }
+    },
+    "corrected_probe": {
+      "0": {
+        "changed": 0,
+        "coordinates": 1536,
+        "max_abs_delta": 0.0
+      },
+      "1": {
+        "changed": 0,
+        "coordinates": 1536,
+        "max_abs_delta": 0.0
+      },
+      "34": {
+        "changed": 1536,
+        "coordinates": 1536,
+        "max_abs_delta": 1.0007061064243317e-05
+      },
+      "35": {
+        "changed": 1536,
+        "coordinates": 1536,
+        "max_abs_delta": 1.0007061064243317e-05
+      }
+    }
+  },
+  "scope": "Actual 2-choice diagnostic on a fork of the self-trained Mid2 lineage. The original recorder watched rows outside A/B; saved tensors independently verify A and B changed. The rerun checks an allowed row. This constrained exercise does not establish a gain in open-response math."
+}

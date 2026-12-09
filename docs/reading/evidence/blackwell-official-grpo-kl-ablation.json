@@ -1,0 +1,147 @@
+{
+  "date": "2026-12-09",
+  "parent": "IFM/K2-Horizon-0.9B published main",
+  "revision": "6b4f28e81b8a77c8b44465a93a452eea198d4ceb",
+  "sha256": "6392cc67c8dcc7aef1575f94ecdf3c7113b7d0e8f4e7058c4c3c74d4d876c365",
+  "pre_update_probe": {
+    "status": "probe_only",
+    "groups_observed": 3,
+    "groups_informative": 3,
+    "optimizer_updates": 0,
+    "updates_with_nonzero_weight_probe_delta": 0,
+    "train_sample_reward_mean": 0.5,
+    "heldout_before": 0.5,
+    "heldout_after": null,
+    "saved_checkpoint": null
+  },
+  "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+  "protocol": {
+    "domain": "math",
+    "chat": true,
+    "max_new_tokens": 128,
+    "group_size": 4,
+    "seed": 1,
+    "groups_per_arm": 1,
+    "updates_per_arm": 2,
+    "matched_training_group": true
+  },
+  "arms": [
+    {
+      "run_id": "gpu0-grpo-official-math-beta0",
+      "beta": 0.0,
+      "group": {
+        "group": 1,
+        "case": "math-train-08",
+        "informative": true,
+        "reward_mean": 0.25,
+        "reward_std_population": 0.4330126941204071,
+        "updates": [
+          {
+            "loss_per_target": 0.10020125207822185,
+            "entropy_nats_per_target": 0.350258590761295,
+            "reference_kl_proxy_per_target": null,
+            "grad_norm_before_clipping": 8.424281120300293,
+            "weight_probe": "lm_head.weight",
+            "weight_probe_max_abs_delta": 4.060566425323486e-06,
+            "target_tokens": 484
+          },
+          {
+            "loss_per_target": 0.0811915594684191,
+            "entropy_nats_per_target": 0.3349692289494286,
+            "reference_kl_proxy_per_target": null,
+            "grad_norm_before_clipping": 4.47207498550415,
+            "weight_probe": "lm_head.weight",
+            "weight_probe_max_abs_delta": 4.0959566831588745e-06,
+            "target_tokens": 484
+          }
+        ]
+      },
+      "reward_vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "completion_token_counts": [
+        100,
+        128,
+        128,
+        128
+      ],
+      "heldout_count": 6,
+      "heldout_correct_before": 3.0,
+      "heldout_correct_after": 2.0,
+      "saved_checkpoint_bytes": 4313172536,
+      "summary": {
+        "status": "updated",
+        "groups_observed": 1,
+        "groups_informative": 1,
+        "optimizer_updates": 2,
+        "updates_with_nonzero_weight_probe_delta": 2,
+        "train_sample_reward_mean": 0.25,
+        "heldout_before": 0.5,
+        "heldout_after": 0.3333333333333333,
+        "saved_checkpoint": "checkpoint"
+      }
+    },
+    {
+      "run_id": "gpu0-grpo-official-math-beta001",
+      "beta": 0.001,
+      "group": {
+        "group": 1,
+        "case": "math-train-08",
+        "informative": true,
+        "reward_mean": 0.25,
+        "reward_std_population": 0.4330126941204071,
+        "updates": [
+          {
+            "loss_per_target": 0.10020125207822185,
+            "entropy_nats_per_target": 0.350258590761295,
+            "reference_kl_proxy_per_target": 0.0,
+            "grad_norm_before_clipping": 8.424281120300293,
+            "weight_probe": "lm_head.weight",
+            "weight_probe_max_abs_delta": 4.060566425323486e-06,
+            "target_tokens": 484
+          },
+          {
+            "loss_per_target": 0.08120226268925942,
+            "entropy_nats_per_target": 0.3349692289494286,
+            "reference_kl_proxy_per_target": 0.010727680665402374,
+            "grad_norm_before_clipping": 4.473514080047607,
+            "weight_probe": "lm_head.weight",
+            "weight_probe_max_abs_delta": 4.095025360584259e-06,
+            "target_tokens": 484
+          }
+        ]
+      },
+      "reward_vector": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "completion_token_counts": [
+        100,
+        128,
+        128,
+        128
+      ],
+      "heldout_count": 6,
+      "heldout_correct_before": 3.0,
+      "heldout_correct_after": 2.0,
+      "saved_checkpoint_bytes": 4313172536,
+      "summary": {
+        "status": "updated",
+        "groups_observed": 1,
+        "groups_informative": 1,
+        "optimizer_updates": 2,
+        "updates_with_nonzero_weight_probe_delta": 2,
+        "train_sample_reward_mean": 0.25,
+        "heldout_before": 0.5,
+        "heldout_after": 0.3333333333333333,
+        "saved_checkpoint": "checkpoint"
+      }
+    }
+  ],
+  "scope": "Actual sampled open-response GRPO updates on two forks of the published checkpoint, not the random-init lineage. Identical first sampled group in both arms, verified by recorded sample summaries. Two updates and six held-out items test mechanics and permit no broad quality conclusion."
+}
