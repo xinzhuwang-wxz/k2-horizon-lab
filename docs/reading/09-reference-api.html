@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="重现官方权重的 Transformers API，并在固定样本上区分评分、截断和完成后答对。">
+  <title>接口跑通后，为什么答对还不够 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .story .call-path[start] { padding-inline-start: 3rem; }
+    .budget-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem; }
+    .budget-arm { padding: .8rem; border: 1px solid var(--line); }
+    .budget-arm h3 { font-size: 1.08rem; }
+    .budget-bar { display: grid; grid-template-columns: 5.4rem minmax(0,1fr) 3rem; align-items: center; gap: .45rem; margin-top: .5rem; font-size: .87rem; }
+    .budget-bar meter { width: 100%; }
+    .budget-bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .sample-output { margin: .8rem 0; padding: .8rem 1rem; border-left: 2px solid var(--accent); background: var(--surface); }
+    @media (max-width: 650px) { .budget-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#load">为什么原生入口报错</a>
+      <a href="#api">三个接口信号</a>
+      <a href="#measurement">为什么截断会混入答对</a>
+      <a href="#budget">128 与 256 的实测</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 参考服务与评估诊断</p>
+        <h1>接口跑通后，为什么答对还不够</h1>
+        <p class="lead">恢复旧卡连接后，先把固定版本的官方权重接进真实 API，再用两档输出预算检查 Eval360 的“答对”是否意味着回复完整。</p>
+      </header>
+      <section id="load">
+        <h2>权重没换，服务入口的类解析换了</h2>
+        <p>旧实例使用发布权重 <code>6b4f28e81b8a77c8b44465a93a452eea198d4ceb</code>，BF16 分片已校验 SHA-256。直接用 Transformers 5.15.0 的服务 CLI 加载时，<code>K2HorizonForCausalLM</code> 触发 <code>AttributeError</code>。这和此前同一权重直接生成能成功的结果放在一起，更值得先检查服务入口怎样定位模型类。</p>
+        <p>固定版本 Transformers 的 <code>_load_model</code> 在文本生成路径执行这两行。下方只节选最后的类查找与加载。</p>
+        <pre tabindex="0"><code>architecture = getattr(transformers, config.architectures[0])
+return architecture.from_pretrained(model_id, **model_kwargs)</code></pre>
+        <ol class="call-path" start="276">
+          <li>用配置里的架构名查找 <code>transformers</code> 顶层属性。发布模型提供自定义类，这一步先于检查点加载，当前顶层没有该属性。</li>
+          <li>查找成功后才按模型 ID 与推理设置读入权重。因此先解决类解析，才有机会验收 HTTP 生成。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/huggingface/transformers/blob/0749e6157c0ce9b68887583330668328415e81ea/src/transformers/cli/serving/model_manager.py#L236-L277">Transformers 5.15.0 的实际路径</a> · <a href="03-official-replay.html#trace">此前的直接生成</a></p>
+        <h3>包装器把同一个本地类交还给原生 CLI</h3>
+        <p>包装器先核对目录、配置中的 <code>architectures</code>、<code>auto_map</code> 和分片索引。下面节选真正注册类和启动服务的代码，省去参数解析和文件存在性检查。窄屏可横向滚动查看完整代码。</p>
+        <pre tabindex="0"><code>model_class = get_class_from_dynamic_module(module, str(model), local_files_only=True)
+setattr(transformers, architecture, model_class)
+os.chdir(model.parent)
+sys.argv[:] = [
+    sys.argv[0], &quot;serve&quot;, &quot;--host&quot;, &quot;127.0.0.1&quot;, &quot;--port&quot;, str(args.port),
+    &quot;--device&quot;, &quot;cuda:0&quot;, &quot;--dtype&quot;, &quot;bfloat16&quot;, &quot;--trust-remote-code&quot;,
+    &quot;--attn-implementation&quot;, args.attention, model.name,
+]
+transformers_cli()</code></pre>
+        <ol class="call-path" start="31">
+          <li>加载已核对的本地动态模块，禁止在这一步远程取文件。</li>
+          <li>将同一个类挂到原生入口即将查询的顶层属性。</li>
+          <li>切换到模型目录的父目录，为接下来使用 basename 保留正确的文件定位。</li>
+          <li>开始重写传给原生 CLI 的参数。</li>
+          <li>启动 <code>serve</code>，仅绑定 127.0.0.1 和指定端口。</li>
+          <li>请求 CUDA 0 上的 BF16，并允许此前检查过的本地模型代码。</li>
+          <li>传入注意力实现和模型目录的 basename。本次 model ID 为 <code>official</code>。</li>
+          <li>关闭参数数组。</li>
+          <li>将服务协议、加载与生成交回原生 <code>transformers_cli()</code>。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/e07b69c29611f47d699a4acb6f36fda75c328bb8/scripts/serve-transformers-reference.py#L20-L39">实际启动包装器</a> · <a href="evidence/legacy-reference-api-budget-ab.json">模型 revision、权重哈希和 API 回执</a></p>
+      </section>
+      <section id="api">
+        <h2>健康、发现和生成分开检查</h2>
+        <figure class="diagram">
+          <p class="diagram-head">三次检查分别验证什么</p>
+          <ol class="flow">
+            <li><strong><code>/health</code></strong><span>原生健康接口已经响应，只验证 HTTP 进程就绪。</span></li>
+            <li><strong><code>/v1/models</code></strong><span>首次缺少 Hub 缓存目录。创建目录后可读取，但枚举仍为空。本地目录模型未因此变成缓存条目。</span><br><a href="https://github.com/huggingface/transformers/blob/0749e6157c0ce9b68887583330668328415e81ea/src/transformers/cli/serving/model_manager.py#L451-L474">Hub 缓存枚举</a></li>
+            <li><strong><code>/v1/chat/completions</code></strong><span>显式传 <code>official</code>，实际完成生成并返回 token 用量。</span><br><a href="evidence/legacy-reference-api-budget-ab.json">响应回执</a></li>
+          </ol>
+          <figcaption>按从左到右、从上到下阅读。健康检查和模型目录的表现各有含义。生成测试直接用已知本地模型 ID，检验模型和推理路径真的可用。</figcaption>
+        </figure>
+        <p>请求问法国的首都，服务返回 22 个输入 token 和 48 个生成 token。正文含 <code>The capital of France is Paris.</code>，原始 <code>content</code> 中还保留了 <code>&lt;/ifm|think&gt;</code>。这一条证据确认原生 Transformers 的 OpenAI 兼容接口能生成，也暴露了下游解析和评估必须了解的输出结构。</p>
+        <p class="sources"><a href="evidence/legacy-reference-api-budget-ab.json">实际请求、原始内容和 usage</a></p>
+      </section>
+      <section id="measurement">
+        <h2>评分器可能在回复完成前找到答案</h2>
+        <p>固定的 12 道算术题使用 chat 模式、BF16 eager、请求侧关闭采样、<code>top_p=1</code>，每题串行生成一次。Eval360 的 <code>noop</code> parser 让 math-verify 读取原始生成文本。它可以从中提取数学表达式，而生成端仍可能因为 <code>finish_reason=length</code> 没走到自然停止。</p>
+        <blockquote class="sample-output"><p><code>arith-01</code> 在 128 上限时已经输出 <code>\boxed{45}</code>，因而评分判对。但它继续生成，又写到下一段答案的开头，最终被输出上限截断。</p></blockquote>
+        <p>账本同时保留评分器答对数、报告 <code>length</code> 的样本数、以及两条件交集。以下节选汇总脚本三项计数，省略上面的样本完整性检查和下方 JSON 输出。</p>
+        <pre tabindex="0"><code>correct = sum(grade[&quot;correct&quot;] == [True] for grade in grades)
+truncated = sum(&quot;length&quot; in grade.get(&quot;finish_reasons&quot;, []) for grade in grades)
+correct_without_truncation = sum(
+    grade[&quot;correct&quot;] == [True] and &quot;length&quot; not in grade.get(&quot;finish_reasons&quot;, [])
+    for grade in grades
+)</code></pre>
+        <ol class="call-path" start="81">
+          <li>判断每题唯一一次生成的评分是否为真。</li>
+          <li>从相同的评分行单独统计停止原因包含 <code>length</code> 的样本。</li>
+          <li>建立“完成且答对”的计数。</li>
+          <li>一个样本必须既判对，又没有长度截断，才能进入该计数。</li>
+          <li>在相同分母上累加。</li>
+          <li>形成第三项结果。分母仍是全部 12 道题。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/e07b69c29611f47d699a4acb6f36fda75c328bb8/scripts/run_eval360.py#L72-L96">Eval360 结果汇总</a> · <a href="https://github.com/ifm-ai/Eval360/blob/30e14ec1d4127dcaf8e07317968c7aee3d313601/scheduler/grader/math.py#L35-L67">数学表达式提取</a> · <a href="evidence/legacy-reference-api-budget-ab.json">逐题 finish_reason 与输出尾部</a></p>
+      </section>
+      <section id="budget">
+        <h2>只增加输出预算，三个计数怎样变</h2>
+        <aside class="decision"><p><strong>先改一个变量。</strong>　128 的回执显示 12 道题全部截断。相比同时更换服务后端、模板或评分器，先把同一批题的上限加到 256，可以检查完成率是否随预算改变。两次运行固定同一个数据哈希和 12 个 sample ID，其他请求设置保持不变。</p></aside>
+        <figure class="diagram">
+          <p class="diagram-head">两档输出预算下的实测计数</p>
+          <div class="budget-grid">
+            <div class="budget-arm"><h3>128 token 上限</h3><div class="budget-bar"><span>评分器答对</span><meter min="0" max="12" value="6" aria-label="128 token 上限，评分器答对">6/12</meter><span>6 / 12</span></div><div class="budget-bar"><span>发生截断</span><meter min="0" max="12" value="12" aria-label="128 token 上限，发生截断">12/12</meter><span>12 / 12</span></div><div class="budget-bar"><span>完成且答对</span><meter min="0" max="12" value="0" aria-label="128 token 上限，完成且答对">0/12</meter><span>0 / 12</span></div></div>
+            <div class="budget-arm"><h3>256 token 上限</h3><div class="budget-bar"><span>评分器答对</span><meter min="0" max="12" value="10" aria-label="256 token 上限，评分器答对">10/12</meter><span>10 / 12</span></div><div class="budget-bar"><span>发生截断</span><meter min="0" max="12" value="10" aria-label="256 token 上限，发生截断">10/12</meter><span>10 / 12</span></div><div class="budget-bar"><span>完成且答对</span><meter min="0" max="12" value="2" aria-label="256 token 上限，完成且答对">2/12</meter><span>2 / 12</span></div></div>
+          </div>
+          <figcaption>横条的满格均为 12 道题。答对与截断可能出现在同一题，三行不作加总。完成且答对专门用来回答是否产生了可自然停止的正确回复。<a href="evidence/legacy-reference-api-budget-ab.json">配对回执和原始样本</a></figcaption>
+        </figure>
+        <p>128 时评分器给出 6 / 12，但完成且答对是 0 / 12。提高到 256 后，评分器计数到 10 / 12，完成且答对只有 2 / 12。剩余 10 道仍截断。因此 256 仍是有限的诊断预算，单看评分器数会高估实际完成的比例。</p>
+        <p>这篇保留已经完成的 4090 结果作为历史参照。后续运行集中在 Blackwell 新实例，在其 SGLang 服务上重新核验 reasoning parser、等协议回放和更长预算。旧机的兼容服务回执不能验证新实例的服务状态，正式 benchmark 也需单独验收。</p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="03-official-replay.html">相关 · 官方权重直接生成</a></footer>
+</body>
+</html>

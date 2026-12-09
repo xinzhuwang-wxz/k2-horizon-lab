@@ -1,0 +1,278 @@
+{
+  "date": "2026-12-09",
+  "checkpoint": "IFM/K2-Horizon-0.9B",
+  "revision": "6b4f28e81b8a77c8b44465a93a452eea198d4ceb",
+  "sha256": "6392cc67c8dcc7aef1575f94ecdf3c7113b7d0e8f4e7058c4c3c74d4d876c365",
+  "runtime": "Transformers 5.15.0 serving CLI, BF16 eager, RTX 4090, localhost",
+  "eval360_revision": "30e14ec1d4127dcaf8e07317968c7aee3d313601",
+  "protocol": "local-arithmetic-smoke-v1, chat, no sampling requested, top_p=1, serial requests, one generation per question, math-verify",
+  "api_probe": {
+    "question": "In one sentence, what is the capital of France?",
+    "content": "The user asks: \"In one sentence, what is the capital of France?\" The answer: Paris. So one sentence: \"The capital of France is Paris.\" That's it.\n</ifm|think>\nThe capital of France is Paris.",
+    "usage": {
+      "completion_tokens": 48,
+      "prompt_tokens": 22,
+      "total_tokens": 70
+    }
+  },
+  "dataset_sha256": "440b021be55323552172ed252cfabf30e4340735181e3c106b039c0945f3f54d",
+  "arms": [
+    {
+      "max_output_tokens": 128,
+      "scorer_correct": 6,
+      "truncated": 12,
+      "completed_and_correct": 0,
+      "samples": [
+        {
+          "sample_id": "arith-01",
+          "question": "A box contains 18 blue marbles and 27 red marbles. How many marbles are in the box? Place the final number in \\boxed{}.",
+          "expected": "45",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "ber in \\boxed{}.\"\n\nInterpretation: There are 18 blue marbles and 27 red marbles. The total number of marbles is sum: 18 + 27 = 45. So answer: \\boxed{45}.\n\nBut maybe there is nuance: The box contains 18 blue marbles and 27 red marbles. So total marbles = 18 + 27 = 45. So answer: \\"
+        },
+        {
+          "sample_id": "arith-02",
+          "question": "Mina buys 7 packs of 12 pencils and gives 19 pencils away. How many pencils remain? Place the final number in \\boxed{}.",
+          "expected": "65",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": false,
+          "completed_and_correct": false,
+          "output_tail": "number in \\boxed{}.\"\n\nInterpretation: She buys 7 packs of 12 pencils each. So total pencils purchased = 7 * 12 = 84 pencils. She gives away 19 pencils. So remaining pencils = 84 - 19 = 65. However, check if any nuance: She buys 7 packs of 12 pencils each, meaning she buys 7 packs"
+        },
+        {
+          "sample_id": "arith-03",
+          "question": "A baker arranges 156 buns equally among 12 trays. How many buns are on each tray? Place the final number in \\boxed{}.",
+          "expected": "13",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "\n\nInterpretation: There are 156 buns total, arranged equally among 12 trays. So each tray gets the same number of buns. So number per tray = total buns / number of trays = 156 / 12 = 13. So answer: \\boxed{13}.\n\nBut maybe there is nuance: \"arranges 156 buns equally among 12 trays\""
+        },
+        {
+          "sample_id": "arith-04",
+          "question": "A tank holds 240 liters. It is filled to three quarters of its capacity. How many liters are in the tank? Place the final number in \\boxed{}.",
+          "expected": "180",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "t is filled to three quarters of its capacity. So the tank's capacity is 240 liters. Three quarters of that capacity is (3/4)*240 = 180 liters. So the tank currently holds 180 liters. The question: \"How many liters are in the tank?\" Possibly they want the amount currently filled?"
+        },
+        {
+          "sample_id": "arith-05",
+          "question": "A ticket originally costs 75 dollars and is discounted by 20 percent. What is the new price in dollars? Place the final number in \\boxed{}.",
+          "expected": "60",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "y 20% means the price after discount is original price minus 20% of original price? Usually discount percent means you reduce price by that percent of original price. So new price = original price * (1 - discount fraction). Discount = 20% = 0.20. So new price = 75 * (1 - 0.20) = "
+        },
+        {
+          "sample_id": "arith-06",
+          "question": "Ada has 24 cards, and Ben has twice as many. Ada receives 6 more cards. How many more cards does Ben now have than Ada? Place the final number in \\boxed{}.",
+          "expected": "18",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": false,
+          "completed_and_correct": false,
+          "output_tail": "oxed{}.\"\n\nInterpretation: Initially, Ada has 24 cards. Ben has twice as many as Ada? Or \"Ben has twice as many\" meaning Ben's initial number of cards is twice Ada's? Usually \"Ben has twice as many\" means Ben's number of cards = 2 * Ada's number. So initially, Ada: 24, Ben: 2 * 24"
+        },
+        {
+          "sample_id": "arith-07",
+          "question": "A cyclist travels at 18 kilometers per hour for 2 and a half hours. How many kilometers does the cyclist travel? Place the final number in \\boxed{}.",
+          "expected": "45",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "ometers does the cyclist travel? Place the final number in \\boxed{}.\"\n\nInterpretation: The cyclist travels at a speed of 18 km/h for a duration of 2.5 hours (2 and a half hours). So distance = speed * time = 18 km/h * 2.5 h = 45 km? Let's compute: 18 * 2.5 = 18 * (5/2) = (18*5)/2"
+        },
+        {
+          "sample_id": "arith-08",
+          "question": "A rectangle is 14 centimeters long and has a perimeter of 44 centimeters. What is its area in square centimeters? Place the final number in \\boxed{}.",
+          "expected": "112",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": false,
+          "completed_and_correct": false,
+          "output_tail": "ntimeters. What is its area in square centimeters? Place the final number in \\boxed{}.\"\n\nWe have a rectangle with length = 14 cm. Perimeter = 44 cm. For a rectangle, perimeter = 2*(length + width). So 2*(14 + w) = 44 => 28 + 2w = 44 => 2w = 44 - 28 = 16 => w = 8. So width = 8 cm."
+        },
+        {
+          "sample_id": "arith-09",
+          "question": "An elevator starts at floor 6, moves down 9 floors, then up 5 floors. What numbered floor does it reach? Place the final number in \\boxed{}.",
+          "expected": "2",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": false,
+          "completed_and_correct": false,
+          "output_tail": "ting floor is 6. Then moves down 9 floors: subtract 9 from 6? Actually moving down means decreasing floor number. So from floor 6, moving down 9 floors: floor = 6 - 9 = -3? That seems weird; floors are non-negative? Usually floors are numbered from 1 up to some maximum. But maybe"
+        },
+        {
+          "sample_id": "arith-10",
+          "question": "A jar weighs 31 grams when empty. With 16 identical bolts inside, it weighs 223 grams. How many grams does one bolt weigh? Place the final number in \\boxed{}.",
+          "expected": "12",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": false,
+          "completed_and_correct": false,
+          "output_tail": " when empty is 31 grams. When it contains 16 identical bolts (presumably each bolt is a weight), the total weight becomes 223 grams. So the jar's weight includes the weight of the bolts plus the weight of the jar itself (which presumably is fixed). The jar's weight when empty is "
+        },
+        {
+          "sample_id": "arith-11",
+          "question": "A school orders 10 cartons, each containing 24 notebooks. After handing out 183 notebooks, how many notebooks remain? Place the final number in \\boxed{}.",
+          "expected": "57",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "e the final number in \\boxed{}.\"\n\nInterpretation: There are 10 cartons, each containing 24 notebooks. So total notebooks ordered = 10 * 24 = 240 notebooks. Then after handing out 183 notebooks, how many remain? So remaining = total - given out = 240 - 183 = 57. So answer: \\boxed{"
+        },
+        {
+          "sample_id": "arith-12",
+          "question": "Four whole numbers have an average of 17. Three of them are 9, 16, and 23. What is the fourth number? Place the final number in \\boxed{}.",
+          "expected": "20",
+          "finish_reason": "length",
+          "completion_tokens": 128,
+          "scorer_correct": false,
+          "completed_and_correct": false,
+          "output_tail": "Interpretation: There are four whole numbers (presumably integers) whose average is 17. Among them, three numbers are given: 9, 16, and 23. The fourth number is unknown. Find it.\n\nLet the four numbers be a, b, c, d. Their average is 17, so sum of the four numbers = 4 * average = "
+        }
+      ]
+    },
+    {
+      "max_output_tokens": 256,
+      "scorer_correct": 10,
+      "truncated": 10,
+      "completed_and_correct": 2,
+      "samples": [
+        {
+          "sample_id": "arith-01",
+          "question": "A box contains 18 blue marbles and 27 red marbles. How many marbles are in the box? Place the final number in \\boxed{}.",
+          "expected": "45",
+          "finish_reason": "stop",
+          "completion_tokens": 218,
+          "scorer_correct": true,
+          "completed_and_correct": true,
+          "output_tail": ".\n\nThus final answer: \\boxed{45.\n\nBut maybe they want to consider that there might be other marbles? The problem states \"A box contains 18 blue marbles and 27 red marbles.\" That implies total marbles = 18 + 27 = 45. So answer: \\boxed{45.\n\nThus final.\n</ifm|think>\n\\[\n\\boxed{45}\n\\]"
+        },
+        {
+          "sample_id": "arith-02",
+          "question": "Mina buys 7 packs of 12 pencils and gives 19 pencils away. How many pencils remain? Place the final number in \\boxed{}.",
+          "expected": "65",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "So answer: \\boxed{65}.\n\nBut maybe there is a twist: She buys 7 packs of 12 pencils, then gives away 19 pencils. So after giving away, she has 84 - 19 = 65 pencils left. So answer is 65.\n\nThus final answer: \\boxed{65.\n\nBut maybe they want to consider that she might have given away"
+        },
+        {
+          "sample_id": "arith-03",
+          "question": "A baker arranges 156 buns equally among 12 trays. How many buns are on each tray? Place the final number in \\boxed{}.",
+          "expected": "13",
+          "finish_reason": "stop",
+          "completion_tokens": 207,
+          "scorer_correct": true,
+          "completed_and_correct": true,
+          "output_tail": "e: \"arranges 156 buns equally among 12 trays\" means each tray gets the same number of buns. So 156/12 = 13. So answer is 13.\n\nThus final answer: \\boxed{13.\n\nBut maybe they want to check if it's integer? Yes, 156/12 = 13 exactly. So answer: 13.\n\nThus final.\n</ifm|think>\n\\boxed{13}"
+        },
+        {
+          "sample_id": "arith-04",
+          "question": "A tank holds 240 liters. It is filled to three quarters of its capacity. How many liters are in the tank? Place the final number in \\boxed{}.",
+          "expected": "180",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "e quarters of its capacity, which is 180 liters. So answer: 180 liters. But maybe they want the number of liters in the tank (i.e., the amount currently in the tank). So answer: \\boxed{180}.\n\nBut maybe they want the capacity? The phrase \"How many liters are in the tank?\" could be"
+        },
+        {
+          "sample_id": "arith-05",
+          "question": "A ticket originally costs 75 dollars and is discounted by 20 percent. What is the new price in dollars? Place the final number in \\boxed{}.",
+          "expected": "60",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": " = 15. So new price = 75 - 15 = 60. Yes.\n\nThus answer: \\boxed{60}.\n\nBut maybe they want to show steps: 75 * (1 - 0.20) = 75 * 0.80 = 60.\n\nThus final answer: \\boxed{60}.\n\nBut maybe they want to include units? The problem says \"in dollars\". So answer is 60 dollars. So \\boxed{60}.\n\n"
+        },
+        {
+          "sample_id": "arith-06",
+          "question": "Ada has 24 cards, and Ben has twice as many. Ada receives 6 more cards. How many more cards does Ben now have than Ada? Place the final number in \\boxed{}.",
+          "expected": "18",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "rds.\" So only Ada gets extra cards. So Ben's count stays at 48. Then question: \"How many more cards does Ben now have than Ada?\" So compute Ben's new count (still 48) minus Ada's new count (30) = 18. So answer: \\boxed{18}.\n\nBut check: Could also be that Ben initially had twice as"
+        },
+        {
+          "sample_id": "arith-07",
+          "question": "A cyclist travels at 18 kilometers per hour for 2 and a half hours. How many kilometers does the cyclist travel? Place the final number in \\boxed{}.",
+          "expected": "45",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "}.\n\nBut maybe they want to express as a number in a box. So answer: \\boxed{45}.\n\nBut check: 2.5 hours = 2 + 0.5 = 2.5. Multiply: 18 * 2.5 = 45. Yes.\n\nThus final answer: \\boxed{45.\n\nBut maybe they want to show steps: distance = speed * time = 18 km/h * 2.5 h = 45 km.\n\nThus answer:"
+        },
+        {
+          "sample_id": "arith-08",
+          "question": "A rectangle is 14 centimeters long and has a perimeter of 44 centimeters. What is its area in square centimeters? Place the final number in \\boxed{}.",
+          "expected": "112",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": "xed{112}.\n\nBut check: Actually, if length is 14, width is 8, perimeter = 2*(14+8) = 2*22 = 44, correct. So area = 14*8 = 112.\n\nThus answer: \\boxed{112.\n\nBut maybe they want to confirm: The rectangle is 14 cm long, perimeter 44 cm. So width = (perimeter/2) - length = (44/2) - 14 ="
+        },
+        {
+          "sample_id": "arith-09",
+          "question": "An elevator starts at floor 6, moves down 9 floors, then up 5 floors. What numbered floor does it reach? Place the final number in \\boxed{}.",
+          "expected": "2",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": false,
+          "completed_and_correct": false,
+          "output_tail": "moving down 9 floors, floor becomes 6 - 9 = -3. Then moves up 5 floors: add 5 to -3 = 2. So final floor is 2. But maybe they want to treat floors as positive numbers, but moving down 9 floors from floor 6 would go below floor 1? That seems unrealistic. But maybe they treat \"down "
+        },
+        {
+          "sample_id": "arith-10",
+          "question": "A jar weighs 31 grams when empty. With 16 identical bolts inside, it weighs 223 grams. How many grams does one bolt weigh? Place the final number in \\boxed{}.",
+          "expected": "12",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": " 16 = 12 grams. So answer: \\boxed{12}.\n\nBut check: The jar weight includes the weight of the bolts plus the jar's own weight. The jar's weight when empty is 31 grams. When it contains bolts, the total weight is 223 grams. So the difference is 192 grams contributed by the bolts. D"
+        },
+        {
+          "sample_id": "arith-11",
+          "question": "A school orders 10 cartons, each containing 24 notebooks. After handing out 183 notebooks, how many notebooks remain? Place the final number in \\boxed{}.",
+          "expected": "57",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": true,
+          "completed_and_correct": false,
+          "output_tail": " final answer: \\boxed{57.\n\nBut check: Could there be any other nuance? Possibly they might have given out 183 notebooks from the total, but maybe they also have some leftover after handing out? Yes.\n\nThus answer: \\boxed{57.\n\nBut maybe they want to compute number of notebooks left"
+        },
+        {
+          "sample_id": "arith-12",
+          "question": "Four whole numbers have an average of 17. Three of them are 9, 16, and 23. What is the fourth number? Place the final number in \\boxed{}.",
+          "expected": "20",
+          "finish_reason": "length",
+          "completion_tokens": 256,
+          "scorer_correct": false,
+          "completed_and_correct": false,
+          "output_tail": " we need to consider which three are known. The problem says \"Three of them are 9, 16, and 23.\" So those three numbers are known. The fourth number is unknown. So we have sum of known three numbers plus unknown = 68. Compute sum of known three: 9 + 16 + 23 = 48? Let's compute: 9+"
+        }
+      ]
+    }
+  ],
+  "scope": "Only the completion cap changes. The grader consumes raw output, including reasoning text. This sampled comparison was not run with SGLang or on the official score benchmarks."
+}
