@@ -1,0 +1,15 @@
+{
+  "observed_date": "2026-12-09",
+  "parent_run": "pretraining-swift-pilot",
+  "parent_checkpoint_step": 5,
+  "xllm_commit": "023d5e09652f3d89b2801a8d2879ce553e171024",
+  "xbridges_commit": "8b3874ff649e8eb7f968918b1e0afc2280cbeda4",
+  "exported_format": "Hugging Face model with BF16 safetensors",
+  "exported_shards_reported": 28,
+  "first_validation_error": "HuggingFaceTokenizer.__init__() got an unexpected keyword argument 'tokenizer_cfg'",
+  "validator_fix": "Pass TokenizerConf positionally to the pinned xLLM constructor. No weight conversion logic changed.",
+  "max_abs_logit_difference": 0.00000667572021484375,
+  "max_abs_logprob_difference": 0.0000057220458984375,
+  "comparison_scope": "One example, on one RTX 4090, comparing the xLLM checkpoint and in-memory FP32 xBridges conversion. This does not measure BF16 export-rounding error or general equivalence.",
+  "artifact_location_scope": "The 28 shards were written on the original AutoDL instance. The old SSH route reset after the compute switch, so continued access and migration of those shards are unverified."
+}

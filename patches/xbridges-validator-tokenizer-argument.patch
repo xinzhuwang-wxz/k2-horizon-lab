@@ -1,8 +1,7 @@
 diff --git a/xbridges/huggingface/validate.py b/xbridges/huggingface/validate.py
 --- a/xbridges/huggingface/validate.py
 +++ b/xbridges/huggingface/validate.py
-@@ -68,3 +68,3 @@
- 
+@@ -69,2 +69,2 @@
 -    xllm_tokenizer = HuggingFaceTokenizer(tokenizer_cfg=TokenizerConf(
 +    xllm_tokenizer = HuggingFaceTokenizer(TokenizerConf(
          type="huggingface", path=tokenizer_dir))

@@ -40,6 +40,7 @@
       <a href="#curves">五步训练曲线</a>
       <a href="#checkpoint">检查点组成</a>
       <a href="#resume">实测从 5 到 6 步</a>
+      <a href="#export">导出与数值核验</a>
     </nav>
     <article class="story">
       <header class="article-head">
@@ -188,7 +189,28 @@ data_iterator.set_state(reloaded_training_state_dict[&quot;data_state&quot;])</c
           <li>把数据加载状态交回迭代器。原生循环随后读取下一批数据，再把已完成步数从 5 加到 6。</li>
         </ol>
         <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L184-L213">完整恢复函数</a> · <a href="evidence/swift-resume.json">实际恢复记录</a></p>
-        <aside class="decision"><p><strong>恢复能工作，下一项才是导出。</strong>　这一轮已验证跨进程恢复能够接着更新并写出新的检查点。若要判断断点前后是否与不中断运行逐位一致，仍需同输入、同初始状态且不中断的对照。第 5 步正在单独导出，能否加载并生成以导出回执为准。</p></aside>
+        <aside class="decision"><p><strong>恢复和导出各自验收。</strong>　这一轮已验证跨进程恢复能够接着更新并写出新的检查点。若要判断断点前后是否与不中断运行逐位一致，仍需同输入、同初始状态且不中断的对照。后续导出选择数据盘上的第 5 步检查点。</p></aside>
+      </section>
+      <section id="export">
+        <h2>第 5 步导出到 BF16，校验先定位接口</h2>
+        <p>上游 xBridges 在旧实例把第 5 步的原生检查点导出为 28 个 HF BF16 safetensors 分片。随后启动数值验证时，初始化 tokenizer 报告不认识 <code>tokenizer_cfg</code> 关键字。失败发生在模型前向和数值比较之前，先对照锁定的两个版本中这一次函数调用。</p>
+        <pre tabindex="0"><code>-    xllm_tokenizer = HuggingFaceTokenizer(tokenizer_cfg=TokenizerConf(
++    xllm_tokenizer = HuggingFaceTokenizer(TokenizerConf(
+         type="huggingface", path=tokenizer_dir))</code></pre>
+        <ol class="call-path" start="6">
+          <li>旧版验证器用 <code>tokenizer_cfg=</code> 传入配置，锁定 xLLM 的构造签名接收 <code>cfg</code>，参数名对不上。</li>
+          <li>改用第一个位置参数。<code>cfg</code> 收到构造好的同一份 <code>TokenizerConf</code> 对象。</li>
+          <li>对象的类型和 tokenizer 路径保持不变，补丁只改变验证器的调用方式。权重转换逻辑未改。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/b70ceb0f1710680b9cf2a081d7b67169f174b9a9/patches/xbridges-validator-tokenizer-argument.patch#L6-L8">真实改动</a> · <a href="https://github.com/ifm-ai/xbridges/blob/8b3874ff649e8eb7f968918b1e0afc2280cbeda4/xbridges/huggingface/validate.py#L59-L77">xBridges 原调用</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/dataset_streamer/tokenizer/huggingface.py#L32-L43">xLLM 构造签名</a></p>
+        <figure class="diagram">
+          <p class="diagram-head">同一个检查点，两种证据</p>
+          <div class="run-branches">
+            <div><h3>导出文件</h3><p>旧实例实际写出 28 个 BF16 safetensors 分片。换机后旧 SSH 路径被重置，分片的继续访问和迁移尚未核验。</p></div>
+            <div><h3>内存数值对照</h3><p>用同一个输入跑原生模型和内存 FP32 转换模型。logits 最大绝对差约 6.68 × 10<sup>−6</sup>，logprobs 约 5.72 × 10<sup>−6</sup>。</p></div>
+          </div>
+          <figcaption>验证器分别取每个位置和词表项的绝对差，再取最大值。这一次覆盖一个输入上的内存转换一致性。BF16 文件重载、舍入误差和生成需要用落盘分片另测。<a href="evidence/swift-export-validation.json">导出和数值回执</a> · <a href="https://github.com/ifm-ai/xbridges/blob/8b3874ff649e8eb7f968918b1e0afc2280cbeda4/xbridges/huggingface/validate.py#L33-L56">误差计算源码</a></figcaption>
+        </figure>
       </section>
     </article>
   </main>
