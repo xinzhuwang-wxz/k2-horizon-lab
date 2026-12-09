@@ -1,0 +1,19 @@
+{
+  "artifacts": {
+    "final_url": "https://ifm.ai/k2/artifacts/",
+    "browser_status": 403,
+    "document_title": "Just a moment...",
+    "visible_link_count": 2,
+    "visible_content": true,
+    "direct_http_status": 403
+  },
+  "wandb": {
+    "final_url": "https://forge.coreweave.com/wandb/llm360/K2-Horizon-0.9B",
+    "browser_status": 200,
+    "document_title": "Forge",
+    "visible_link_count": 0,
+    "visible_content": false,
+    "direct_http_status": 403
+  },
+  "scope": "Public unauthenticated browser and HTTP checks. The model card lists training logs. This check did not resolve a run ID, export its history, or verify original xLLM optimizer and rank-state payloads."
+}
