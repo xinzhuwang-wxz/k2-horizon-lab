@@ -46,6 +46,13 @@ NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost \
 
 原生服务的上下文设为 40,960，模型、输入模板、输出上限和并发见回执。用同一模型和配置重跑时沿用原输出目录，Eval360 可读取已保存的逐题结果。准备程序生成的配置文件采用 YAML 可读的 JSON 格式。配置文件摘要会随绝对数据路径和编码形式变化，题目 JSONL 的摘要保持固定。
 
+整轮结束后，汇总脚本要求冻结题集、逐题 generation、逐题 grade 的 30 个 ID 完全一致，并从逐题结果重算 pass@1，与 Eval360 的分数文件交叉核对。最终 JSON 保留逐题判定、终止原因、token 用量与原始文件摘要。
+
+```sh
+python3 scripts/summarize-aime2025.py runs/eval/aime2025-data/dataset.jsonl \
+  runs/eval/aime2025-official/results/k2-official
+```
+
 ## 从文件追到 API 和评分
 
 Eval360 先读 `task.yaml`，校验配置里的样本数与 JSONL 行数，再沿模型的 `model_type` 选择外部 completion 或 chat 调用。记录器把返回的样本输出和终止原因并入原行。评分循环将已经保存在逐题文件的行用于恢复，本次生成再交给注册的 `math-verify`。该评分器从解答中提取数值并与题目的字符串答案做数学等价验证。评分证据同时保留逐题数据和汇总。 [数据校验](https://github.com/ifm-ai/Eval360/blob/30e14ec1d4127dcaf8e07317968c7aee3d313601/scheduler/task.py#L99-L133) · [completion 与 chat 的输出记录](https://github.com/ifm-ai/Eval360/blob/30e14ec1d4127dcaf8e07317968c7aee3d313601/scheduler/openai_interface.py#L1208-L1299) · [评分和写出](https://github.com/ifm-ai/Eval360/blob/30e14ec1d4127dcaf8e07317968c7aee3d313601/scheduler/scheduler.py#L1130-L1174) · [math-verify 评分器](https://github.com/ifm-ai/Eval360/blob/30e14ec1d4127dcaf8e07317968c7aee3d313601/scheduler/grader/math.py#L194-L285)
