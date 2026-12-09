@@ -1,0 +1,158 @@
+{
+  "date": "2026-12-09",
+  "parent_export_sha256_list": "d732adc19a3049588adb98d90931f1f4dfa08840499c85a221f7f5405bc17e09",
+  "protocol": {
+    "domain": "math",
+    "action_support": {
+      "A": 34,
+      "B": 35
+    },
+    "seed": 1,
+    "group_size": 4,
+    "updates_per_arm": 2,
+    "matched_first_group_summaries": true
+  },
+  "arms": [
+    {
+      "run_id": "gpu0-grpo-mid2-math-two-choice-checked",
+      "group": {
+        "group": 1,
+        "case": "math-train-08",
+        "informative": true,
+        "reward_mean": 0.75,
+        "reward_std_population": 0.4330126941204071,
+        "samples": [
+          {
+            "case": "math-train-08",
+            "reward": 1.0,
+            "completion_tokens": 1,
+            "completion_excerpt": "B"
+          },
+          {
+            "case": "math-train-08",
+            "reward": 0.0,
+            "completion_tokens": 1,
+            "completion_excerpt": "A"
+          },
+          {
+            "case": "math-train-08",
+            "reward": 1.0,
+            "completion_tokens": 1,
+            "completion_excerpt": "B"
+          },
+          {
+            "case": "math-train-08",
+            "reward": 1.0,
+            "completion_tokens": 1,
+            "completion_excerpt": "B"
+          }
+        ],
+        "updates": [
+          {
+            "loss_per_target": 2.9802322387695312e-08,
+            "entropy_nats_per_target": 0.693137526512146,
+            "reference_kl_proxy_per_target": null,
+            "grad_norm_before_clipping": 23.368160247802734,
+            "weight_probe": "lm_head.weight[34]",
+            "weight_probe_max_abs_delta": 5.000270903110504e-06,
+            "target_tokens": 4
+          },
+          {
+            "loss_per_target": -0.006765455007553101,
+            "entropy_nats_per_target": 0.6930726766586304,
+            "reference_kl_proxy_per_target": null,
+            "grad_norm_before_clipping": 23.288320541381836,
+            "weight_probe": "lm_head.weight[34]",
+            "weight_probe_max_abs_delta": 5.0067901611328125e-06,
+            "target_tokens": 4
+          }
+        ]
+      },
+      "summary": {
+        "status": "updated",
+        "groups_observed": 1,
+        "groups_informative": 1,
+        "optimizer_updates": 2,
+        "updates_with_nonzero_weight_probe_delta": 2,
+        "train_sample_reward_mean": 0.75,
+        "heldout_before": 0.3333333333333333,
+        "heldout_after": 0.3333333333333333,
+        "saved_checkpoint": "checkpoint"
+      },
+      "heldout_count": 6,
+      "heldout_correct_before": 2.0,
+      "heldout_correct_after": 2.0
+    },
+    {
+      "run_id": "gpu0-grpo-mid2-math-two-choice-beta001",
+      "group": {
+        "group": 1,
+        "case": "math-train-08",
+        "informative": true,
+        "reward_mean": 0.75,
+        "reward_std_population": 0.4330126941204071,
+        "samples": [
+          {
+            "case": "math-train-08",
+            "reward": 1.0,
+            "completion_tokens": 1,
+            "completion_excerpt": "B"
+          },
+          {
+            "case": "math-train-08",
+            "reward": 0.0,
+            "completion_tokens": 1,
+            "completion_excerpt": "A"
+          },
+          {
+            "case": "math-train-08",
+            "reward": 1.0,
+            "completion_tokens": 1,
+            "completion_excerpt": "B"
+          },
+          {
+            "case": "math-train-08",
+            "reward": 1.0,
+            "completion_tokens": 1,
+            "completion_excerpt": "B"
+          }
+        ],
+        "updates": [
+          {
+            "loss_per_target": 2.9802322387695312e-08,
+            "entropy_nats_per_target": 0.693137526512146,
+            "reference_kl_proxy_per_target": 0.0,
+            "grad_norm_before_clipping": 23.368160247802734,
+            "weight_probe": "lm_head.weight[34]",
+            "weight_probe_max_abs_delta": 5.000270903110504e-06,
+            "target_tokens": 4
+          },
+          {
+            "loss_per_target": -0.006765410304069519,
+            "entropy_nats_per_target": 0.6930726766586304,
+            "reference_kl_proxy_per_target": 3.0228635296225548e-05,
+            "grad_norm_before_clipping": 23.288320541381836,
+            "weight_probe": "lm_head.weight[34]",
+            "weight_probe_max_abs_delta": 5.0067901611328125e-06,
+            "target_tokens": 4
+          }
+        ]
+      },
+      "summary": {
+        "status": "updated",
+        "groups_observed": 1,
+        "groups_informative": 1,
+        "optimizer_updates": 2,
+        "updates_with_nonzero_weight_probe_delta": 2,
+        "train_sample_reward_mean": 0.75,
+        "heldout_before": 0.3333333333333333,
+        "heldout_after": 0.3333333333333333,
+        "saved_checkpoint": "checkpoint"
+      },
+      "heldout_count": 6,
+      "heldout_correct_before": 2.0,
+      "heldout_correct_after": 2.0
+    }
+  ],
+  "scope": "Actual reduced two-choice GRPO comparison on two forks of the self-trained Mid2 checkpoint. Same recorded sampled answers and rewards; only beta differs. Six held-out examples are a process check, not evidence of a broad quality improvement."
+}

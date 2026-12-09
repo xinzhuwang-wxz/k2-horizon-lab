@@ -70,6 +70,7 @@
 236              if value is output_weight and value.requires_grad:
 237                  return f"{name}[{token}]", value[token].reshape(-1)[:2048]</code></pre>
         <p>第 231–234 行取得实际输出权重和第一个允许的动作。第 235–237 行按对象身份认出可训练参数，返回这一行的视图，更新前后读取的是同一组坐标。重跑时两次最大改变量都约为 5 × 10<sup>−6</sup>，而六道留出题仍是 2 道答对。这个结果验证更新确实发生，能力没有显示改善。</p>
+        <aside class="decision"><p><strong>在自训权重上只改参考 KL。</strong>　再从同一 Mid2 权重、新目录和固定种子起跑，把参考 KL 系数从 0 改为 0.001。两臂记录的首组摘要和奖励相同，各自完成两次真实更新，留出集仍都是 2/6。带 KL 的第二次更新记录到约 0.00003023 的采样 k3 代理量。这个小实验确认约束参与了训练，没有观察到留出正确率改变。 <a href="evidence/blackwell-mid2-grpo-kl-ablation.json">自训谱系的配对回执</a></p></aside>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L231-L241">更新探针</a> · <a href="evidence/blackwell-mid2-grpo-two-choice.json">独立张量差和重跑记录</a></p>
       </section>
       <section id="ablation">
