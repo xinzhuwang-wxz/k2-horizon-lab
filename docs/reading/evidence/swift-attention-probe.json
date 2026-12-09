@@ -1,0 +1,15 @@
+{
+  "observed_date": "2026-12-09",
+  "upstream_commit": "023d5e09652f3d89b2801a8d2879ce553e171024",
+  "backend": "swift",
+  "dtype": "bfloat16",
+  "seed": 1,
+  "q_shape": [1, 64, 32, 64],
+  "k_v_shape_before_repeat": [1, 64, 8, 64],
+  "kv_repeat": 4,
+  "packed_segments": 2,
+  "segment_sizes": [32, 32],
+  "output_shape": [1, 64, 32, 64],
+  "all_input_gradients_finite": true,
+  "scope": "One actual BF16 forward/backward on the RTX 4090 using xLLM Swift segmented attention. K and V were repeated to match the actual Swift dispatch. This does not establish numerical equality or FlashAttention throughput."
+}

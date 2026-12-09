@@ -1,0 +1,85 @@
+{
+  "run_id": "pretraining-swift-pilot",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "observed_date": "2026-12-09",
+  "upstream_commit": "023d5e09652f3d89b2801a8d2879ce553e171024",
+  "architecture": "k2-horizon-0.9B",
+  "initialization": "empty output directory, no base checkpoint, seed 1",
+  "parameter_count_in_xllm_log": 1078285824,
+  "config": {
+    "attention_backend": "swift",
+    "chunk_size": 1024,
+    "batch_size": 1,
+    "seq_len": 1024,
+    "dtype": "bf16",
+    "seed": 1,
+    "optimizer": "adamw",
+    "warmup_steps": 2
+  },
+  "steps": [
+    {
+      "step": 1,
+      "loss_per_target": 11.847702026367188,
+      "gradient_l2_before_clipping": 59.1595344543457,
+      "learning_rate": 0.00050005,
+      "cumulative_clipped_steps": 1,
+      "supervised_targets": 1024,
+      "supplied_positions_per_second": 348.2383218419513,
+      "gpu_memory_sample_display_gb": 23.1
+    },
+    {
+      "step": 2,
+      "loss_per_target": 11.640270233154297,
+      "gradient_l2_before_clipping": 25.455636978149414,
+      "learning_rate": 0.001,
+      "cumulative_clipped_steps": 2,
+      "supervised_targets": 1021,
+      "supplied_positions_per_second": 2061.271359862146,
+      "gpu_memory_sample_display_gb": 23.4
+    },
+    {
+      "step": 3,
+      "loss_per_target": 11.617680549621582,
+      "gradient_l2_before_clipping": 123.55781555175781,
+      "learning_rate": 0.001,
+      "cumulative_clipped_steps": 3,
+      "supervised_targets": 1024,
+      "supplied_positions_per_second": 3425.5755023625784,
+      "gpu_memory_sample_display_gb": 23.4
+    },
+    {
+      "step": 4,
+      "loss_per_target": 11.519683837890625,
+      "gradient_l2_before_clipping": 153.2678985595703,
+      "learning_rate": 0.001,
+      "cumulative_clipped_steps": 4,
+      "supervised_targets": 1024,
+      "supplied_positions_per_second": 3463.551848863801,
+      "gpu_memory_sample_display_gb": 23.4
+    },
+    {
+      "step": 5,
+      "loss_per_target": 12.658361434936523,
+      "gradient_l2_before_clipping": 13.944085121154785,
+      "learning_rate": 0.001,
+      "cumulative_clipped_steps": 5,
+      "supervised_targets": 1024,
+      "supplied_positions_per_second": 3345.4864572975976,
+      "gpu_memory_sample_display_gb": 23.4
+    }
+  ],
+  "supervised_targets_total": 5117,
+  "checkpoint": {
+    "step": 5,
+    "files": {
+      "config.json": 6489,
+      "optimizer.tp00/optim000000.pt": 8626566323,
+      "sharded_model.tp00/.metadata": 63113,
+      "sharded_model.tp00/__0_0.distcp": 4313545431,
+      "training_state/training_state.000000.pth": 6401
+    },
+    "bytes_total": 12940187757,
+    "app_reported_completed": true
+  },
+  "scope": "An adapted native xLLM pilot using Swift and 1024 tokens. GPU memory is the sampled xLLM log value, not a full-run peak."
+}

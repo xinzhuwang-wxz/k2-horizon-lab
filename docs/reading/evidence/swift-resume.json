@@ -1,0 +1,18 @@
+{
+  "run_id": "pretraining-swift-resume",
+  "parent_run_id": "pretraining-swift-pilot",
+  "parent_step": 5,
+  "resumed_step": 6,
+  "loaded_model": true,
+  "loaded_optimizer": true,
+  "loaded_training_state": true,
+  "loss_per_target": 10.943854331970215,
+  "learning_rate": 0.001,
+  "gradient_l2_before_clipping": 20.00299644470215,
+  "cumulative_clipped_steps": 6,
+  "supervised_targets": 1024,
+  "gpu_memory_sample_display_gb": 23.5,
+  "checkpoint_bytes": 12940187751,
+  "storage": "Step 5 is on the data volume. Step 6 was written to temporary system storage for the resume verification.",
+  "scope": "A process restart restored all three state groups and completed one optimizer step. No uninterrupted control was used to test bitwise equivalence."
+}
