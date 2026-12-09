@@ -9,25 +9,41 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: github-pages
   cancel-in-progress: false
 jobs:
-  publish:
+  package:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 scripts/check-reading-site.py
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/reading
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait for the uploaded artifact to become visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for delay in 0 2 4 8 16 30; do
+            sleep "$delay"
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '.total_count') || continue
+            if [ "$count" -gt 0 ]; then exit 0; fi
+          done
+          echo 'The uploaded Pages artifact was not visible to the deployment job.' >&2
+          exit 1
       - id: deployment
         uses: actions/deploy-pages@v4
