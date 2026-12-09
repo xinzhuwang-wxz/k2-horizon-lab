@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-09",
+  "teacher_count": 3,
+  "vocabulary_size": 64256,
+  "equal_token_to_id_mapping": true,
+  "canonical_vocabulary_sha256": "c381bdd57df8f3f778c5a3cce30f5f44609327ef4744db65bfaabefc2c45a2d6",
+  "teachers": [
+    {
+      "name": "Code2",
+      "revision": "49b919a9e19f65b6638d600f855885b0d7f5968f",
+      "files_sha256": {
+        "tokenizer.json": "7a42bd219df0b747f000ca3e39f8eca9b93e965707e8be0b6603cac56aaad738",
+        "tokenizer_config.json": "0465b8c8c981ba6a2562ab096393551d2cc7cf57228e97ed181142a55b048b4b",
+        "special_tokens_map.json": "9eed1a02fb143b0adef73772d48ab811d3ad11117b7272480b38d6fd10f1fff4",
+        "chat_template.jinja": "5415a881f1c4391f8463187d1ffe80f2227d15ea060a54ce4c73eb626943bf01"
+      },
+      "bos_token_id": 0,
+      "eos_token_id": 1,
+      "pad_token_id": 64255
+    },
+    {
+      "name": "IF",
+      "revision": "be908c0a4267e62a9fc42ea19c414b4f8f60b96d",
+      "files_sha256": {
+        "tokenizer.json": "7a42bd219df0b747f000ca3e39f8eca9b93e965707e8be0b6603cac56aaad738",
+        "tokenizer_config.json": "0465b8c8c981ba6a2562ab096393551d2cc7cf57228e97ed181142a55b048b4b",
+        "special_tokens_map.json": "9eed1a02fb143b0adef73772d48ab811d3ad11117b7272480b38d6fd10f1fff4",
+        "chat_template.jinja": "5415a881f1c4391f8463187d1ffe80f2227d15ea060a54ce4c73eb626943bf01"
+      },
+      "bos_token_id": 0,
+      "eos_token_id": 1,
+      "pad_token_id": 64255
+    },
+    {
+      "name": "STEM",
+      "revision": "acd705e71fb8c088352ac92602da9ed8ad7c7179",
+      "files_sha256": {
+        "tokenizer.json": "7a42bd219df0b747f000ca3e39f8eca9b93e965707e8be0b6603cac56aaad738",
+        "tokenizer_config.json": "0465b8c8c981ba6a2562ab096393551d2cc7cf57228e97ed181142a55b048b4b",
+        "special_tokens_map.json": "9eed1a02fb143b0adef73772d48ab811d3ad11117b7272480b38d6fd10f1fff4",
+        "chat_template.jinja": "5415a881f1c4391f8463187d1ffe80f2227d15ea060a54ce4c73eb626943bf01"
+      },
+      "bos_token_id": 0,
+      "eos_token_id": 1,
+      "pad_token_id": 64255
+    }
+  ],
+  "scope": "Actual CPU tokenizer preflight on pinned local metadata before loading all teacher weights. Token-to-ID identity does not imply identical chat templates or logits."
+}

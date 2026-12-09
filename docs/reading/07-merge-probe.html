@@ -166,6 +166,15 @@ return result</code></pre>
         <h2>第一个完整输入：Code2 重载</h2>
         <p>Code2 的 2,156,600,968 字节权重分片下载后通过官方 SHA-256 校验，并在 Blackwell 上以 BF16 加载。用固定的法国首都问题检查聊天入口，Code2 输入 21 个 token，输出 71 个，最终回答 Paris。发布 main 权重在同一问题的记录是 22 个输入 token 和 48 个输出 token，也回答 Paris。两者各用随检查点发布的聊天模板。</p>
         <p>这一步把「能读几段张量字节」推进到「完整 Code2 检查点可以生成」。合并还需要 IF 和 STEM 的完整文件。蒸馏前还要核对学生与教师的 token 到 ID 映射。</p>
+        <p>完整专家权重下载期间，先单独校验三个教师的 tokenizer 元数据。配置、特殊 token 和聊天模板均与固定版本的文件校验结果一致。CPU 实际加载三份 tokenizer 后逐项比较词表，64,256 个 token 的 ID 映射全部相同。</p>
+        <pre tabindex="0"><code>student_vocab = tokenizer.get_vocab()
+for name in DOMAINS:
+    candidate = AutoTokenizer.from_pretrained(paths[name], local_files_only=True, trust_remote_code=True)
+    if candidate.get_vocab() != student_vocab:
+        raise ValueError(f"Student and {name} have different token-to-id mappings")</code></pre>
+        <p>蒸馏脚本先从学生取得 token 到 ID 的字典，再按领域加载每个固定教师的本地 tokenizer。发现映射不同就中止，因为同一 logits 列可能对应不同 token。目前通过的是三位教师之间的预检，待合并文件生成后还会把学生纳入这项校验。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-run-mopd.py#L217-L224">蒸馏前的映射检查</a> · <a href="evidence/blackwell-merge-teacher-tokenizer-preflight.json">CPU 实测</a> · <a href="evidence/merge-teacher-tokenizer-staging.json">固定文件验证</a></p>
+
         <p class="sources"><a href="evidence/blackwell-code2-reference-chat.json">Code2 生成回执</a> · <a href="evidence/blackwell-official-reference-chat.json">发布权重的同问题回执</a> · <a href="evidence/hf-artifact-manifest.json">固定 revision 和分片哈希</a></p>
       </section>
     </article>

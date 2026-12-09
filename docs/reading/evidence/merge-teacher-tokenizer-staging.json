@@ -1,0 +1,32 @@
+{
+  "source": "Pinned IFM/K2-Horizon-0.9B Git trees indexed in hf-artifact-manifest.json.",
+  "scope": "Only tokenizer and chat assets. IF/STEM full weights still uploading at the time of staging.",
+  "commits": {
+    "rl_code2": "49b919a9e19f65b6638d600f855885b0d7f5968f",
+    "rl_if": "be908c0a4267e62a9fc42ea19c414b4f8f60b96d",
+    "rl_stem": "acd705e71fb8c088352ac92602da9ed8ad7c7179"
+  },
+  "files_exactly_equal_across_all_three": {
+    "chat_template.jinja": {
+      "bytes": 51155,
+      "git_blob_sha1": "ccc229b47a5701428e8a91c41324358110cefbeb",
+      "payload_sha256": "5415a881f1c4391f8463187d1ffe80f2227d15ea060a54ce4c73eb626943bf01"
+    },
+    "special_tokens_map.json": {
+      "bytes": 116,
+      "git_blob_sha1": "ba22a0675c233db34850b92ff996eb49b8206a4c",
+      "payload_sha256": "9eed1a02fb143b0adef73772d48ab811d3ad11117b7272480b38d6fd10f1fff4"
+    },
+    "tokenizer.json": {
+      "bytes": 4948077,
+      "git_blob_sha1": "8b9fc469157dcf55d6960784073949d63a116e13",
+      "payload_sha256": "7a42bd219df0b747f000ca3e39f8eca9b93e965707e8be0b6603cac56aaad738"
+    },
+    "tokenizer_config.json": {
+      "bytes": 49028,
+      "git_blob_sha1": "c3883ef87b8c36d7e16b5d6f1f98ded87a5a8241",
+      "payload_sha256": "0465b8c8c981ba6a2562ab096393551d2cc7cf57228e97ed181142a55b048b4b"
+    }
+  },
+  "method": "Each of these files has the same Git blob across all three pinned commits. Verified the previously downloaded Code2 blob, staged byte-identical copies for IF and STEM on the same instance, and re-read all targets. No duplicate network upload."
+}
