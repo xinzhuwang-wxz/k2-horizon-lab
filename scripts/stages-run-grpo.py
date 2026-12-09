@@ -20,6 +20,8 @@ import torch.nn.functional as F
 FIXTURE = Path(__file__).resolve().parent / "stages-grpo" / "prompts.json"
 FINAL_INTEGER = re.compile(r"(?im)^\s*final\s*:\s*([+-]?\d+)\s*[.!]?\s*$")
 BOXED_INTEGER = re.compile(r"\\boxed\{\s*([+-]?\d+)\s*\}")
+CHOICE_LABELS = ("A", "B")
+OPEN_MATH_SUFFIX = " End with a line in the form Final: n, where n is an integer."
 
 
 @dataclass(frozen=True)
@@ -49,11 +51,47 @@ def group_advantages(rewards, epsilon=1e-8):
     return centered / spread.clamp_min(epsilon), spread
 
 
-def select_completion_logits(logits, sequence, prompt_tokens):
+def two_choice_case(case):
+    answer = int(case.expected)
+    correct_index = hashlib.sha256(case.id.encode("utf-8")).digest()[0] % 2
+    choices = (answer, answer + 1) if correct_index == 0 else (answer + 1, answer)
+    prompt = (
+        f"{case.prompt.removesuffix(OPEN_MATH_SUFFIX)}\n"
+        f"A. {choices[0]}\nB. {choices[1]}\nSelect A or B.\nAnswer:"
+    )
+    return Case(case.id, prompt, CHOICE_LABELS[correct_index], "exact")
+
+
+def get_choice_token_ids(tokenizer, vocab_size):
+    token_ids = []
+    for label in CHOICE_LABELS:
+        ids = tokenizer.encode(label, add_special_tokens=False)
+        if (len(ids) != 1 or not 0 <= ids[0] < vocab_size
+                or ids[0] in tokenizer.all_special_ids or tokenizer.decode(ids) != label):
+            raise ValueError(f"Two-choice label {label} must be one ordinary token with an exact round trip")
+        token_ids.append(ids[0])
+    if len(set(token_ids)) != len(CHOICE_LABELS):
+        raise ValueError("Two-choice labels must map to distinct token IDs")
+    return token_ids
+
+
+def action_log_dist(logits, choice_token_ids):
+    if choice_token_ids is not None:
+        logits = logits[..., choice_token_ids]
+    return F.log_softmax(logits.float(), dim=-1)
+
+
+def select_completion_logits(logits, sequence, prompt_tokens, choice_token_ids=None):
     # Logits at position t predict the token at position t+1.
-    logits = logits[0, prompt_tokens - 1:-1].float()
+    logits = logits[0, prompt_tokens - 1:-1]
     target = sequence[0, prompt_tokens:]
-    log_dist = F.log_softmax(logits, dim=-1)
+    log_dist = action_log_dist(logits, choice_token_ids)
+    if choice_token_ids is not None:
+        allowed = target.new_tensor(choice_token_ids)
+        matches = target.unsqueeze(-1).eq(allowed)
+        if not matches.any(dim=-1).all().item():
+            raise ValueError("Completion contains a token outside the two-choice support")
+        target = matches.long().argmax(dim=-1)
     selected = log_dist.gather(-1, target.unsqueeze(-1)).squeeze(-1)
     return selected, log_dist
 
@@ -126,8 +164,25 @@ def completion_end(sequence, prompt_len, eos_ids, pad_id):
     return len(sequence)
 
 
+def choice_rollout(model, ids, case, args, device, sampled):
+    with torch.no_grad(), tensor_autocast(device, args.compute):
+        result = model(input_ids=ids, attention_mask=torch.ones_like(ids), use_cache=False)
+        log_dist = action_log_dist(result.logits[0, -1], args.choice_token_ids)
+        actions = (torch.multinomial(log_dist.exp(), args.group_size, replacement=True)
+                   if sampled else log_dist.argmax().view(1))
+    trajectories = []
+    for action in actions.tolist():
+        label = CHOICE_LABELS[action]
+        completion = ids.new_tensor([[args.choice_token_ids[action]]])
+        sequence = torch.cat((ids, completion), dim=1)
+        trajectories.append((sequence, ids.shape[1], label, score_completion(case, label)))
+    return trajectories
+
+
 def rollout(model, tokenizer, case, args, device, generation, sampled):
     ids = prompt_ids(tokenizer, case, args.chat, device)
+    if args.choice_token_ids is not None:
+        return choice_rollout(model, ids, case, args, device, sampled)
     prompt_len = ids.shape[1]
     eos_ids = set(generation.eos_token_id if isinstance(generation.eos_token_id, list) else [generation.eos_token_id])
     with torch.no_grad(), tensor_autocast(device, args.compute):
@@ -152,7 +207,7 @@ def rollout(model, tokenizer, case, args, device, generation, sampled):
 def get_stats(model, sequence, prompt_len, device, args):
     with tensor_autocast(device, args.compute):
         result = model(input_ids=sequence, attention_mask=torch.ones_like(sequence), use_cache=False)
-    return select_completion_logits(result.logits, sequence, prompt_len)
+    return select_completion_logits(result.logits, sequence, prompt_len, args.choice_token_ids)
 
 
 def example_summary(case, trajectory):
@@ -228,6 +283,9 @@ def trainer(args):
     if output.exists():
         raise FileExistsError(f"Use a fresh output directory: {output}")
     train, heldout = load_cases(args.fixture, args.domain)
+    if args.two_choice:
+        train = [two_choice_case(case) for case in train]
+        heldout = [two_choice_case(case) for case in heldout]
     device = torch.device(args.device)
     torch.manual_seed(args.seed)
     if device.type == "cuda":
@@ -244,6 +302,7 @@ def trainer(args):
         )
         model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float32, **kwargs).to(device)
     model.eval()
+    args.choice_token_ids = get_choice_token_ids(tokenizer, model.config.vocab_size) if args.two_choice else None
     eos_id = model.generation_config.eos_token_id
     if eos_id is None:
         eos_id = tokenizer.eos_token_id
@@ -284,6 +343,7 @@ def trainer(args):
         "torch_version": torch.__version__,
         "dtype": "float32 parameters; optional BF16 autocast",
         "objective": "completion-only token mean, clipped GRPO and optional sampled k3 reference KL",
+        "action_support": dict(zip(CHOICE_LABELS, args.choice_token_ids, strict=True)) if args.two_choice else None,
         "scope": "reduced diagnostic, independent of the original RL360 execution",
     })
 
@@ -388,7 +448,7 @@ def self_test():
     teacher = TinyPolicy().eval().requires_grad_(False)
     optimizer = torch.optim.AdamW(policy.parameters(), lr=0.01, weight_decay=0.0)
     group = [(sequence, 2, "correct", 1.0), (torch.tensor([[0, 1, 4, 4]]), 2, "wrong", 0.0)]
-    settings = SimpleNamespace(compute="fp32", clip=0.2, beta=0.001, grad_clip=1.0)
+    settings = SimpleNamespace(compute="fp32", clip=0.2, beta=0.001, grad_clip=1.0, choice_token_ids=None)
     records = update_group(
         policy, teacher, optimizer, group, torch.tensor([1.0, -1.0]),
         settings, torch.device("cpu"), update_limit=2,
@@ -398,7 +458,39 @@ def self_test():
     assert records[0]["reference_kl_proxy_per_target"] == 0.0
     assert records[1]["reference_kl_proxy_per_target"] > 0.0
     assert teacher.head.weight.grad is None and torch.count_nonzero(teacher.head.weight) == 0
-    print("PASS: group variance gate, ratio clipping, completion mask, reward, optimizer and frozen reference")
+
+    math_case = Case("math-unit-01", "What is one plus two?" + OPEN_MATH_SUFFIX, "3", "integer")
+    choice = two_choice_case(math_case)
+    assert choice == two_choice_case(math_case) and choice.id == math_case.id
+    expected_order = ("A. 3", "B. 4") if choice.expected == "A" else ("A. 4", "B. 3")
+    assert all(option in choice.prompt for option in expected_order) and OPEN_MATH_SUFFIX not in choice.prompt
+    assert sum(score_completion(choice, label) for label in CHOICE_LABELS) == 1
+
+    settings.choice_token_ids = [3, 4]
+    settings.group_size = 4
+    choice_policy = TinyPolicy()
+    choice_optimizer = torch.optim.AdamW(choice_policy.parameters(), lr=0.01, weight_decay=0.0)
+    with torch.no_grad():
+        choice_policy.head.weight[2, 1] = 20.0
+    ids = torch.tensor([[0, 1]])
+    greedy = choice_rollout(choice_policy, ids, choice, settings, torch.device("cpu"), sampled=False)
+    assert greedy[0][0].tolist() == [[0, 1, 3]]
+    assert greedy[0][2:] == ("A", float(choice.expected == "A"))
+    sampled = choice_rollout(choice_policy, ids, choice, settings, torch.device("cpu"), sampled=True)
+    assert len(sampled) == 4 and all(item[0].shape == (1, 3) and item[2] in CHOICE_LABELS for item in sampled)
+    selected, distribution = get_stats(choice_policy, greedy[0][0], 2, torch.device("cpu"), settings)
+    assert distribution.shape == (1, 2) and torch.allclose(selected, torch.tensor([-math.log(2.0)]))
+    wrong_tokens = torch.tensor([[0, 1, 4]])
+    group = [(greedy[0][0], 2, "A", float(choice.expected == "A")),
+             (wrong_tokens, 2, "B", float(choice.expected == "B"))]
+    choice_advantage, _ = group_advantages(torch.tensor([item[3] for item in group]))
+    updates = update_group(choice_policy, teacher, choice_optimizer, group, choice_advantage,
+                           settings, torch.device("cpu"), update_limit=2)
+    assert updates[0]["reference_kl_proxy_per_target"] == 0.0
+    assert updates[1]["reference_kl_proxy_per_target"] > 0.0
+    assert all(item["target_tokens"] == 2 and item["weight_probe_max_abs_delta"] > 0 for item in updates)
+    assert choice_policy.head.weight[2, 1].item() == 20.0
+    print("PASS: group variance, clipping, completion masking, reward, frozen reference and two-choice support")
 
 
 def main():
@@ -409,6 +501,8 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--fixture", type=Path, default=FIXTURE)
     parser.add_argument("--domain", choices=("math", "if", "stem", "code-format"), default="math")
+    parser.add_argument("--two-choice", action="store_true",
+                        help="Math diagnostic that samples exactly one token restricted to A and B.")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--compute", choices=("bf16", "fp32"), default="bf16")
     parser.add_argument("--attention", default="sdpa")
@@ -433,6 +527,10 @@ def main():
         return
     if not (args.model and args.output and args.checkpoint_id):
         parser.error("--model, --output and --checkpoint-id are required")
+    if args.two_choice:
+        if args.domain != "math":
+            parser.error("--two-choice requires --domain math")
+        args.max_new_tokens = 1
     if args.group_size < 2 or min(args.max_groups, args.max_updates, args.updates_per_group, args.max_new_tokens) < 1:
         parser.error("Group size must be at least two; limits and update counts must be positive")
     if not (math.isfinite(args.beta) and args.beta >= 0 and 0 < args.clip < 1 and args.lr > 0 and args.grad_clip > 0):

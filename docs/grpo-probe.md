@@ -43,6 +43,21 @@ done
 
 夹具由本项目编写，包含 `math`、`if`、`stem`、`code-format` 四个域，各自含固定的 `train` 与 `heldout`。整数题按最后一个明确的 `Final: n` 或 boxed 整数评分，并允许只有整数的输出。精确指令与格式题仅匹配去掉首尾空白后的整个响应。 `code-format` 只比较 JSON 字符串，覆盖格式指令的奖励链路。公开 Code1/2 阶段的可执行代码奖励仍需上游的隔离执行环境。训练中不执行模型输出。
 
+## 开放算术奖励没有方差时
+
+可以另开一轮 `--domain math --two-choice` 诊断。它保留原有训练与留出题号，将每题转为正确整数和相邻错误整数（正确值加一）的二选一。题号的 SHA-256 首字节奇偶决定正确答案放在 A 还是 B。脚本在训练前校验两个标签各对应一个不同的普通 token。
+
+```bash
+CUDA_VISIBLE_DEVICES="${GRPO_GPU:?}" python scripts/stages-run-grpo.py \
+  --model "${PROJECT_BASE_CHECKPOINT:?}" \
+  --checkpoint-id "${PROJECT_BASE_ID:?}" \
+  --output "${GRPO_OUTPUT_ROOT:?}/math-choice" \
+  --trust-remote-code --domain math --two-choice \
+  --group-size 4 --max-groups 3 --max-updates 2
+```
+
+每条轨迹只采样一个标签。模型在 prompt 末尾分别给出两个标签的 logit，softmax 只在这两个动作上归一，再按归一化概率采样。只有选中正确整数时才得到 1 分。重算旧策略、当前策略和参考策略的 log probability 时也使用同一支持集，因此策略比率和参考 KL 都以条件化的 A/B 分布为准。留出题使用同样的两个动作做贪婪选择。 `manifest.json` 记录动作标签与 token ID、实际生成上限及固定题目划分。这个诊断可以检验有差别的奖励能否驱动更新，结果只覆盖受限选择任务，与开放回答成绩分开记录。
+
 ## 一组样本怎样产生梯度
 
 设同题四条响应的奖励为 `[1, 0, 1, 0]`。均值是 0.5，按本探针的总体标准差计算得到 0.5，归一化优势为 `[+1, −1, +1, −1]`。Replay 评分时只选中 completion 的目标 token：
