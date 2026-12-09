@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="沿基线实测选择对照，核验输出预算、并发、KL、发布专家权重合并与多教师蒸馏。">
+  <title>从基线表现出发做改进 · K2-Horizon 技术教程</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 技术教程</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="本章目录">
+      <a href="#budget">顺着服务读数做对照</a>
+      <a href="#kl">验证训练目标的变化</a>
+      <a href="#merge">按发布配方合并专家</a>
+      <a href="#mopd">让合并学生接收教师信号</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta">改进、合并与蒸馏</p>
+        <h1>从基线表现出发做改进</h1>
+        <p class="lead">有了逐题结果，才能决定先动哪一个变量。先厘清输出预算与并发的影响，再验证训练目标和专家权重的改动能否留下可追踪的信号。</p>
+      </header>
+      <section id="budget">
+        <h2>先问生成有没有讲完</h2>
+        <p>看到短评估里有大量回复撞到上限，先改最便宜的变量。对照选用同一套 RTX 4090 上的 Transformers 参考服务。保持题集、权重和其他请求设置不变，只把输出上限从 128 提到 256，再看完成且答对的题数是否随之上升。</p>
+        <p>服务上的另一个决定是允许多少请求同时进入。用 Blackwell 上的 SGLang 固定模型和后端，给每条合成请求 512 个输入 token 和 32 个输出 token，再测并发 1 和 4。系统吞吐和首段延迟共同衡量服务能接多少请求，以及每个请求等待多久。</p>
+        <figure class="diagram">
+          <div class="table-wrap" role="region" aria-label="输出预算对照" tabindex="0">
+            <table>
+              <caption>Transformers 参考服务 · 同一组 12 题上改变输出上限</caption>
+              <thead><tr><th scope="col">上限（token）</th><th scope="col">评分答对</th><th scope="col">截断</th><th scope="col">完成且答对</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">128</th><td>6/12</td><td>12/12</td><td>0/12</td></tr>
+                <tr><th scope="row">256</th><td>10/12</td><td>10/12</td><td>2/12</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap" role="region" aria-label="合成请求的并发对照" tabindex="0">
+            <table>
+              <caption>Blackwell SGLang · 同一权重与后端下改变并发</caption>
+              <thead><tr><th scope="col">并发</th><th scope="col">系统输出 token/s</th><th scope="col">首段延迟 p50</th><th scope="col">端到端延迟 p50</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">1</th><td>65.7</td><td>38 ms</td><td>486 ms</td></tr>
+                <tr><th scope="row">4</th><td>159.5</td><td>78 ms</td><td>802 ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>上表每列分母都是 12 题，答对和截断可以发生在同一题。下表吞吐取三轮中位数，延迟取该并发档全部请求的中位数。</figcaption>
+        </figure>
+        <p>加长预算后，终于观察到两条完成且正确的回复。后续训练对照需要统一上限并保留终止原因，才不会把多给的生成时间算作训练改进。并发 4 在该合成负载上提高了整体吞吐，首段等待与完整返回也更长。选择并发时，需要把目标负载和可承担的等待时间一起定下来。</p>
+        <p class="sources"><a href="09-reference-api.html#budget">输出预算配对与逐题回执</a> · <a href="13-native-serving.html#concurrency">并发、延迟与吞吐源码</a></p>
+      </section>
+      <section id="kl">
+        <h2>训练参数真更新以后，再问留出题有没有进步</h2>
+        <p>前面的后训练检查已经用二选一动作构造出有组内差异的奖励。现在从同一个自训 Mid2 检查点与同一固定种子起跑，两组首批采到的答案和奖励一致，各更新两步，只切换参考 KL 系数 0 与 0.001。希望看见的是正则项确实进入目标，以及在这几道留出题上能否观察到变化。</p>
+        <pre tabindex="0"><code>delta = reference - current
+kl = torch.expm1(delta) - delta
+return policy_loss + beta * kl, kl</code></pre>
+        <ol class="call-path" start="106">
+          <li>在同一个已采动作上，用参考策略与当前策略的对数概率相减，得到 <code>delta</code>。</li>
+          <li>把差值换成 <code>exp(delta) − 1 − delta</code>。指数曲线在零点的切线是 <code>1 + delta</code>，所以该代理量非负，两策略在该动作上相等时为零。</li>
+          <li>将代理量按 <code>beta</code> 加入策略损失，同时把未加权的量返回给记录器。<code>beta=0</code> 时，参考项不改变用于优化的损失。</li>
+        </ol>
+        <figure class="diagram">
+          <div class="table-wrap" role="region" aria-label="自训 Mid2 上的参考 KL 对照" tabindex="0">
+            <table>
+              <caption>相同首组奖励下改变参考 KL 系数</caption>
+              <thead><tr><th scope="col">KL 系数</th><th scope="col">更新次数</th><th scope="col">第二步的采样 KL</th><th scope="col">留出正确数</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">0</th><td>2</td><td>未计算</td><td>2/6 → 2/6</td></tr>
+                <tr><th scope="row">0.001</th><td>2</td><td>0.00003023</td><td>2/6 → 2/6</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>采样 KL 是第二次更新的代理量。分数来自同一组 6 道留出题。</figcaption>
+        </figure>
+        <p>第二步读到了 KL 信号，两组也都记录到参数更新。留出读数未变，暂时没有从这 6 道题选择系数的依据。另一次从固定发布权重起跑的开放式对照中，两分支都从 3/6 降到 2/6。这样可以先保留目标函数的对照证据，把效果判断留给更充分的独立题集。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L99-L109">GRPO 策略损失与 KL</a> · <a href="12-grpo-ablation.html#update">自训权重配对</a> · <a href="12-grpo-ablation.html#ablation">发布权重开放式对照</a></p>
+      </section>
+      <section id="merge">
+        <h2>合并专家时，先对齐共同基底</h2>
+        <p>单个训练目标验过以后，下一个问题是多个专家的权重怎样汇合。要检验这一步，需要一个共同基底和从它训练出来的专家。这里选用三份已发布权重作为输入，Code2 是共同基底，IF 和 STEM 是专家。学生从这三份权重的合并结果初始化，前面的自训 Mid2 用于检验奖励和优化器。将每个专家减去 Code2 得到任务向量，再按发布配方把增量加回 Code2，就能逐坐标验证合并过程。</p>
+        <pre tabindex="0"><code>if not torch.is_floating_point(base):
+    return require_equal_non_float([base, *experts])
+reference = base_for_deltas(base, experts)
+result = reference.clone()
+for weight, expert in zip(weights, experts):
+    result.add_(expert.float() - reference, alpha=scale * weight)
+return result</code></pre>
+        <ol class="call-path" start="83">
+          <li>先区分浮点权重和非浮点状态。</li>
+          <li>非浮点状态要求所有输入相等，避免给离散的状态值做差分。</li>
+          <li>按专家的存储精度对齐基底，再把它转换成用于计算差分的 FP32 公共参考。</li>
+          <li>克隆参考来保存结果，后续所有减法继续使用原参考。</li>
+          <li>按 CLI 中传入的顺序匹配专家与系数。</li>
+          <li>把专家减参考得到同形状的任务向量，再乘全局尺度和专家权重，累加到输出。</li>
+          <li>返回累加后的张量，由合并引擎按目标精度写盘。</li>
+        </ol>
+        <p>命令行给 IF、STEM 的相对权重为 1 和 0.5，先归一化到 2/3 和 1/3，再乘全局尺度 1.5，所以有效系数回到 1 和 0.5。用 C、I、S 分别表示 Code2、IF、STEM 的同名张量，实际计算为 <code>C + (I − C) + 0.5 × (S − C)</code>。例如某坐标 <code>C=1</code>、<code>I=1.125</code>、<code>S=0.75</code>，增量贡献分别为 <code>+0.125</code> 与 <code>−0.125</code>，累加回到 <code>1</code>。实际文件最终还要经过 BF16 舍入，因而以发布张量的位模式裁决。</p>
+        <p>鉴定时按张量名和形状跨分片比较。发布版本的 28 个分片通过 SHA-256 校验，255 个张量的 1,078,285,824 个 BF16 坐标与复算输出逐位一致。这个结果确认了整个合并工件采用的配方，可以据此构造下一步的学生与冻结参考。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/src/merge360/methods.py#L76-L89">RL360 真实累加函数</a> · <a href="07-merge-probe.html#source">归一化与舍入验证</a> · <a href="evidence/blackwell-published-merge-bitwise.json">整模逐位对照</a></p>
+      </section>
+      <section id="mopd">
+        <h2>让合并学生在自己生成的回复上听取教师</h2>
+        <p>合并得到一个学生初始化。要验证蒸馏路径，先保留同权重的冻结参考。学生生成回复，按题目领域选择 Code2、IF 或 STEM 教师。教师在学生生成的同一串 token 和前缀上评分，这让两边的概率差能对应到同一个动作。</p>
+        <figure class="diagram">
+          <p class="diagram-head">一次多教师蒸馏更新</p>
+          <ol class="flow" style="--flow-cols:4">
+            <li><strong>学生生成</strong><span>从当前学生采样，得到本轮实际走到的回复前缀。</span></li>
+            <li><strong>教师按领域评分</strong><span>将相同 token ID 交给领域教师，逐位置取实际采样 token 的概率。</span></li>
+            <li><strong>冻结参考约束</strong><span>在同一前缀计算整词表反向 KL，度量学生偏离初始合并模型的程度。</span></li>
+            <li><strong>更新学生</strong><span>常量奖励乘学生 logprob，加上参考约束，累积样本梯度后更新。</span></li>
+          </ol>
+        </figure>
+        <p>提示长度为 <var>P</var>、回复长度为 <var>R</var> 时，以零起算的 logits 位置 <code>P−1</code> 预测第一个回复 token。实测首步数学样本有 30 个提示 token、16 个回复 token，因此 logits 的零起算索引 29 至 44 对应序列索引 30 至 45。对齐后，<code>student_selected</code> 和 <code>teacher_selected</code> 都是含 16 个标量的向量。</p>
+        <pre tabindex="0"><code>reward = teacher_selected.detach() - student_selected.detach()
+return -(reward * student_selected).mean(), reward</code></pre>
+        <ol class="call-path" start="39">
+          <li>用教师 logprob 减去学生 logprob 形成同一动作的奖励，在反向传播中视为常量。</li>
+          <li>用负奖励乘学生仍可求导的 logprob，再对回复位置取平均。正奖励推动已选 token 的概率上升，负奖励推动它下降。</li>
+        </ol>
+        <p>在固定前缀下，设学生分布为 <var>q</var>、教师分布为 <var>t</var>。反向 KL 为 <code>Σ q(a)[log q(a) − log t(a)]</code>。求导时，乘上 <code>∇log q(a)</code> 后的额外一项 <code>Σ q(a)∇log q(a)</code> 等于 <code>∇Σ q(a)=0</code>。余下的期望可以用学生采到的动作估计。代码冻结 <code>log t(a) − log q(a)</code>，于是负号和系数都与该前缀上的梯度方向对应。本地三步探针把这个采样项乘 0.1，把对冻结参考的整词表 KL 乘 0.01，再累积样本梯度。</p>
+        <p>三步后确有 FP32 权重变化，且重新加载成功。把起始合并权重和三步后权重转换为 BF16 后，以相同服务设置顺序评估。固定 12 题上的评分判对从 8 到 9，截断从 12 到 11。两题从错到对，一题从对到错。样本少且受输出上限影响，因此将它保留为配对部署与评分的验证。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-run-mopd.py#L20-L40">token 对齐和采样目标源码</a> · <a href="14-merge-mopd.html#objective">梯度推导与真实更新</a> · <a href="14-merge-mopd.html#serve">BF16 舍入审计和配对部署评估</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">教程目录</a><a href="inference.html">上一篇 · 从检查点到推理服务</a></footer>
+</body>
+</html>

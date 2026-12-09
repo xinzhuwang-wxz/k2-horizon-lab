@@ -30,6 +30,18 @@
         "Eval360 score and logs"
       ],
       "scope": "Completed AIME run. The public result receipt contains counts and record hashes without prompt or generation bodies."
+    },
+    {
+      "path": "eval/local-reproduction-records.tar.gz",
+      "bytes": 3973726,
+      "files": 172,
+      "sha256": "5f9eb6a07c7e52d64d872c895e367a2d3fc95d911651c2b5ebf14fd019a15c5a",
+      "contents": [
+        "local diagnostic logs",
+        "temporary reproducibility scripts and evaluation files",
+        "UI validation snapshots"
+      ],
+      "scope": "Private relocation of the worktree's generated scratch records. Rebuildable virtual environments and wheel caches were excluded."
     }
   ]
 }

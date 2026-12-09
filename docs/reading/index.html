@@ -3,104 +3,58 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="K2-Horizon-0.9B 官方配方核验、单卡从零训练和专家对照实验的中文日志。">
-  <title>K2-Horizon 复现实验室</title>
+  <meta name="description" content="K2-Horizon-0.9B 中文技术教程，沿数据准备、从零训练、后训练、推理部署和改进走完可复验的模型管线。">
+  <title>K2-Horizon-0.9B 技术教程</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="masthead"><div class="shell nav">
-    <a class="brand" href="./" aria-current="page">K2-Horizon 复现实验室</a>
+    <a class="brand" href="./" aria-current="page">K2-Horizon 技术教程</a>
     <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
   </div></header>
-  <main class="shell landing" id="main">
-    <div class="hero">
-      <p class="eyebrow">模型复现 / 实验日志</p>
+  <main class="shell course" id="main">
+    <header class="hero course-head">
       <h1>K2-Horizon-0.9B</h1>
-      <p class="lead">从官方配方核验到单卡训练、评估和部署。记录随机初始化基线，并依据实测结果设计和验证改进。</p>
-    </div>
-    <section class="timeline" aria-labelledby="entries">
-      <h2 id="entries">实验记录</h2>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 官方材料和单卡预检</p>
-        <h3><a href="01-baseline.html">从 32K 和 40K 的差异开始</a></h3>
-        <p>核对模型卡、报告与导出配置，记录单卡环境，再沿 xLLM 源码追踪一批 token 怎样变成一次参数更新。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 数据准备</p>
-        <h3><a href="02-data.html">从官方分片到一个训练批次</a></h3>
-        <p>逐条扫描 TxT360-v2 的官方分片，重测文档的 token 长尾，再用 BestFit 的源码解释长文如何进入训练批次。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 发布权重回放</p>
-        <h3><a href="03-official-replay.html">验证官方权重的本地生成</a></h3>
-        <p>校验权重分片、在 4090 上生成实际输出，并单独验证 CUDA 12.8 编译出的 kernel。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 训练前的模型核查</p>
-        <h3><a href="04-model-shapes.html">0.9B 怎样从源码算出来</a></h3>
-        <p>沿预置模型还原一个批次的张量形状，并复算 0.881B 主干和 1.078B 全模型。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 五步训练诊断</p>
-        <h3><a href="05-swift-pilot.html">从随机初始化走到第五步</a></h3>
-        <p>查看 Swift 诊断的五步曲线，并用独立进程验证从第 5 步恢复并完成第 6 步。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · Blackwell 双卡迁移</p>
-        <h3><a href="06-blackwell-migration.html">换到双卡后，先重验哪几件事</a></h3>
-        <p>核验新设备与训练输入，把原生训练和发布权重服务分开验收。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 任务向量合并</p>
-        <h3><a href="07-merge-probe.html">用保留坐标复算官方权重合并</a></h3>
-        <p>从发布清单推导任务向量合并，把候选系数放到相同的 BF16 保留坐标上比较。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · Blackwell 2K Swift 试跑</p>
-        <h3><a href="08-blackwell-swift.html">两种分段，五步 2K 更新</a></h3>
-        <p>对照 Swift 与 FlashAttention 的分段输入，记录新机五步训练、可校验分片和固定预留批次上的 PPL。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 参考服务与评估诊断</p>
-        <h3><a href="09-reference-api.html">接口跑通后，为什么答对还不够</a></h3>
-        <p>回放官方权重的本地 API，再在同一组算术题上区分评分、截断与完成后的正确率。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · Blackwell FlashAttention 4</p>
-        <h3><a href="10-blackwell-fa4.html">重连后，从检查点验收 FA4</a></h3>
-        <p>核验重连后保留的检查点，对照 Swift 与 FA4 的同配置更新，再记录 100 步基线导出。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 分段上下文训练</p>
-        <h3><a href="11-context-stages.html">沿检查点把训练窗口扩到 16K</a></h3>
-        <p>跟踪三段父子检查点，验证恢复更新与真实 16K 导出前向。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · GRPO 诊断与消融</p>
-        <h3><a href="12-grpo-ablation.html">奖励全为零时，怎样验证 GRPO 更新</a></h3>
-        <p>从自训 Mid2 的奖励探测到实际参数更新，再单独比较发布权重的 KL 系数。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 原生 SGLang</p>
-        <h3><a href="13-native-serving.html">先验文件，再验原生 API</a></h3>
-        <p>定位两次服务启动失败，验收两份权重，并在固定算术题上读懂评分与截断的差异。</p>
-      </article>
-      <article class="entry">
-        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 整模合并与三教师蒸馏</p>
-        <h3><a href="14-merge-mopd.html">合并之后，如何验证教师信号</a></h3>
-        <p>校验三份完整专家，追踪学生抽样、逐 token 评分、真实参数更新与固定前缀对照。</p>
-      </article>
+      <p class="lead">怎样从文本做出一个能续训、能生成、能部署的语言模型？先确定需要哪些数据，再把数据变成模型能学习的信号。等第一轮训练和服务跑通，再沿着实测结果找可以改动的地方。</p>
+      <a class="course-start" href="data.html">从数据准备开始 <span aria-hidden="true">→</span></a>
+    </header>
+    <section class="course-route" aria-labelledby="entries">
+      <h2 id="entries">阅读顺序</h2>
+      <ol class="chapter-route">
+        <li>
+          <h3><a href="data.html">数据准备</a></h3>
+          <p>确定语料和留出题各自要回答的问题，检查文本样本与长度分布，再用 Tokenizer 和 BestFit 生成训练批次。</p>
+        </li>
+        <li>
+          <h3><a href="training.html">从零训练与扩窗</a></h3>
+          <p>从训练批次确定模型的输入和预测目标。检验随机初始化、损失与更新，确认检查点可续跑，再逐段扩展上下文。</p>
+        </li>
+        <li>
+          <h3><a href="post-training.html">后训练与奖励</a></h3>
+          <p>从模型能生成但得不到有效奖励的问题出发，追踪采样、评分、优势与 GRPO 更新之间的关系。</p>
+        </li>
+        <li>
+          <h3><a href="inference.html">推理、评估与部署</a></h3>
+          <p>把检查点导出为可推理权重，验证生成、服务与工具调用，再按固定协议解释逐题得分和截断。</p>
+        </li>
+        <li>
+          <h3><a href="improvements.html">从基线发现问题，再验证改进</a></h3>
+          <p>回到训练和服务中留下的具体问题。一次只改一个变量，再用配对读数检验合并、蒸馏和部署后的变化。</p>
+        </li>
+      </ol>
     </section>
-    <section class="status-section" aria-labelledby="status">
-      <h2 id="status">三组实验，三条证据链</h2>
-      <dl class="tracks">
-        <div><dt>官方发布参照</dt><dd>用固定版本的发布权重回放评估，逐项对齐生成和评分协议。</dd></div>
-        <div><dt>本次训练基线</dt><dd>记录从随机初始化到恢复训练、导出、评估和 API 调用的整条链。</dd></div>
-        <div><dt>专家增强</dt><dd>依据训练或部署的真实观察设计单变量对照，记录改善、持平或退化。</dd></div>
-      </dl>
-    </section>
+    <details class="course-reference" id="status">
+      <summary>源码验算、运行回执与排障附录</summary>
+      <ul>
+        <li><a href="01-baseline.html">官方配方与模型配置</a> · <a href="02-data.html">数据统计与装箱</a> · <a href="04-model-shapes.html">模型参数及张量形状</a></li>
+        <li><a href="05-swift-pilot.html">五步试跑</a> · <a href="10-blackwell-fa4.html">百步基线</a> · <a href="11-context-stages.html">扩窗、续跑与长上下文测量</a></li>
+        <li><a href="12-grpo-ablation.html">奖励与 GRPO 对照</a> · <a href="07-merge-probe.html">合并系数验算</a> · <a href="14-merge-mopd.html">整模合并与蒸馏回执</a></li>
+        <li><a href="03-official-replay.html">发布权重生成</a> · <a href="09-reference-api.html">评估口径</a> · <a href="13-native-serving.html">SGLang、工具调用与 AIME 结果</a></li>
+        <li><a href="06-blackwell-migration.html">设备迁移与兼容</a> · <a href="08-blackwell-swift.html">注意力后端排障</a></li>
+      </ul>
+    </details>
   </main>
-  <footer class="shell footer"><a href="https://huggingface.co/IFM/K2-Horizon-0.9B">模型卡</a><a href="https://arxiv.org/html/2611.21003v1">技术报告</a><a href="https://ifm.ai/k2/artifacts/">官方制品</a></footer>
+  <footer class="shell footer"><a href="https://huggingface.co/IFM/K2-Horizon-0.9B">模型卡</a><a href="https://arxiv.org/html/2611.21003v1">技术报告</a><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/main/docs/stage-recipes.md">阶段完成矩阵</a></footer>
 </body>
 </html>

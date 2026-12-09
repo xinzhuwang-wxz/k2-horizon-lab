@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="把真实批次接入 xLLM，从随机初始化完成原生训练、续跑和分段扩窗。">
+  <title>从随机初始化到 16K 检查点 · K2-Horizon 技术教程</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 技术教程</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="本章目录">
+      <a href="#model">先定模型与初始化</a>
+      <a href="#step">批次如何更新权重</a>
+      <a href="#baseline">从五步到百步</a>
+      <a href="#context">逐段打开上下文</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta">预训练与中训练</p>
+        <h1>从随机初始化到 16K 检查点</h1>
+        <p class="lead">接上真实批次后，先让模型完整更新几次，检查梯度、损失和可续跑的状态。短窗口的链路稳定以后，再沿保存的权重扩大上下文。</p>
+      </header>
+      <section id="model">
+        <h2>先根据预测任务确定模型形状</h2>
+        <p>批次中每个位置的任务是根据当前前缀预测下一 token。因果 decoder-only 模型可以沿同一条序列完成这项预测，因果掩码使当前位置看不见未来输入。这样训练和后续生成沿用同一个预测目标，前向也能一次计算一个训练窗口内的多处预测。</p>
+        <p>为了让训练器、导出和后续加载使用一致的权重结构，选择 xLLM 的 K2-Horizon 0.9B 预置。它有 28 层、残差宽度 1,536，并使用 32 个查询头和 8 组 K/V。基线从随机初始化开始，后续每段都有可核对的父权重。</p>
+        <figure class="diagram">
+          <ol class="flow">
+            <li><strong>输入与嵌入</strong><span><code>[1, 2048]</code> → <code>[1, 2048, 1536]</code></span></li>
+            <li><strong>拆分注意力头</strong><span>Q 为 <code>[1, 2048, 32, 64]</code>，K 和 V 均为 <code>[1, 2048, 8, 64]</code>。</span></li>
+            <li><strong>回到残差流</strong><span>注意力和前馈块保持残差宽度 1,536。输出头为每个位置提供 64,256 个词表分数。</span></li>
+          </ol>
+          <figcaption>以单卡、batch 1 和 2,048 个输入位置为例。四个 Q 头共享同一组 K/V，32 × 64 的投影宽度和 2,048 的序列长度位于不同张量轴。</figcaption>
+        </figure>
+        <pre tabindex="0"><code>xq = self.wq(x)
+xk = self.wk(x)
+xv = self.wv(x)</code></pre>
+        <ol class="call-path" start="322">
+          <li>从 1,536 维归一化残差流投影出 32 × 64 个查询分量，再按头宽拆分。</li>
+          <li>键只投影到 8 × 64 个分量，为每组查询提供共同的键。</li>
+          <li>值和键同宽，由另一套参数单独投影。三项随后进入因果注意力，输出经投影回到残差宽度。</li>
+        </ol>
+        <p class="sources"><a href="04-model-shapes.html#build">实际模型预置与词表覆盖</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/multihead_attention.py#L322-L324">Q、K、V 投影源码</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/causal_attention.py#L83-L120">拆头、RoPE 与因果注意力</a> · <a href="04-model-shapes.html#count">参数计数与权重形状核算</a></p>
+      </section>
+      <section id="step">
+        <h2>沿一个批次走到优化器</h2>
+        <p>输出头内部将位置表示映射到词表，用上一章的移位目标计算交叉熵。训练循环拿到逐位置的损失，再根据实际有效位置做归一化。推理时输出头会返回用于选词的 logits。</p>
+        <figure class="diagram">
+          <ol class="flow">
+            <li><strong>输入与目标</strong><span>批次有固定长度，目标由同一 token 流移位而来。</span></li>
+            <li><strong>前向与 loss</strong><span>输出头内部计算词表 logits 和交叉熵。训练循环收到逐位置损失，掩码定义有效监督位置。</span></li>
+            <li><strong>反向与更新</strong><span>按有效 token 归一化，反向计算梯度，再由 AdamW 和调度器更新状态。</span></li>
+          </ol>
+          <figcaption>数据章的掩码在这里进入损失归一化。一个固定宽度的批次可以有不同数量的有效目标。</figcaption>
+        </figure>
+        <pre tabindex="0"><code>num_tokens = mask.to(torch.int64).sum()
+# reduce num tokens across data parallel ranks
+torch.distributed.all_reduce(num_tokens, group=get_data_parallel_group())
+num_tokens_per_rank = num_tokens / (cfg.data_parallel_size * cfg.context_parallel_size)
+train_loss = tok_loss.sum() / (num_tokens_per_rank + 1e-6).to(tok_loss)</code></pre>
+        <ol class="call-path" start="454">
+          <li>将布尔掩码转为整数求和，得到当前输入上的有效目标数。没有掩码时，上方分支直接用 loss 张量元素数。</li>
+          <li>按数据并行组汇总计数。单卡时汇总前后的计数相同。</li>
+          <li>按数据并行与上下文并行大小换算到每个 rank 的归一化分母。单卡配置下，这两个大小都为 1。</li>
+          <li>对逐 token 的损失求和，再除以分母。稍后的 <code>train_loss.backward()</code> 计算梯度，完成梯度处理后依次调用 <code>optimizer.step()</code>、<code>scheduler.step()</code>、<code>optimizer.zero_grad()</code>。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/blocks/llm_head.py#L73-L88">输出头的交叉熵训练分支</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L146-L150">模型将损失交回训练循环</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L451-L470">有效目标归一化与反向</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L508-L520">优化器与调度步骤</a></p>
+      </section>
+      <section id="baseline">
+        <h2>先验收五次更新，再另起百步训练</h2>
+        <p>窗口先用 2,048，batch 为 1，计算类型为 BF16。五步试跑逐步看损失是否有限、实际有多少目标、梯度和显存如何变化。通过这个门槛后，在新目录重新随机初始化跑 100 步，保留模型、优化器及可恢复的训练状态。百步训练消耗 204,595 个有效目标，第 1 步和第 100 步的每目标 loss 分别是 11.516 与 7.891。两步的数据不同，留出结果要单独测量。</p>
+        <figure class="diagram">
+          <svg width="100%" viewBox="0 0 560 204" role="img" aria-labelledby="train-curve-title train-curve-desc">
+            <title id="train-curve-title">自训 100 步的每目标损失</title>
+            <desc id="train-curve-desc">一条按 100 次实际更新绘制的折线，第一步 11.516，末步 7.891，中间有逐批波动。</desc>
+            <path d="M42 136H522M42 82H522M42 28H522" stroke="#d5d2c5" fill="none"></path>
+            <g fill="currentColor" font-size="14">
+              <text x="32" y="140" text-anchor="end">8</text><text x="32" y="86" text-anchor="end">10</text><text x="32" y="32" text-anchor="end">12</text>
+              <text x="47" y="186" text-anchor="middle">1</text><text x="162" y="186" text-anchor="middle">25</text>
+              <text x="282" y="186" text-anchor="middle">50</text><text x="402" y="186" text-anchor="middle">75</text><text x="522" y="186" text-anchor="middle">100 步</text>
+            </g>
+            <polyline points="46.8,41.1 51.6,39.6 56.4,44.1 61.2,29.0 66.0,18.7 70.8,29.0 75.6,58.2 80.4,54.5 85.2,75.3 90.0,98.3 94.8,74.3 99.6,111.5 104.4,102.4 109.2,88.1 114.0,118.8 118.8,111.9 123.6,118.1 128.4,131.0 133.2,58.9 138.0,92.0 142.8,114.3 147.6,93.6 152.4,118.8 157.2,113.5 162.0,131.4 166.8,123.0 171.6,140.4 176.4,114.2 181.2,127.2 186.0,111.9 190.8,95.4 195.6,105.3 200.4,126.2 205.2,118.6 210.0,119.2 214.8,70.1 219.6,107.5 224.4,117.2 229.2,137.2 234.0,127.9 238.8,140.1 243.6,131.2 248.4,133.3 253.2,119.1 258.0,125.7 262.8,118.0 267.6,102.2 272.4,115.9 277.2,105.0 282.0,114.9 286.8,123.8 291.6,117.2 296.4,123.6 301.2,123.5 306.0,145.2 310.8,128.3 315.6,138.3 320.4,106.9 325.2,109.6 330.0,122.4 334.8,106.7 339.6,126.2 344.4,136.1 349.2,132.4 354.0,134.9 358.8,92.1 363.6,55.7 368.4,146.2 373.2,140.6 378.0,122.7 382.8,131.1 387.6,57.3 392.4,146.3 397.2,138.9 402.0,113.3 406.8,138.6 411.6,124.6 416.4,117.0 421.2,93.4 426.0,144.6 430.8,145.7 435.6,105.8 440.4,118.3 445.2,128.3 450.0,138.0 454.8,140.4 459.6,139.0 464.4,132.0 469.2,142.5 474.0,142.9 478.8,108.9 483.6,149.2 488.4,138.2 493.2,121.0 498.0,145.2 502.8,117.6 507.6,131.6 512.4,130.8 517.2,136.7 522.0,138.9" fill="none" stroke="#278168" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          </svg>
+          <figcaption>横轴为更新步数，纵轴为该步每有效目标的训练 loss。绘制了 100 步原始读数。曲线伴随批次变化，留出集使用独立指标。</figcaption>
+        </figure>
+        <p>从第 90 步的原生 checkpoint 启动续跑，逐步核对第 91–100 步的有效目标计数，两边各为 20,450 个。十步中最大的逐步 loss 差约为 0.00897。这给出了续跑能够继续更新的证据，位级一致性仍未从这组日志得到。固定的前 16 个留出批次覆盖 32,768 个有效目标，PPL 为 2,905.40。它对应这套短程数据和权重，规模更大的模型需要用适合自身的评估另测。</p>
+        <p class="sources"><a href="10-blackwell-fa4.html#baseline">五步门槛和百步训练</a> · <a href="evidence/blackwell-training-fa4-baseline.json">百步配置与逐步读数</a> · <a href="evidence/blackwell-training-fa4-resume.json">真实续跑对照</a> · <a href="evidence/blackwell-training-fa4-baseline-ppl.json">留出评估读数</a></p>
+      </section>
+      <section id="context">
+        <h2>窗口变化时，逐段核对父检查点</h2>
+        <p>长序列会增加注意力的计算和激活开销。短窗口的训练与保存链路通过后，按 4K → 8K → 16K 打开窗口。每段都明确指定上一段检查点，并重建该段的优化器与调度。这样可以在下一段开始前核对实际加载的权重、目标数和新检查点。</p>
+        <figure class="diagram">
+          <ol class="flow">
+            <li><strong>4K 扩窗</strong><span>继承 2K 百步权重，更新 8 次，消费 32,758 个有效目标。</span></li>
+            <li><strong>8K 中训练</strong><span>继承 4K 第 8 步，更新 16 次，消费 130,981 个有效目标。</span></li>
+            <li><strong>16K 中训练</strong><span>继承 8K 第 16 步，更新 16 次，消费 261,968 个有效目标。</span></li>
+          </ol>
+          <figcaption>这是单卡预算内的三段扩窗，累计 425,707 个有效目标。三段沿用同一数据子集，学习率和步数随阶段变化。发布配方的完整上下文和步数另有记录。<a href="01-baseline.html">发布配方与规模</a></figcaption>
+        </figure>
+        <pre tabindex="0"><code>--batch_size 1 --seq_len "$seq_len" --dtype bf16 --seed 1
+--base_model_dir "$parent" --reload_base_optim_state false</code></pre>
+        <ol class="call-path" start="47">
+          <li>每段读取自己的序列长度，保持 batch、BF16 和种子口径一致。</li>
+          <li>从明确的父目录载入模型权重，关闭继承父优化器状态。本段使用自己的优化器、调度和数据游标。</li>
+        </ol>
+        <p>16K 导出后，真实留出文档的 16,384 个 token 得到了有限的末位置 logits。为区分长输入可运行和模型是否使用了线索，又做了 2K、8K、16K 的成对换标签测试。九对输入中，没有一对自训预测随线索翻转。这个结果把下一章要解决的问题落到了可检查的事实上：模型已经有可用的训练产物，具体任务能力还需要目标与反馈。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4285231e6840f7475eec6f94560e85ebea918b13/scripts/stages-run-midtraining.sh#L30-L53">分段训练命令及参数</a> · <a href="evidence/blackwell-training-staged-context.json">三个父子检查点的回执</a> · <a href="11-context-stages.html#forward">真实文档的 16K 前向</a> · <a href="11-context-stages.html#passkey">成对线索诊断</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="data.html">上一章 · 数据准备</a><a href="./">返回教程目录</a><a href="post-training.html">下一章 · 后训练与奖励</a></footer>
+</body>
+</html>

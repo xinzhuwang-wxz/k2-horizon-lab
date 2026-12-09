@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="从锁定的 xLLM 配置和源码复算 K2-Horizon-0.9B 的张量形状、GQA 与参数量。">
-  <title>0.9B 怎样从源码算出来 · K2-Horizon 复现实验室</title>
+  <title>0.9B 怎样从源码算出来 · K2-Horizon 技术教程</title>
   <link rel="stylesheet" href="style.css">
   <style>
     .model-schematic { display: block; width: 100%; max-width: 34rem; height: auto; margin: .25rem auto; }
@@ -26,7 +26,7 @@
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="masthead"><div class="shell nav">
-    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a class="brand" href="./">K2-Horizon 技术教程</a>
     <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
   </div></header>
   <main class="shell article-layout" id="main">
@@ -199,6 +199,6 @@ xv = rearrange(xv, &#x27;b l (k d) -&gt; b l k d&#x27;, k=self.n_kv_heads)</code
       </section>
     </article>
   </main>
-  <footer class="shell footer"><a href="./">返回实验记录</a><a href="03-official-replay.html">上一篇 · 官方权重回放</a></footer>
+  <footer class="shell footer"><a href="training.html">回到教程主线</a><a href="03-official-replay.html">上一篇 · 官方权重回放</a></footer>
 </body>
 </html>

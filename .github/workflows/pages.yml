@@ -1,4 +1,4 @@
-name: Publish research journal
+name: Publish technical tutorial
 on:
   push:
     branches: [main]

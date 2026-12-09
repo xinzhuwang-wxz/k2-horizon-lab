@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从原生训练检查点导出权重，追踪 token、logits 和解码，再用 SGLang 与 Eval360 核验服务。">
+  <title>从检查点到推理服务 · K2-Horizon 技术教程</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 技术教程</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="本章目录">
+      <a href="#export">导出训练产物</a>
+      <a href="#generate">验证单次生成</a>
+      <a href="#serve">搭建评估入口</a>
+      <a href="#evaluate">让评分与终止可追溯</a>
+      <a href="#deploy">部署验收</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta">推理、服务与评估</p>
+        <h1>从检查点到推理服务</h1>
+        <p class="lead">先让训练权重完成一次可核对的生成，再接入评估，最后验收服务怎样把结果交给客户端。</p>
+      </header>
+      <section id="export">
+        <h2>把可续训的检查点交给推理框架</h2>
+        <p>此时手上已经有百步预训练、中训练和后训练诊断的检查点。先用 FA4 原始百步产物回答一个请求。这套训练配置也已用第 90 步检查点验证过续跑，遇到接口差异时有一个来源明确的对照。后训练诊断的读数仍由其各自的父检查点和小题集解释。导出在 AutoDL 上执行，部署工件保留配置、分片索引、模型实现和训练时使用的 tokenizer。</p>
+        <pre tabindex="0"><code>"$PWD/export-env/bin/python" -m xbridges.huggingface.xllm_to_hf_main \
+  --xllm_dir "$checkpoint" \
+  --tokenizer_dir "$PWD/models/pretrain-tokenizer" \
+  --save_dir "$output"
+test -s "$output/config.json"
+test -s "$output/model.safetensors.index.json"</code></pre>
+        <ol class="call-path" start="15">
+          <li>用隔离的 Python 环境执行固定版本的 xBridges 转换入口，脚本此前已核对其 commit。</li>
+          <li>从原生检查点读取本轮训练的模型参数。</li>
+          <li>从固定目录带入训练实际使用的 tokenizer，保证 token ID 仍指向同一词表项。</li>
+          <li>把转换后的模型写入独立导出目录，后续加载与部署都指向这里。</li>
+          <li>检查模型配置存在且非空，加载器将据此重建架构。</li>
+          <li>检查权重分片索引存在且非空。脚本随后为输出文件生成 SHA-256 清单并逐项复验。</li>
+        </ol>
+        <p>自训导出使用 base completion，便于直接观察百步预训练的默认续写。完整的官方发布权重提供参考，可以沿 chat 路径再检查角色标记和推理段解析。两条请求各自保留了权重身份、提示方式和终止状态。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4285231e6840f7475eec6f94560e85ebea918b13/scripts/blackwell-export.sh#L8-L25">导出与校验脚本</a> · <a href="evidence/blackwell-fa4-baseline-export.json">百步导出清单</a> · <a href="evidence/hf-artifact-manifest.json">官方权重清单</a></p>
+      </section>
+      <section id="generate">
+        <h2>沿一条问题核对输入、logits 和回复</h2>
+        <p>用已校验的官方权重做短生成，先把变量缩到一条消息。问题要求用一句话回答法国首都。该 chat 模板追加 assistant 起始标记和高推理档的思考段开标签。随后 tokenizer 将渲染文本编码成 <code>[1, 22]</code> 的 ID 张量。发布配置的隐藏维度是 1,536，词表有 64,256 项。因此这条提示一次嵌入后的形状按配置推算为 <code>[1, 22, 1536]</code>。</p>
+        <figure class="diagram">
+          <p class="diagram-head">从问题到下一 token</p>
+          <ol class="flow" style="--flow-cols:4">
+            <li><strong>模板与编码</strong><span>assistant 标记和思考段起点进入提示，得到 22 个输入 ID。</span></li>
+            <li><strong>Decoder 前向</strong><span>隐藏状态经过解码层，前向接收位置、因果掩码和缓存。</span></li>
+            <li><strong>词表投影</strong><span>从生成需要的位置取隐藏状态，投影成下一 token 的词表 logits。</span></li>
+            <li><strong>生成与解码</strong><span>生成器选 token，把新位置接进后续前向，最后只解码输入之外的部分。</span></li>
+          </ol>
+          <figcaption>固定权重的 BF16 回放保留了特殊 token，可以看到模型生成的思考段闭标签和消息终止符。</figcaption>
+        </figure>
+        <pre tabindex="0"><code>inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=not args.chat)
+inputs.pop("token_type_ids", None)
+inputs = inputs.to(model.device)</code></pre>
+        <ol class="call-path" start="36">
+          <li>把渲染后的文本编码成 PyTorch 张量。chat 模板已经插入所需控制标记，因此这条路径关闭额外特殊 token。</li>
+          <li>移除该前向用不到的 <code>token_type_ids</code>，字段缺省时也能继续。</li>
+          <li>将输入移到模型所在设备，再交给 <code>model.generate</code>。生成后以输入长度为切点，只解码新生成的 ID。</li>
+        </ol>
+        <p>本地贪心回放实际生成了 48 个 token，正文是 <samp>The capital of France is Paris.</samp>。这条记录固定了从模板到文本的参考路径。有了它，服务产生不同输出时，就能检查差异来自模型、输入渲染、解码还是响应解析。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/replay-hf.py#L30-L49">回放脚本</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/modeling_k2_horizon.py#L1051-L1075">语言模型输出头</a> · <a href="03-official-replay.html#trace">模板、缓存与解码详解</a></p>
+      </section>
+      <section id="serve">
+        <h2>先搭建评估所需的推理入口</h2>
+        <p>Eval360 需要通过 API 提交题目，所以先在回环地址运行 SGLang，由客户端走本地转发访问。把自训工件交给 SGLang 后，启动检查首先暴露了一个配置语义差异。导出配置的 <code>rope_head_dim</code> 是 <code>null</code>。xBridges 的 Transformers 模型会把空值解析成完整的头宽 64，而 SGLang 的原生模型初始化会直接比较两个值。</p>
+        <pre tabindex="0"><code>self.use_xllm_partial_rope = rope_head_dim &lt; head_dim</code></pre>
+        <ol class="call-path" start="1131">
+          <li>比较实际旋转维度和注意力头宽，决定是否采用部分旋转。首次启动把 <code>None</code> 传入数值比较而报错。按导出实现的有效配置，把服务启动参数设为 <code>rope_head_dim=64</code>，等宽时就走完整头维度。落盘权重和摘要保持原样。</li>
+        </ol>
+        <p>启动成功后，用一条请求检查输出和终止信号，再交给评估器。自训导出能返回 completion，短探针在 32 token 处截断且出现重复数字。官方发布权重走 chat，正文仍回答巴黎，推理段进入独立字段，回复以 <code>stop</code> 结束。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xbridges/blob/8b3874ff649e8eb7f968918b1e0afc2280cbeda4/xbridges/huggingface/k2_horizon/modeling_k2_horizon.py#L208-L212">xBridges 空值分支</a> · <a href="https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/models/xllm.py#L1126-L1134">SGLang 原生比较</a> · <a href="13-native-serving.html#route">服务启动与回环转发</a></p>
+      </section>
+      <section id="evaluate">
+        <h2>让每道题的评分和终止原因一起落盘</h2>
+        <p>把同一批 12 道算术题交给 Eval360，每题最多输出 256 token。自训基线全部截断，评分答对 0 道。官方 chat 共判对 10 道，其中 2 道完成后答对，8 道在截断时已经出现可识别的正确答案。官方 chat 共截断 10 道。两者使用的提示协议和训练阶段不同，所以这批数据用于核验评分链路与输出边界。</p>
+        <pre tabindex="0"><code>correct = sum(grade["correct"] == [True] for grade in grades)
+truncated = sum("length" in grade.get("finish_reasons", []) for grade in grades)
+correct_without_truncation = sum(
+    grade["correct"] == [True] and "length" not in grade.get("finish_reasons", [])
+    for grade in grades
+)</code></pre>
+        <ol class="call-path" start="81">
+          <li>数出唯一一次生成被评分器判对的题数。</li>
+          <li>独立统计服务报告为 <code>length</code> 的题数。</li>
+          <li>开始计算完成且答对的数量。</li>
+          <li>交叉检查同一条回执的评分和终止原因。</li>
+          <li>对每一道固定题目应用相同条件。</li>
+          <li>完成汇总，三项都使用全组题数作分母。</li>
+        </ol>
+        <p>短请求已经显示，评分器能在生成自然停止前识别到答案。给竞赛题预留推理空间后，再用发布权重跑公开 AIME 2025 的 30 题替代协议，输出预算提高到 32,768 token。结果为 11/30（36.7%），10 题触顶且均未得分。30 题的题集、生成和评分文件按 ID 对齐，逐行复算与 Eval360 相符。官方模型卡报告另一个评估口径下的 41.7%。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/run_eval360.py#L72-L94">Eval360 回执计数</a> · <a href="evidence/blackwell-fa4-native-api-eval360.json">自训 12 题回执</a> · <a href="evidence/blackwell-official-native-api-eval360.json">发布权重 12 题回执</a> · <a href="13-native-serving.html#long-eval">30 题、输出长度图与协议</a></p>
+      </section>
+      <section id="deploy">
+        <h2>把评估用的服务验收到客户端</h2>
+        <p>逐题评估确认了真实请求能进入解码和评分。部署验收仍需要保留三个可单独检查的动作。先用 <code>/health</code> 确认进程就绪，再用 <code>/v1/models</code> 核对客户端实际使用的模型 ID，最后发送真实生成请求，检查正文、推理字段和终止原因。两份服务权重都通过了这三个检查。</p>
+        <p>发布模型还有工具调用的客户端契约。首轮 chat 实测返回结构化函数名、JSON 参数和调用 ID。第二轮将工具结果交回模型时，需要带回上一轮响应中值为空字符串的 <code>reasoning_content</code>。查书探针只补上工具名称仍返回 HTTP 400，只补回空推理字段就返回 HTTP 200 和正确书名。这个单字段对照给出了可以记录在客户端契约里的要求。</p>
+        <p>模型可以调用，逐题评分与终止状态也能回查。接下来先查输出预算是否妨碍回复完成，再测并发增加后每个请求要等多久。把各自的影响测清楚，才能在稳定条件下判断改训练目标或权重带来了什么。</p>
+        <p class="sources"><a href="13-native-serving.html#api">健康、发现与生成回执</a> · <a href="13-native-serving.html#tool-call">工具往返与单字段对照</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">教程目录</a><a href="post-training.html">上一篇 · 后训练</a><a href="improvements.html">下一篇 · 改进、合并与蒸馏</a></footer>
+</body>
+</html>

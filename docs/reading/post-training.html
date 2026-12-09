@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="接续自训检查点，用真实采样、奖励方差和参数差分检验后训练更新。">
+  <title>让评分真正驱动一次更新 · K2-Horizon 技术教程</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 技术教程</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="本章目录">
+      <a href="#signal">先检查反馈信号</a>
+      <a href="#update">让采样与更新对齐</a>
+      <a href="#verify">确认权重实际变化</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta">后训练</p>
+        <h1>让评分真正驱动一次更新</h1>
+        <p class="lead">有了自训 Mid2 权重，下一步是让任务反馈进入训练。先看模型采到了什么，再检查评分器能否区分回复，最后追踪一组奖励怎样变成参数更新。</p>
+      </header>
+      <section id="signal">
+        <h2>先抽样，看奖励有没有差异</h2>
+        <p>后训练开始时，用从自训 16K 检查点导出的权重采样三道训练算术题。每题四条开放式回复，最多生成 32 个 token。选择算术作为起点，因为可以先用真值做可解释的评分，排查全零奖励究竟发生在哪一步。三组实测奖励均为零。</p>
+        <p>GRPO 的组内优势来自同一问题的相对表现。若四个奖励都等于 <var>c</var>，组均值也等于 <var>c</var>，相减后四项都是 0。分母做数值保护后，结果仍然全是 0。此时要先调整生成或检查评分器，再决定能否收集用于更新的组。</p>
+        <pre tabindex="0"><code>def group_advantages(rewards, epsilon=1e-8):
+    centered = rewards - rewards.mean()
+    spread = rewards.std(unbiased=False)
+    return centered / spread.clamp_min(epsilon), spread</code></pre>
+        <ol class="call-path" start="48">
+          <li>输入一题的采样奖励向量，用小正数保护标准化的分母。</li>
+          <li>从每个奖励中减去本组均值，得到相对表现。</li>
+          <li>计算总体标准差。当一组奖励完全相同，标准差为零。</li>
+          <li>标准化中心化奖励，并将标准差交回调用者用于判断组内信号。</li>
+        </ol>
+        <p class="sources"><a href="evidence/blackwell-mid2-export-and-math-probe.json">开放式采样回执</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L48-L51">组内优势源码</a></p>
+      </section>
+      <section id="update">
+        <h2>把动作缩到能检验更新的程度</h2>
+        <p>沿用算术真值和训练、留出划分，把诊断动作收窄到一个 A/B token。这样能控制输出空间，较容易得到同一题有对有错的一组。实际首组奖励是 [1, 0, 1, 1]，均值为 0.75。三个正确动作的中心化奖励都是 0.25，错误动作是 −0.75。四项平方取平均得到 0.1875，开方约为 0.433，归一化后的优势分别约为 0.577 和 −1.732。</p>
+        <p>缩小动作空间会改变计算概率时的分母。采样、旧策略、当前策略和可选参考策略都应在同样两个 token 上归一化，这样相减得到的 logprob 差才对应同一个动作事件。</p>
+        <pre tabindex="0"><code>def action_log_dist(logits, choice_token_ids):
+    if choice_token_ids is not None:
+        logits = logits[..., choice_token_ids]
+    return F.log_softmax(logits.float(), dim=-1)</code></pre>
+        <ol class="call-path" start="78">
+          <li>接收最后一维为词表的 logits，并传入允许的 token ID。</li>
+          <li>有动作约束时只取允许的列，实际 A/B 对应 ID 34、35。</li>
+          <li>将保留的分数转为 FP32 后沿最后一维做 log-softmax，得到二选一的条件分布。</li>
+        </ol>
+        <figure class="diagram">
+          <ol class="flow">
+            <li><strong>采样</strong><span>同一题在受限空间得到四个动作。</span></li>
+            <li><strong>评分</strong><span>算术真值给出 1、0、1、1，产生可检查的正负优势。</span></li>
+            <li><strong>更新</strong><span>重算选中动作的概率，根据概率比与裁剪后的目标求梯度。</span></li>
+          </ol>
+          <figcaption>这是本地 GRPO 诊断。限制动作会改变提示与策略的支持集，结论覆盖这条受限更新路径。</figcaption>
+        </figure>
+        <p class="sources"><a href="12-grpo-ablation.html#support">算例与支持集的完整解释</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L78-L95">动作概率与目标坐标</a> · <a href="evidence/blackwell-mid2-grpo-two-choice.json">真实采样与更新回执</a></p>
+      </section>
+      <section id="verify">
+        <h2>更新有日志，还要核对写进了哪里</h2>
+        <p>第一次探针在输出头开头读取若干行，结果看起来没有变化。动作空间已经固定成两个实际词表 ID，因此改为核对 <code>lm_head.weight</code> 第 34、35 行。在两次更新中读到了约 5 × 10<sup>−6</sup> 的最大权重改变量，独立前后比较也确认两行各 1,536 个位置发生变化。六道留出题仍答对两题，这组证据说明评分能进入一次真实优化。</p>
+        <p>正式后训练会继续扩展到数学、代码、指令遵循和科学推理。本次自训权重的代码格式探针没有获得有效奖励，官方代码执行评分所需的隔离条件尚未验通。开放式算术和受限二选一的奖励差异留下了一个值得追问的问题：评分器拿到的是完整答案，还是预算用尽前的一段文本？下一章先在服务中核对生成与终止原因，以便后面再单独比较评分策略。</p>
+        <p class="sources"><a href="12-grpo-ablation.html#update">输出头更新探针及其修正</a> · <a href="evidence/blackwell-code-eval-preflight.json">执行隔离预检</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/main/docs/stage-recipes.md">后训练阶段与父检查点矩阵</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="training.html">上一章 · 从零训练与扩窗</a><a href="./">返回教程目录</a><a href="inference.html">下一章 · 推理、评估与部署</a></footer>
+</body>
+</html>

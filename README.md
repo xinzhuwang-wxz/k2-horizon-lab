@@ -1,8 +1,8 @@
-# K2-Horizon-0.9B 官方基线复现与专家增强
+# K2-Horizon-0.9B 技术教程与单卡复现
 
-[在线源码精读与实验日志](https://xinzhuwang-wxz.github.io/k2-horizon-lab/)
+[在线技术教程](https://xinzhuwang-wxz.github.io/k2-horizon-lab/) · [从数据准备开始](https://xinzhuwang-wxz.github.io/k2-horizon-lab/data.html)
 
-这个项目用官方源码和数据建立随机初始化的单卡基线，并用相同条件下的对照实验检验增强。日志随实验更新，记录选用的配置、源码入口、可核对证据和失败尝试。
+教程沿数据准备、从零训练与扩窗、后训练、推理部署、对照与改进依次展开。每章从上一阶段的实际产物和读数出发，解释下一步如何决定，并给出源码和证据。
 
 ## 已验证的路径
 
@@ -22,6 +22,7 @@ Blackwell 单卡基线从随机初始化完成 100 步，并验证了断点续�
 | 三步 MOPD 的自建学生 | `runs/gpu0-mopd-official-experts/checkpoint` | [FP32 检查点](docs/reading/evidence/blackwell-mopd-three-teacher.json)与[原生 BF16 部署对照](docs/reading/evidence/blackwell-mopd-native-deployment.json) |
 | 原生服务与逐题评估归档 | `eval/native-eval-complete.tar.gz` | [持久盘路径、文件范围与摘要](docs/reading/evidence/blackwell-eval-archives.json) |
 | 发布模型的公开 AIME 2025 评估 | `eval/official-aime-native-32768.tar.gz` | [30 题结果](docs/reading/evidence/blackwell-official-aime-native-results.json)与[原始记录的摘要](docs/reading/evidence/blackwell-eval-archives.json) |
+| 临时运行与验证记录 | `eval/local-reproduction-records.tar.gz` | [归档范围与摘要](docs/reading/evidence/blackwell-eval-archives.json) |
 
 按小时租用的实例保存了运行日志。费用以 AutoDL 账单为准，本项目的实验回执记录训练步骤和实测时长。
 
@@ -34,4 +35,4 @@ Blackwell 单卡基线从随机初始化完成 100 步，并验证了断点续�
 - [装箱探针](scripts/inspect-packing.py)、[五步与百步训练入口](scripts/run-pretraining-smoke.sh)和[有效目标数日志补丁](patches/xllm-record-target-count.patch)
 - [发布权重回放](scripts/replay-hf.py)与 [Eval360 协议](docs/eval-protocol.md)
 
-本地预览可运行 `python3 -m http.server --directory docs/reading`，然后访问 `http://127.0.0.1:8000/`。
+本地工作目录保留框架源码、复现脚本、配置和证据摘要。评估环境可按[安装与运行步骤](docs/eval-protocol.md)重新创建。本地预览可运行 `python3 -m http.server --directory docs/reading`，然后访问 `http://127.0.0.1:8000/`。
