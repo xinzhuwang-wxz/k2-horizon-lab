@@ -22,6 +22,7 @@ FINAL_INTEGER = re.compile(r"(?im)^\s*final\s*:\s*([+-]?\d+)\s*[.!]?\s*$")
 BOXED_INTEGER = re.compile(r"\\boxed\{\s*([+-]?\d+)\s*\}")
 CHOICE_LABELS = ("A", "B")
 OPEN_MATH_SUFFIX = " End with a line in the form Final: n, where n is an integer."
+K2_HIGH_REASONING_CLOSE = "</ifm|think>"
 
 
 @dataclass(frozen=True)
@@ -164,6 +165,13 @@ def completion_end(sequence, prompt_len, eos_ids, pad_id):
     return len(sequence)
 
 
+def k2_final_token_ids(completion, close_id):
+    close_positions = (completion == close_id).nonzero(as_tuple=True)[0]
+    if close_positions.numel() == 0:
+        return completion[:0]
+    return completion[close_positions[0].item() + 1:]
+
+
 def choice_rollout(model, ids, case, args, device, sampled):
     with torch.no_grad(), tensor_autocast(device, args.compute):
         result = model(input_ids=ids, attention_mask=torch.ones_like(ids), use_cache=False)
@@ -199,7 +207,10 @@ def rollout(model, tokenizer, case, args, device, generation, sampled):
         sequence = sequence[:end].unsqueeze(0)
         if end == prompt_len:
             raise RuntimeError(f"Empty generated completion for {case.id}")
-        text = tokenizer.decode(sequence[0, prompt_len:], skip_special_tokens=True)
+        completion = sequence[0, prompt_len:]
+        if args.k2_reasoning_close_id is not None:
+            completion = k2_final_token_ids(completion, args.k2_reasoning_close_id)
+        text = tokenizer.decode(completion, skip_special_tokens=True)
         trajectories.append((sequence, prompt_len, text, score_completion(case, text)))
     return trajectories
 
@@ -310,6 +321,12 @@ def trainer(args):
         model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float32, **kwargs).to(device)
     model.eval()
     args.choice_token_ids = get_choice_token_ids(tokenizer, model.config.vocab_size) if args.two_choice else None
+    args.k2_reasoning_close_id = None
+    if args.k2_final_answer:
+        marker = tokenizer.encode(K2_HIGH_REASONING_CLOSE, add_special_tokens=False)
+        if len(marker) != 1 or tokenizer.decode(marker) != K2_HIGH_REASONING_CLOSE:
+            raise ValueError("The K2 high-effort closing marker must round trip as one token")
+        args.k2_reasoning_close_id = marker[0]
     eos_id = model.generation_config.eos_token_id
     if eos_id is None:
         eos_id = tokenizer.eos_token_id
@@ -436,6 +453,8 @@ def self_test():
     clipped, _ = grpo_terms(torch.tensor([math.log(2.0)]), torch.zeros(1), torch.tensor(1.), .2)
     assert torch.allclose(clipped, torch.tensor([-1.2]))
     assert completion_end(torch.tensor([4, 1, 2, 3, 0, 0]), 2, {3}, 0) == 4
+    assert k2_final_token_ids(torch.tensor([3, 7, 4, 8]), 7).tolist() == [4, 8]
+    assert k2_final_token_ids(torch.tensor([3, 4, 8]), 7).numel() == 0
     integer = Case("example", "prompt", "3", "integer")
     assert score_completion(integer, "First attempt 8\nFinal: 3") == 1
     assert score_completion(integer, r"Reasoning mentions 3. \boxed{4}") == 0
@@ -518,6 +537,8 @@ def main():
     parser.add_argument("--compute", choices=("bf16", "fp32"), default="bf16")
     parser.add_argument("--attention", default="sdpa")
     parser.add_argument("--chat", action="store_true")
+    parser.add_argument("--k2-final-answer", action="store_true",
+                        help="Score only tokens after the K2 Horizon high-effort reasoning delimiter.")
     parser.add_argument("--trust-remote-code", action="store_true")
     parser.add_argument("--probe-only", action="store_true")
     parser.add_argument("--reference", type=Path)
@@ -542,6 +563,8 @@ def main():
         if args.domain != "math":
             parser.error("--two-choice requires --domain math")
         args.max_new_tokens = 1
+    if args.k2_final_answer and (not args.chat or args.two_choice):
+        parser.error("--k2-final-answer requires open-response chat")
     if args.group_size < 2 or min(args.max_groups, args.max_updates, args.updates_per_group, args.max_new_tokens) < 1:
         parser.error("Group size must be at least two; limits and update counts must be positive")
     if not (math.isfinite(args.beta) and args.beta >= 0 and 0 < args.clip < 1 and args.lr > 0 and args.grad_clip > 0):

@@ -1,0 +1,422 @@
+{
+  "scope": "Authored formatting, instruction, and STEM reward probes. Code-format does not exercise an execution sandbox. IF and STEM probe the same published Code2 parent using fixed fixtures rather than official training jobs.",
+  "runs": {
+    "code1-format": {
+      "manifest": {
+        "checkpoint_id": "979960504384e825c166a5651a651f8d2d9fff91deeab66c979b44a3b96b4033",
+        "input_config_sha256": "0d5c6035486f1050d60103485b7b98216ce33d72695417770ebac22b8b7ee255",
+        "reference_checkpoint_id": null,
+        "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+        "train_ids": [
+          "codefmt-train-01",
+          "codefmt-train-02",
+          "codefmt-train-03",
+          "codefmt-train-04",
+          "codefmt-train-05",
+          "codefmt-train-06"
+        ],
+        "heldout_ids": [
+          "codefmt-heldout-01",
+          "codefmt-heldout-02",
+          "codefmt-heldout-03",
+          "codefmt-heldout-04"
+        ],
+        "options": {
+          "self_test": false,
+          "model": "runs/gpu0-grpo-mid2-math-two-choice-checked/checkpoint",
+          "checkpoint_id": "979960504384e825c166a5651a651f8d2d9fff91deeab66c979b44a3b96b4033",
+          "output": "runs/gpu0-grpo-stage-diagnostics/code1-format",
+          "fixture": "/root/autodl-tmp/k2-horizon-lab/setup/grpo-choice/stages-grpo/prompts.json",
+          "domain": "code-format",
+          "two_choice": false,
+          "device": "cuda:0",
+          "compute": "bf16",
+          "attention": "sdpa",
+          "chat": false,
+          "trust_remote_code": true,
+          "probe_only": false,
+          "reference": null,
+          "reference_id": null,
+          "beta": 0.0,
+          "seed": 51,
+          "max_groups": 4,
+          "max_updates": 2,
+          "group_size": 4,
+          "updates_per_group": 2,
+          "max_new_tokens": 128,
+          "lr": 5e-06,
+          "clip": 0.2,
+          "grad_clip": 1.0,
+          "choice_token_ids": null
+        },
+        "torch_version": "2.12.1+cu130",
+        "dtype": "float32 parameters; optional BF16 autocast",
+        "objective": "completion-only token mean, clipped GRPO and optional sampled k3 reference KL",
+        "action_support": null,
+        "scope": "reduced diagnostic, independent of the original RL360 execution"
+      },
+      "summary": {
+        "status": "no_informative_groups",
+        "groups_observed": 4,
+        "groups_informative": 0,
+        "optimizer_updates": 0,
+        "updates_with_nonzero_weight_probe_delta": 0,
+        "train_sample_reward_mean": 0.0,
+        "heldout_before": 0.0,
+        "heldout_after": null,
+        "saved_checkpoint": null
+      },
+      "groups": [
+        {
+          "group": 1,
+          "case": "codefmt-train-04",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 2,
+          "case": "codefmt-train-03",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 3,
+          "case": "codefmt-train-01",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 4,
+          "case": "codefmt-train-06",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            126
+          ]
+        }
+      ],
+      "heldout": 0.0
+    },
+    "if": {
+      "manifest": {
+        "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+        "input_config_sha256": "11b8d9f820b13a74b404864dc167495bdcbb6cbf1719273a770023f0a772467e",
+        "reference_checkpoint_id": null,
+        "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+        "train_ids": [
+          "if-train-01",
+          "if-train-02",
+          "if-train-03",
+          "if-train-04",
+          "if-train-05",
+          "if-train-06",
+          "if-train-07",
+          "if-train-08"
+        ],
+        "heldout_ids": [
+          "if-heldout-01",
+          "if-heldout-02",
+          "if-heldout-03",
+          "if-heldout-04"
+        ],
+        "options": {
+          "self_test": false,
+          "model": "models/merge-rl_code2",
+          "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+          "output": "runs/gpu0-grpo-stage-diagnostics/if",
+          "fixture": "/root/autodl-tmp/k2-horizon-lab/setup/grpo-choice/stages-grpo/prompts.json",
+          "domain": "if",
+          "two_choice": false,
+          "device": "cuda:0",
+          "compute": "bf16",
+          "attention": "sdpa",
+          "chat": true,
+          "trust_remote_code": true,
+          "probe_only": false,
+          "reference": null,
+          "reference_id": null,
+          "beta": 0.0,
+          "seed": 51,
+          "max_groups": 4,
+          "max_updates": 2,
+          "group_size": 4,
+          "updates_per_group": 2,
+          "max_new_tokens": 128,
+          "lr": 5e-06,
+          "clip": 0.2,
+          "grad_clip": 1.0,
+          "choice_token_ids": null
+        },
+        "torch_version": "2.12.1+cu130",
+        "dtype": "float32 parameters; optional BF16 autocast",
+        "objective": "completion-only token mean, clipped GRPO and optional sampled k3 reference KL",
+        "action_support": null,
+        "scope": "reduced diagnostic, independent of the original RL360 execution"
+      },
+      "summary": {
+        "status": "no_informative_groups",
+        "groups_observed": 4,
+        "groups_informative": 0,
+        "optimizer_updates": 0,
+        "updates_with_nonzero_weight_probe_delta": 0,
+        "train_sample_reward_mean": 0.0,
+        "heldout_before": 0.0,
+        "heldout_after": null,
+        "saved_checkpoint": null
+      },
+      "groups": [
+        {
+          "group": 1,
+          "case": "if-train-08",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 2,
+          "case": "if-train-03",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 3,
+          "case": "if-train-01",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 4,
+          "case": "if-train-02",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            91,
+            128,
+            128,
+            128
+          ]
+        }
+      ],
+      "heldout": 0.0,
+      "first_sample_excerpt": "We have a user query: \"Return the three-letter token zip twice joined by exactly one underscore. No other text.\"\n\nInterpretation: They want something. The previous instruction: \"You are a helpful assistant.\" The conversation: The assistant previously returned something, maybe? The user says: \"Return the three-letter token zip twice joined by exactly one underscore. No other text.\" So likely they need a form: ZIP + _ZIP, where ZIP is a three-letter token. So the output should be like \"ABC_ZIP\" maybe? Actuall"
+    },
+    "stem": {
+      "manifest": {
+        "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+        "input_config_sha256": "11b8d9f820b13a74b404864dc167495bdcbb6cbf1719273a770023f0a772467e",
+        "reference_checkpoint_id": null,
+        "fixture_sha256": "9616b368322dfa085a6b656c3305a7d2cea541fa0b7f36bd7e3a4fd713932136",
+        "train_ids": [
+          "stem-train-01",
+          "stem-train-02",
+          "stem-train-03",
+          "stem-train-04",
+          "stem-train-05",
+          "stem-train-06",
+          "stem-train-07",
+          "stem-train-08"
+        ],
+        "heldout_ids": [
+          "stem-heldout-01",
+          "stem-heldout-02",
+          "stem-heldout-03",
+          "stem-heldout-04"
+        ],
+        "options": {
+          "self_test": false,
+          "model": "models/merge-rl_code2",
+          "checkpoint_id": "sha256:8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+          "output": "runs/gpu0-grpo-stage-diagnostics/stem",
+          "fixture": "/root/autodl-tmp/k2-horizon-lab/setup/grpo-choice/stages-grpo/prompts.json",
+          "domain": "stem",
+          "two_choice": false,
+          "device": "cuda:0",
+          "compute": "bf16",
+          "attention": "sdpa",
+          "chat": true,
+          "trust_remote_code": true,
+          "probe_only": false,
+          "reference": null,
+          "reference_id": null,
+          "beta": 0.0,
+          "seed": 51,
+          "max_groups": 4,
+          "max_updates": 2,
+          "group_size": 4,
+          "updates_per_group": 2,
+          "max_new_tokens": 128,
+          "lr": 5e-06,
+          "clip": 0.2,
+          "grad_clip": 1.0,
+          "choice_token_ids": null
+        },
+        "torch_version": "2.12.1+cu130",
+        "dtype": "float32 parameters; optional BF16 autocast",
+        "objective": "completion-only token mean, clipped GRPO and optional sampled k3 reference KL",
+        "action_support": null,
+        "scope": "reduced diagnostic, independent of the original RL360 execution"
+      },
+      "summary": {
+        "status": "no_informative_groups",
+        "groups_observed": 4,
+        "groups_informative": 0,
+        "optimizer_updates": 0,
+        "updates_with_nonzero_weight_probe_delta": 0,
+        "train_sample_reward_mean": 0.0,
+        "heldout_before": 0.0,
+        "heldout_after": null,
+        "saved_checkpoint": null
+      },
+      "groups": [
+        {
+          "group": 1,
+          "case": "stem-train-08",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 2,
+          "case": "stem-train-03",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 3,
+          "case": "stem-train-01",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        },
+        {
+          "group": 4,
+          "case": "stem-train-02",
+          "informative": false,
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "completion_tokens": [
+            128,
+            128,
+            128,
+            128
+          ]
+        }
+      ],
+      "heldout": 0.0,
+      "first_sample_excerpt": "We have a problem: \"A runner travels 360 metres in 60 seconds. What is the average speed in metres per second? End with a line in the form Final: n, where n is an integer.\"\n\nInterpretation: The runner travels a distance of 360 meters in time of 60 seconds. So average speed = distance/time = 360 meters/60 seconds = 6 m/s. That is likely the answer. However we need a line in the form Final: n, where n is an integer. So we give result as Final: 6. But also check units? Yes m/s.\n\nTh"
+    }
+  }
+}

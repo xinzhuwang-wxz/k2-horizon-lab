@@ -25,6 +25,7 @@
       <a href="#support">限制动作分布</a>
       <a href="#update">检查参数更新</a>
       <a href="#ablation">发布权重 KL 对照</a>
+      <a href="#reward-boundary">格式、IF 与 STEM 探针</a>
     </nav>
     <article class="story">
       <header class="article-head">
@@ -88,6 +89,26 @@
         </div>
         <p>有参考的分支在第一步参数一致时，采样目标上的 k3 KL 代理量为零，第二步出现正值。两条分支的留出结果同样少答对一道，说明这个尺度的实测可以区分目标函数是否计入 KL，无法判断哪项设置更好。两条分支都是发布权重诊断，自训谱系的真实更新另见上一节。</p>
         <p class="sources"><a href="evidence/blackwell-official-grpo-kl-ablation.json">匹配回复和实测指标</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L99-L108">KL 估计与裁剪损失</a></p>
+      </section>
+      <section id="reward-boundary">
+        <h2>扩到其他领域前，先查评分器看到了什么</h2>
+        <p>接上训练链之后，先分别做格式、指令遵循和 STEM 的短探针。格式题从自训 Math1 诊断检查点开始，要求输出固定形式的 JSON 或代码片段，只用静态字符串评分。IF 与 STEM 从同一份完整发布 Code2 出发，用高推理模板、固定种子和每条回复 128 token。每项取 4 组，每组采 4 条。</p>
+        <figure class="diagram">
+          <div class="table-wrap" role="region" tabindex="0" aria-label="三个阶段的奖励方差信号">
+            <table>
+              <caption>128 token 短探针的实测组数与输出长度</caption>
+              <thead><tr><th scope="col">探针</th><th scope="col">到达长度上限</th><th scope="col">有奖励方差的组</th><th scope="col">优化更新</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">格式</th><td>15 / 16</td><td>0 / 4</td><td>0</td></tr>
+                <tr><th scope="row">指令遵循</th><td>15 / 16</td><td>0 / 4</td><td>0</td></tr>
+                <tr><th scope="row">STEM</th><td>16 / 16</td><td>0 / 4</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>按完成 token 数是否等于 128 计数。三个探针的已采训练奖励都为零。</figcaption>
+        </figure>
+        <p>IF 例题要求把 <samp>zip</samp> 重复并以下划线相连。首条回复仍在复述和解释指令，没输出评分器要求的单独字符串。STEM 的首条回复已经在推理中算出 <samp>6 m/s</samp>，仍未以模板要求的最终答案行结束。128 token 上限与评分范围都可能掩盖正式答案。因此接下来的指令实验先放宽长度，再用相同采样设置比较整段评分与正文评分。</p>
+        <p class="sources"><a href="evidence/blackwell-stage-grpo-reward-probes.json">三个探针的父权重、原始奖励和实际长度</a></p>
       </section>
     </article>
   </main>
