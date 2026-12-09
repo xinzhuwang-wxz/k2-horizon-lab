@@ -22,11 +22,10 @@ h1, h2, h3 { font-family: var(--serif); margin: 0; line-height: 1.25; }
 p { margin: .7rem 0 1rem; }
 .skip { position: absolute; top: 0; left: 1rem; transform: translateY(-150%); padding: .5rem 1rem; background: var(--surface); z-index: 1; }
 .skip:focus { transform: translateY(0); }
-.shell { width: min(72rem, calc(100% - 4rem)); margin-inline: auto; }
+.shell { width: min(112rem, calc(100% - clamp(2rem, 5vw, 8rem))); margin-inline: auto; }
 .masthead { border-bottom: 1px solid var(--line); }
 .nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4.25rem; font-size: .9rem; }
 .brand { color: var(--ink); font-weight: 700; letter-spacing: .025em; text-decoration: none; }
-.landing { max-width: 62rem; }
 .hero { padding: clamp(3rem, 8vw, 7rem) 0 clamp(2.5rem, 6vw, 5rem); border-bottom: 1px solid var(--line); }
 .eyebrow, .meta { color: var(--accent); font-weight: 650; font-size: .88rem; letter-spacing: .04em; }
 h1 { font-size: clamp(2.55rem, 6.8vw, 5.25rem); letter-spacing: -.044em; overflow-wrap: anywhere; }
@@ -41,9 +40,12 @@ h3 { font-size: 1.25rem; }
 .tracks dt, .observations dt { font-weight: 700; }
 .tracks dd, .observations dd { margin: .3rem 0 0; color: var(--muted); }
 .footer { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; padding-block: 1.5rem 2.5rem; font-size: .83rem; }
-.article-layout { display: grid; grid-template-columns: 12rem minmax(0, 48rem); gap: clamp(2rem, 6vw, 6rem); padding-top: 3rem; }
+.article-layout { display: grid; grid-template-columns: clamp(10rem, 14vw, 16rem) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); padding-top: 3rem; }
 .toc { display: grid; align-self: start; position: sticky; top: 2rem; gap: .65rem; padding-block: .5rem; font-size: .9rem; }
 .article-head { padding-bottom: 2rem; border-bottom: 1px solid var(--line); }
+.story { min-width: 0; }
+.story section > p { max-inline-size: 62rem; }
+.story .call-path { max-inline-size: 72rem; }
 .story h1 { font-size: clamp(2.3rem, 5.25vw, 4.3rem); }
 .story section { padding-block: 2rem; border-bottom: 1px solid var(--line); scroll-margin-top: 1.5rem; }
 .story section h2 { margin-bottom: .8rem; }
@@ -78,6 +80,14 @@ summary { width: fit-content; color: var(--accent); cursor: pointer; }
 .tokens .shared { color: var(--accent); background: var(--accent-soft); font-weight: 750; }
 .tokens .ignored { color: var(--muted); background: #eeece5; }
 .story pre code { overflow-wrap: normal; }
+@media (min-width: 64rem) {
+  .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2.5rem; }
+  .timeline > h2 { grid-column: 1 / -1; }
+  .entry { margin-top: 0; }
+}
+@media (min-width: 100rem) {
+  .timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 760px) {
   .shell { width: calc(100% - 2rem); }
   .article-layout { display: block; padding-top: 1rem; }
