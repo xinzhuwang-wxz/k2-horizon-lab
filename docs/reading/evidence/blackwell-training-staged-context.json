@@ -1,0 +1,498 @@
+{
+  "date": "2026-12-09",
+  "run_id": "gpu0-stages-pipeline",
+  "scope": "Reduced 4K\u21928K\u219216K native xLLM context progression on one Blackwell card using one deterministic official pretraining-data subset per phase. Parent weights are loaded and optimizer/data cursor reset each phase. Sequence length, RoPE and learning-rate schedule differ from the reduced 2K baseline and exact official midtraining. These steps validate stage execution; the losses are not an isolated context-length comparison or long-context benchmark.",
+  "upstream_commit": "023d5e09652f3d89b2801a8d2879ce553e171024",
+  "attention": "FA4 4.0.0b42 on SM120",
+  "data_sha256": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87",
+  "tokenizer_sha256": "d0c0e5931e8bd958338ae98147470d931132e626d73af52f72589d296ee53b54",
+  "supervised_targets_total_across_stages": 425707,
+  "stages": [
+    {
+      "stage": "extend",
+      "parent_native_checkpoint": "runs/gpu0-baseline/checkpoints/checkpoint_00000100",
+      "loaded_model_weights_only": true,
+      "steps": [
+        {
+          "step": 1,
+          "loss_per_target": 10.411784172058105,
+          "gradient_l2_before_clipping": 3.089200258255005,
+          "supervised_targets": 4096,
+          "learning_rate_after_scheduler_step": 0.00010001,
+          "gpu_memory_sample_gib": 23.0,
+          "update_wall_seconds_from_log_rounded": 15.82
+        },
+        {
+          "step": 2,
+          "loss_per_target": 8.0269193649292,
+          "gradient_l2_before_clipping": 2.5214452743530273,
+          "supervised_targets": 4096,
+          "learning_rate_after_scheduler_step": 0.0002,
+          "gpu_memory_sample_gib": 23.4,
+          "update_wall_seconds_from_log_rounded": 0.55
+        },
+        {
+          "step": 3,
+          "loss_per_target": 7.623030662536621,
+          "gradient_l2_before_clipping": 2.9664738178253174,
+          "supervised_targets": 4096,
+          "learning_rate_after_scheduler_step": 0.00018673651497465944,
+          "gpu_memory_sample_gib": 23.4,
+          "update_wall_seconds_from_log_rounded": 0.59
+        },
+        {
+          "step": 4,
+          "loss_per_target": 10.25206470489502,
+          "gradient_l2_before_clipping": 2.67934513092041,
+          "supervised_targets": 4096,
+          "learning_rate_after_scheduler_step": 0.0001505,
+          "gpu_memory_sample_gib": 23.4,
+          "update_wall_seconds_from_log_rounded": 0.58
+        },
+        {
+          "step": 5,
+          "loss_per_target": 8.469308853149414,
+          "gradient_l2_before_clipping": 2.0931358337402344,
+          "supervised_targets": 4096,
+          "learning_rate_after_scheduler_step": 0.000101,
+          "gpu_memory_sample_gib": 23.4,
+          "update_wall_seconds_from_log_rounded": 0.6
+        },
+        {
+          "step": 6,
+          "loss_per_target": 8.247467994689941,
+          "gradient_l2_before_clipping": 3.258699417114258,
+          "supervised_targets": 4089,
+          "learning_rate_after_scheduler_step": 5.1500000000000025e-05,
+          "gpu_memory_sample_gib": 23.4,
+          "update_wall_seconds_from_log_rounded": 0.64
+        },
+        {
+          "step": 7,
+          "loss_per_target": 8.060625076293945,
+          "gradient_l2_before_clipping": 2.6994752883911133,
+          "supervised_targets": 4094,
+          "learning_rate_after_scheduler_step": 1.526348502534057e-05,
+          "gpu_memory_sample_gib": 23.4,
+          "update_wall_seconds_from_log_rounded": 0.92
+        },
+        {
+          "step": 8,
+          "loss_per_target": 7.877061367034912,
+          "gradient_l2_before_clipping": 1.78374183177948,
+          "supervised_targets": 4095,
+          "learning_rate_after_scheduler_step": 2.0000000000000003e-06,
+          "gpu_memory_sample_gib": 23.4,
+          "update_wall_seconds_from_log_rounded": 0.44
+        }
+      ],
+      "supervised_targets_total": 32758,
+      "first_step_loss_per_target": 10.411784172058105,
+      "final_step_loss_per_target": 7.877061367034912,
+      "maximum_logged_gpu_memory_sample_gib": 23.4,
+      "config": {
+        "sequence_length": 4096,
+        "batch_size": 1,
+        "dtype": "bf16",
+        "seed": 1,
+        "chunk_size": 1024,
+        "rope_base": 1000000.0,
+        "attention_backend": "flash",
+        "layerwise_activation_checkpointing": true,
+        "optimizer": "adamw",
+        "adamw_peak_lr": 0.0002,
+        "weight_decay": 0.1,
+        "scheduler": "cosine",
+        "warmup_steps": 2,
+        "lr_end_ratio": 0.01
+      },
+      "checkpoint": {
+        "path": "runs/gpu0-extend/checkpoints/checkpoint_00000008",
+        "step": 8,
+        "complete": true,
+        "bytes_total": 12940187815,
+        "files": {
+          "config.json": 6559,
+          "optimizer.tp00/optim000000.pt": 8626566323,
+          "sharded_model.tp00/.metadata": 63101,
+          "sharded_model.tp00/__0_0.distcp": 4313545431,
+          "training_state/training_state.000000.pth": 6401
+        },
+        "saved_config_sha256": "2625b96038d4d74ba0d32e1c96035920aa75e94fc14a4a82b22d03ecf3ed755d"
+      },
+      "metrics_optim_sha256": "3e6a6392bf43cf49632267b1134dd63d0e9ffaefa3bd4713cfbae1f926ccd027"
+    },
+    {
+      "stage": "mid1",
+      "parent_native_checkpoint": "runs/gpu0-extend/checkpoints/checkpoint_00000008",
+      "loaded_model_weights_only": true,
+      "steps": [
+        {
+          "step": 1,
+          "loss_per_target": 7.8722405433654785,
+          "gradient_l2_before_clipping": 1.7127256393432617,
+          "supervised_targets": 8188,
+          "learning_rate_after_scheduler_step": 0.00010001,
+          "gpu_memory_sample_gib": 23.0,
+          "update_wall_seconds_from_log_rounded": 19.67
+        },
+        {
+          "step": 2,
+          "loss_per_target": 7.753767490386963,
+          "gradient_l2_before_clipping": 1.8298590183258057,
+          "supervised_targets": 8189,
+          "learning_rate_after_scheduler_step": 0.0002,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.57
+        },
+        {
+          "step": 3,
+          "loss_per_target": 7.53309440612793,
+          "gradient_l2_before_clipping": 1.8293073177337646,
+          "supervised_targets": 8191,
+          "learning_rate_after_scheduler_step": 0.00019751786330600053,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.59
+        },
+        {
+          "step": 4,
+          "loss_per_target": 7.883007526397705,
+          "gradient_l2_before_clipping": 1.993932843208313,
+          "supervised_targets": 8189,
+          "learning_rate_after_scheduler_step": 0.00019019591792233947,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.56
+        },
+        {
+          "step": 5,
+          "loss_per_target": 7.956001281738281,
+          "gradient_l2_before_clipping": 2.420280694961548,
+          "supervised_targets": 8192,
+          "learning_rate_after_scheduler_step": 0.000178401316764335,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.59
+        },
+        {
+          "step": 6,
+          "loss_per_target": 7.766568660736084,
+          "gradient_l2_before_clipping": 2.1153457164764404,
+          "supervised_targets": 8179,
+          "learning_rate_after_scheduler_step": 0.00016272549038401463,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.57
+        },
+        {
+          "step": 7,
+          "loss_per_target": 7.911035537719727,
+          "gradient_l2_before_clipping": 1.904539942741394,
+          "supervised_targets": 8168,
+          "learning_rate_after_scheduler_step": 0.00014395449017263825,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.57
+        },
+        {
+          "step": 8,
+          "loss_per_target": 8.582916259765625,
+          "gradient_l2_before_clipping": 2.488862991333008,
+          "supervised_targets": 8180,
+          "learning_rate_after_scheduler_step": 0.00012302957246167513,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.6
+        },
+        {
+          "step": 9,
+          "loss_per_target": 7.798036098480225,
+          "gradient_l2_before_clipping": 1.414521336555481,
+          "supervised_targets": 8187,
+          "learning_rate_after_scheduler_step": 0.000101,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.58
+        },
+        {
+          "step": 10,
+          "loss_per_target": 8.128060340881348,
+          "gradient_l2_before_clipping": 1.4239307641983032,
+          "supervised_targets": 8190,
+          "learning_rate_after_scheduler_step": 7.897042753832489e-05,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.6
+        },
+        {
+          "step": 11,
+          "loss_per_target": 8.052706718444824,
+          "gradient_l2_before_clipping": 1.6846030950546265,
+          "supervised_targets": 8188,
+          "learning_rate_after_scheduler_step": 5.8045509827361755e-05,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.53
+        },
+        {
+          "step": 12,
+          "loss_per_target": 7.833748817443848,
+          "gradient_l2_before_clipping": 1.7213202714920044,
+          "supervised_targets": 8188,
+          "learning_rate_after_scheduler_step": 3.927450961598539e-05,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.56
+        },
+        {
+          "step": 13,
+          "loss_per_target": 8.188396453857422,
+          "gradient_l2_before_clipping": 1.6151536703109741,
+          "supervised_targets": 8192,
+          "learning_rate_after_scheduler_step": 2.359868323566505e-05,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.61
+        },
+        {
+          "step": 14,
+          "loss_per_target": 10.916996002197266,
+          "gradient_l2_before_clipping": 4.026432037353516,
+          "supervised_targets": 8192,
+          "learning_rate_after_scheduler_step": 1.1804082077660516e-05,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.62
+        },
+        {
+          "step": 15,
+          "loss_per_target": 7.560785293579102,
+          "gradient_l2_before_clipping": 2.2486541271209717,
+          "supervised_targets": 8189,
+          "learning_rate_after_scheduler_step": 4.482136693999462e-06,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.58
+        },
+        {
+          "step": 16,
+          "loss_per_target": 7.172560691833496,
+          "gradient_l2_before_clipping": 1.5301687717437744,
+          "supervised_targets": 8179,
+          "learning_rate_after_scheduler_step": 2.0000000000000003e-06,
+          "gpu_memory_sample_gib": 23.7,
+          "update_wall_seconds_from_log_rounded": 0.6
+        }
+      ],
+      "supervised_targets_total": 130981,
+      "first_step_loss_per_target": 7.8722405433654785,
+      "final_step_loss_per_target": 7.172560691833496,
+      "maximum_logged_gpu_memory_sample_gib": 23.7,
+      "config": {
+        "sequence_length": 8192,
+        "batch_size": 1,
+        "dtype": "bf16",
+        "seed": 1,
+        "chunk_size": 1024,
+        "rope_base": 1000000.0,
+        "attention_backend": "flash",
+        "layerwise_activation_checkpointing": true,
+        "optimizer": "adamw",
+        "adamw_peak_lr": 0.0002,
+        "weight_decay": 0.1,
+        "scheduler": "cosine",
+        "warmup_steps": 2,
+        "lr_end_ratio": 0.01
+      },
+      "checkpoint": {
+        "path": "runs/gpu0-mid1/checkpoints/checkpoint_00000016",
+        "step": 16,
+        "complete": true,
+        "bytes_total": 12940187811,
+        "files": {
+          "config.json": 6557,
+          "optimizer.tp00/optim000000.pt": 8626566323,
+          "sharded_model.tp00/.metadata": 63099,
+          "sharded_model.tp00/__0_0.distcp": 4313545431,
+          "training_state/training_state.000000.pth": 6401
+        },
+        "saved_config_sha256": "1d03cc6f85bf70d540f6562fe26f5173c82e638d8fc584122f750dbbde3a6ac6"
+      },
+      "metrics_optim_sha256": "e4451f2ff33c1a798f78af255e4e03eec90897607b1a637a6bfecff37ed80c86"
+    },
+    {
+      "stage": "mid2",
+      "parent_native_checkpoint": "runs/gpu0-mid1/checkpoints/checkpoint_00000016",
+      "loaded_model_weights_only": true,
+      "steps": [
+        {
+          "step": 1,
+          "loss_per_target": 8.260075569152832,
+          "gradient_l2_before_clipping": 1.2111914157867432,
+          "supervised_targets": 16375,
+          "learning_rate_after_scheduler_step": 2.50025e-05,
+          "gpu_memory_sample_gib": 23.0,
+          "update_wall_seconds_from_log_rounded": 32.69
+        },
+        {
+          "step": 2,
+          "loss_per_target": 8.491782188415527,
+          "gradient_l2_before_clipping": 1.5559669733047485,
+          "supervised_targets": 16375,
+          "learning_rate_after_scheduler_step": 5e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.68
+        },
+        {
+          "step": 3,
+          "loss_per_target": 7.891424655914307,
+          "gradient_l2_before_clipping": 1.155325174331665,
+          "supervised_targets": 16378,
+          "learning_rate_after_scheduler_step": 4.937946582650013e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.7
+        },
+        {
+          "step": 4,
+          "loss_per_target": 8.042428016662598,
+          "gradient_l2_before_clipping": 2.5584499835968018,
+          "supervised_targets": 16361,
+          "learning_rate_after_scheduler_step": 4.754897948058487e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.87
+        },
+        {
+          "step": 5,
+          "loss_per_target": 7.587753772735596,
+          "gradient_l2_before_clipping": 0.9990466833114624,
+          "supervised_targets": 16378,
+          "learning_rate_after_scheduler_step": 4.460032919108375e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.66
+        },
+        {
+          "step": 6,
+          "loss_per_target": 7.465902328491211,
+          "gradient_l2_before_clipping": 0.9116235375404358,
+          "supervised_targets": 16377,
+          "learning_rate_after_scheduler_step": 4.068137259600366e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.65
+        },
+        {
+          "step": 7,
+          "loss_per_target": 8.577746391296387,
+          "gradient_l2_before_clipping": 2.0545034408569336,
+          "supervised_targets": 16357,
+          "learning_rate_after_scheduler_step": 3.598862254315956e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.83
+        },
+        {
+          "step": 8,
+          "loss_per_target": 7.153559684753418,
+          "gradient_l2_before_clipping": 4.958363056182861,
+          "supervised_targets": 16378,
+          "learning_rate_after_scheduler_step": 3.075739311541878e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 1.04
+        },
+        {
+          "step": 9,
+          "loss_per_target": 8.244919776916504,
+          "gradient_l2_before_clipping": 1.7691428661346436,
+          "supervised_targets": 16383,
+          "learning_rate_after_scheduler_step": 2.525e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.99
+        },
+        {
+          "step": 10,
+          "loss_per_target": 7.875550746917725,
+          "gradient_l2_before_clipping": 1.1856621503829956,
+          "supervised_targets": 16380,
+          "learning_rate_after_scheduler_step": 1.9742606884581223e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.74
+        },
+        {
+          "step": 11,
+          "loss_per_target": 7.924614429473877,
+          "gradient_l2_before_clipping": 1.0173351764678955,
+          "supervised_targets": 16376,
+          "learning_rate_after_scheduler_step": 1.4511377456840439e-05,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.85
+        },
+        {
+          "step": 12,
+          "loss_per_target": 7.427364826202393,
+          "gradient_l2_before_clipping": 1.0024300813674927,
+          "supervised_targets": 16325,
+          "learning_rate_after_scheduler_step": 9.818627403996347e-06,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.61
+        },
+        {
+          "step": 13,
+          "loss_per_target": 7.63853120803833,
+          "gradient_l2_before_clipping": 1.1381374597549438,
+          "supervised_targets": 16384,
+          "learning_rate_after_scheduler_step": 5.899670808916262e-06,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 1.04
+        },
+        {
+          "step": 14,
+          "loss_per_target": 8.076580047607422,
+          "gradient_l2_before_clipping": 1.3711016178131104,
+          "supervised_targets": 16384,
+          "learning_rate_after_scheduler_step": 2.951020519415129e-06,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 1.04
+        },
+        {
+          "step": 15,
+          "loss_per_target": 7.493526935577393,
+          "gradient_l2_before_clipping": 1.1773756742477417,
+          "supervised_targets": 16373,
+          "learning_rate_after_scheduler_step": 1.1205341734998656e-06,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 0.63
+        },
+        {
+          "step": 16,
+          "loss_per_target": 8.178831100463867,
+          "gradient_l2_before_clipping": 1.6878852844238281,
+          "supervised_targets": 16384,
+          "learning_rate_after_scheduler_step": 5.000000000000001e-07,
+          "gpu_memory_sample_gib": 25.8,
+          "update_wall_seconds_from_log_rounded": 1.05
+        }
+      ],
+      "supervised_targets_total": 261968,
+      "first_step_loss_per_target": 8.260075569152832,
+      "final_step_loss_per_target": 8.178831100463867,
+      "maximum_logged_gpu_memory_sample_gib": 25.8,
+      "config": {
+        "sequence_length": 16384,
+        "batch_size": 1,
+        "dtype": "bf16",
+        "seed": 1,
+        "chunk_size": 1024,
+        "rope_base": 1000000.0,
+        "attention_backend": "flash",
+        "layerwise_activation_checkpointing": true,
+        "optimizer": "adamw",
+        "adamw_peak_lr": 5e-05,
+        "weight_decay": 0.06,
+        "scheduler": "cosine",
+        "warmup_steps": 2,
+        "lr_end_ratio": 0.01
+      },
+      "checkpoint": {
+        "path": "runs/gpu0-mid2/checkpoints/checkpoint_00000016",
+        "step": 16,
+        "complete": true,
+        "bytes_total": 12940187810,
+        "files": {
+          "config.json": 6556,
+          "optimizer.tp00/optim000000.pt": 8626566323,
+          "sharded_model.tp00/.metadata": 63099,
+          "sharded_model.tp00/__0_0.distcp": 4313545431,
+          "training_state/training_state.000000.pth": 6401
+        },
+        "saved_config_sha256": "0613c5ace6ea872c1a94499164d6ccee4186ff3b3266b85c926094565a185904"
+      },
+      "metrics_optim_sha256": "060f0c750817ea7fbe01f9388eff4391f93bff87f5142dff3dd06639cbf28b54"
+    }
+  ]
+}

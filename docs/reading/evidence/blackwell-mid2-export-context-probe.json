@@ -1,0 +1,23 @@
+{
+  "input_shape": [
+    1,
+    16384
+  ],
+  "output_shape": [
+    1,
+    1,
+    64256
+  ],
+  "validation_row": 166,
+  "document_tokens_before_truncation": 33779,
+  "validation_sha256": "9a07f6ec3ba47ee8b7df932c6f3acffad1c2cbf7ff4246bb5ee511fdf51e3fae",
+  "checkpoint_manifest_sha256": "d732adc19a3049588adb98d90931f1f4dfa08840499c85a221f7f5405bc17e09",
+  "rope_parameters": {
+    "rope_theta": 1000000.0,
+    "rope_type": "default"
+  },
+  "dtype": "bfloat16",
+  "attention_backend": "sdpa",
+  "finite_last_position_logits": true,
+  "scope": "One held-out document prefix, one full-context forward. No long-context quality or decoding claim."
+}

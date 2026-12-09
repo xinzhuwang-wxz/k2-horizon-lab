@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "run_id": "gpu0-baseline-ppl",
+  "checkpoint": "runs/gpu0-baseline/checkpoints/checkpoint_00000100",
+  "scope": "Fixed first 16 native xLLM validation batches on independently selected heldout data, not release-scale or a capability benchmark. Comparing this 100-update model to Swift's five-update diagnostic does not isolate the effect of the kernel.",
+  "validation_data_sha256": "9a07f6ec3ba47ee8b7df932c6f3acffad1c2cbf7ff4246bb5ee511fdf51e3fae",
+  "dtype": "bf16",
+  "batch_size": 1,
+  "seed": 42,
+  "sequence_length": 2048,
+  "batch_cap": 16,
+  "supervised_targets": 32768,
+  "ppl": 2905.404903267225,
+  "eval_adaptation": "The inference-mode decorator was unwrapped only for this subprocess while native eval_ppl's no_grad remains active, as in the successful Swift heldout run."
+}

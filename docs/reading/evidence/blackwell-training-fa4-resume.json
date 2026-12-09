@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-09",
+  "run_id": "gpu0-resume",
+  "scope": "Native checkpoint resume, separate process and output directory, same run recipe. Model weights, AdamW optimizer, scheduler and data iterator state restored from baseline step 90. Both traces have identical effective target counts; weights and tensor values were not checked for bitwise identity.",
+  "upstream_commit": "023d5e09652f3d89b2801a8d2879ce553e171024",
+  "parent_checkpoint": "runs/gpu0-baseline/checkpoints/checkpoint_00000090",
+  "source_checkpoint_hardlink_bytes": {
+    "config.json": 6483,
+    "optimizer.tp00/optim000000.pt": 8626566323,
+    "sharded_model.tp00/.metadata": 63103,
+    "sharded_model.tp00/__0_0.distcp": 4313545431,
+    "training_state/training_state.000000.pth": 6401
+  },
+  "first_resumed_step": 91,
+  "last_resumed_step": 100,
+  "paired_steps": [
+    {
+      "step": 91,
+      "uninterrupted_loss_per_target": 9.005523681640625,
+      "resumed_loss_per_target": 9.005523681640625,
+      "absolute_loss_delta": 0.0,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2048,
+      "resumed_gradient_l2_before_clipping": 2.9881715774536133
+    },
+    {
+      "step": 92,
+      "uninterrupted_loss_per_target": 7.511260986328125,
+      "resumed_loss_per_target": 7.5111985206604,
+      "absolute_loss_delta": 6.246566772460938e-05,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2047,
+      "resumed_gradient_l2_before_clipping": 2.108436107635498
+    },
+    {
+      "step": 93,
+      "uninterrupted_loss_per_target": 7.918335437774658,
+      "resumed_loss_per_target": 7.918280124664307,
+      "absolute_loss_delta": 5.53131103515625e-05,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2046,
+      "resumed_gradient_l2_before_clipping": 2.1713736057281494
+    },
+    {
+      "step": 94,
+      "uninterrupted_loss_per_target": 8.557040214538574,
+      "resumed_loss_per_target": 8.555900573730469,
+      "absolute_loss_delta": 0.0011396408081054688,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2048,
+      "resumed_gradient_l2_before_clipping": 3.08376145362854
+    },
+    {
+      "step": 95,
+      "uninterrupted_loss_per_target": 7.658016681671143,
+      "resumed_loss_per_target": 7.662421703338623,
+      "absolute_loss_delta": 0.004405021667480469,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2044,
+      "resumed_gradient_l2_before_clipping": 3.4324941635131836
+    },
+    {
+      "step": 96,
+      "uninterrupted_loss_per_target": 8.681541442871094,
+      "resumed_loss_per_target": 8.67257308959961,
+      "absolute_loss_delta": 0.008968353271484375,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2048,
+      "resumed_gradient_l2_before_clipping": 2.6651418209075928
+    },
+    {
+      "step": 97,
+      "uninterrupted_loss_per_target": 8.164376258850098,
+      "resumed_loss_per_target": 8.165936470031738,
+      "absolute_loss_delta": 0.001560211181640625,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2028,
+      "resumed_gradient_l2_before_clipping": 2.377481460571289
+    },
+    {
+      "step": 98,
+      "uninterrupted_loss_per_target": 8.193059921264648,
+      "resumed_loss_per_target": 8.191529273986816,
+      "absolute_loss_delta": 0.0015306472778320312,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2048,
+      "resumed_gradient_l2_before_clipping": 2.981830358505249
+    },
+    {
+      "step": 99,
+      "uninterrupted_loss_per_target": 7.974929332733154,
+      "resumed_loss_per_target": 7.968260765075684,
+      "absolute_loss_delta": 0.006668567657470703,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2048,
+      "resumed_gradient_l2_before_clipping": 2.7775819301605225
+    },
+    {
+      "step": 100,
+      "uninterrupted_loss_per_target": 7.891478538513184,
+      "resumed_loss_per_target": 7.897939205169678,
+      "absolute_loss_delta": 0.006460666656494141,
+      "uninterrupted_learning_rate_after_scheduler_step": 0.001,
+      "resumed_learning_rate_after_scheduler_step": 0.001,
+      "supervised_targets_each": 2045,
+      "resumed_gradient_l2_before_clipping": 3.163341999053955
+    }
+  ],
+  "maximum_absolute_loss_delta_on_paired_metrics": 0.008968353271484375,
+  "supervised_targets_last_10_steps_each": 20450,
+  "resumed_checkpoint": {
+    "path": "runs/gpu0-resume/checkpoints/checkpoint_00000100",
+    "step": 100,
+    "complete": true,
+    "files": {
+      "config.json": 6481,
+      "optimizer.tp00/optim000000.pt": 8626566387,
+      "sharded_model.tp00/.metadata": 63101,
+      "sharded_model.tp00/__0_0.distcp": 4313545431,
+      "training_state/training_state.000000.pth": 6401
+    },
+    "saved_config_sha256": "3c71e2b99aa93e76be609ad30998e01a5c0b3d4c58b3229a275634512b8840e8"
+  }
+}
