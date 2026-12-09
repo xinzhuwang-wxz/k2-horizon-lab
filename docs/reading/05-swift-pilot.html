@@ -41,6 +41,7 @@
       <a href="#checkpoint">检查点组成</a>
       <a href="#resume">实测从 5 到 6 步</a>
       <a href="#export">导出与数值核验</a>
+      <a href="#reload">重载、生成和留出集</a>
     </nav>
     <article class="story">
       <header class="article-head">
@@ -206,11 +207,39 @@ data_iterator.set_state(reloaded_training_state_dict[&quot;data_state&quot;])</c
         <figure class="diagram">
           <p class="diagram-head">同一个检查点，两种证据</p>
           <div class="run-branches">
-            <div><h3>导出文件</h3><p>旧实例实际写出 28 个 BF16 safetensors 分片。换机后旧 SSH 路径被重置，分片的继续访问和迁移尚未核验。</p></div>
+            <div><h3>导出文件</h3><p>旧实例实际写出 28 个 BF16 safetensors 分片。换机后访问曾中断。旧实例重新连通后，取回落盘分片的生成回执和留出集评估结果。</p></div>
             <div><h3>内存数值对照</h3><p>用同一个输入跑原生模型和内存 FP32 转换模型。logits 最大绝对差约 6.68 × 10<sup>−6</sup>，logprobs 约 5.72 × 10<sup>−6</sup>。</p></div>
           </div>
           <figcaption>验证器分别取每个位置和词表项的绝对差，再取最大值。这一次覆盖一个输入上的内存转换一致性。BF16 文件重载、舍入误差和生成需要用落盘分片另测。<a href="evidence/swift-export-validation.json">导出和数值回执</a> · <a href="https://github.com/ifm-ai/xbridges/blob/8b3874ff649e8eb7f968918b1e0afc2280cbeda4/xbridges/huggingface/validate.py#L33-L56">误差计算源码</a></figcaption>
         </figure>
+      </section>
+      <section id="reload">
+        <h2>导出权重能生成，实际生成了什么</h2>
+        <p>旧实例重新连通后取回两份 BF16 文件重载结果。先用固定英文前缀检查生成，再在留出切分上以已知下一个 token 计算损失。两项使用同一份五步权重。</p>
+        <figure class="diagram">
+          <ol class="flow" style="--flow-cols: 2">
+            <li><strong>自回归生成</strong><span>输入「The capital of France is」，贪心解码得到 32 个相同的 token ID 222，解码后均为空格。</span></li>
+            <li><strong>留出集评分</strong><span>512 篇文档各取最多 1,024 个 token。307 篇被截短，参与评分的目标共有 478,401 个。</span></li>
+          </ol>
+          <figcaption>生成回执验证了导出分片可以重载并解码，也暴露出五步权重的重复退化。留出集 PPL 为 53,570.73，口径是每篇文档的前缀目标。<a href="evidence/swift-export-generation.json">生成回执</a> · <a href="evidence/swift-export-heldout.json">逐文档评分</a></figcaption>
+        </figure>
+        <h3>逐文档损失怎样汇总</h3>
+        <p>节选保留实际截断、目标位移和加权步骤。行号对应固定版本。</p>
+        <pre tabindex="0"><code>41  clipped = len(ids) &gt; args.max_tokens
+42  tensor = torch.tensor([ids[:args.max_tokens]], device=model.device)
+43  logits = model(input_ids=tensor, use_cache=False).logits[0, :-1]
+44  loss = F.cross_entropy(logits.float(), tensor[0, 1:], reduction=&quot;sum&quot;).item()
+49  total_targets = sum(row[&quot;targets&quot;] for row in rows)
+52  nll = sum(row[&quot;nll_sum&quot;] for row in rows) / total_targets</code></pre>
+        <ol class="call-path">
+          <li><strong>第 41 行</strong>记录分词并加 EOS 后的长度是否超过上限。对长文只消费前缀，回执单列截短文档数。</li>
+          <li><strong>第 42 行</strong>构造 <code>[1, L]</code> 的输入张量，<code>L</code> 至多为 1,024。</li>
+          <li><strong>第 43 行</strong>关闭 KV cache，以一次前向取出第 0 到 <code>L−2</code> 个位置的 logits。</li>
+          <li><strong>第 44 行</strong>用整体右移一位的 ID 作为目标，将 logits 转成 FP32 后累加交叉熵。</li>
+          <li><strong>第 49 行</strong>加总各文档的 <code>L−1</code> 个目标。第 52 行用此总数归一化总损失，每个目标同权。脚本最后对该平均值取指数得到 PPL。</li>
+        </ol>
+        <aside class="decision"><p><strong>先分清加载正确性和模型能力。</strong>　这次能重载，但生成退化到重复空格。评估链可以继续验证，能力判断要等更长训练或独立的官方权重对照。Blackwell 的原生评估使用不同权重、窗口和抽样口径，两组 PPL 不做直接优劣比较。</p></aside>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/b70ceb0f1710680b9cf2a081d7b67169f174b9a9/scripts/measure-heldout-loss.py#L35-L60">实际评分源码</a> · <a href="08-blackwell-swift.html">Blackwell 抽样评估</a></p>
       </section>
     </article>
   </main>

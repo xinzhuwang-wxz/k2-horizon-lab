@@ -10,13 +10,18 @@ case "$phase" in
     output_dir="$PWD/models/pretraining-smoke-hf"
     xllm="$PWD/src/xllm"
     ;;
+  swift-baseline)
+    checkpoint="$PWD/runs/pretraining-swift-baseline/checkpoints/checkpoint_00000100"
+    output_dir="$PWD/models/pretraining-swift-baseline-hf"
+    xllm="$PWD/src/xllm-swift-probe"
+    ;;
   swift-pilot)
     checkpoint="$PWD/runs/pretraining-swift-pilot/checkpoints/checkpoint_00000005"
     output_dir="$PWD/models/pretraining-swift-pilot-hf"
     xllm="$PWD/src/xllm-swift-probe"
     ;;
   *)
-    printf 'Expected baseline or swift-pilot, got %s\n' "$phase" >&2
+    printf 'Expected baseline, swift-baseline or swift-pilot, got %s\n' "$phase" >&2
     exit 2
     ;;
 esac
