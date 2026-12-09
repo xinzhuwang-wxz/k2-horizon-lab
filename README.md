@@ -4,6 +4,10 @@
 
 这个项目用官方源码和数据建立随机初始化的单卡基线，并用相同条件下的对照实验检验增强。日志随实验更新，记录选用的配置、源码入口、可核对证据和失败尝试。
 
+## 已验证的路径
+
+Blackwell 单卡基线从随机初始化完成 100 步，并验证了断点续跑、BF16 导出和 SGLang 原生补全。自训模型和发布权重都经过真实 HTTP 请求和同一份 12 题 Eval360。另有 4K、8K、16K 的缩减训练链和小规模 GRPO 对照。 [原生部署与评分](docs/reading/evidence/blackwell-fa4-native-api-eval360.json) · [阶段和官方边界](docs/stage-recipes.md)
+
 ## 复现入口
 
 - [执行计划](docs/plan.md)

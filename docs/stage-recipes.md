@@ -4,22 +4,21 @@
 
 ## 阶段与证据
 
-官方步数为阶段内计数。缩小规格是待验证设置。旧实例 RTX 4090 已完成五步 Swift 更新与一次续跑。新实例的数据搬运已校验文件哈希。中训练、各专家 RL 和 MOPD 依赖后续运行回执。 [Swift 训练回执](reading/evidence/swift-pilot.json) · [Swift 续跑回执](reading/evidence/swift-resume.json) · [新实例数据回执](reading/evidence/data-new-instance-transfer.json)
+官方步数为阶段内计数。下面分别记录已验证的本地缩减阶段与官方配方之间的边界。模型载入、训练更新、文件结构和公开权重数值一致性分别验收。
 
-| 阶段 | 保留的父子关系与官方参照 | 本项目拟采用的缩小规格 | 当前证据与验证点 |
-| --- | --- | --- | --- |
-| Pretraining | 随机初始化，约 5.03T tokens，600,000 步，8,192 上下文 | 由独立基线确定中训练的起点 | 旧机 Swift 已验证更新和保存。新机产物单独记录 |
-| 短程扩窗 | 从预训练末尾进入，论文另记约 2,000 步 | 本地预训练终点 → 4,096 × 8 步 | 父权重加载和 RoPE 参数已核对。待验证 GPU 运行 |
-| Midtraining 1 | 短程扩窗 → 第一阶段，75,000 步，约 393B tokens。报告和导出配置为 40,960，模型卡阶段表为 32K | 4K 扩窗 → 8,192 × 16 步 | 固定 HF 配置，验证有效监督位置与新 checkpoint |
-| Midtraining 2 | Midtraining 1 → 第二阶段，47,684 步，200B tokens，131,072 上下文 | 8K 中训练 → 16,384 × 16 步 | 128K 是官方发布上下文，16K 是当前实跑候选 |
-| Math1 | Midtraining 2 → Math1，679 步 | 1 actor + 1 rollout，用短答案评分 | RL360 有 GRPO 和数学 reward 接口。0.9B 单节点待验证 |
-| Code1 | Math1 → Code1，900 步 | 固定隔离环境的小样本编码任务 | 发布权重可回放，原作业数据、sandbox 与 flags 尚未锁定 |
-| Math2a | Code1 → Math2a，239 步，参考 KL 关闭 | 延用冻结数学输入和验证切分 | 需区分低方差过滤和实际更新 |
-| Math2b | Math2a → Math2b，281 步，模型卡给出参考 KL 0.001 | 锁定 reference checkpoint 后复测 | 参考 checkpoint 及损失口径待实证 |
-| Code2 | Math2b → Code2，640 步 | 编码任务续接后保存可加载 HF 导出 | 后续 IF、STEM 和 merge 的共同起点 |
-| IF / STEM | 从同一个 Code2 分叉，分别 1,500 / 500 步 | 用各自 verifier 跑一小段，保留共同初始化 | 需验证正负样本评分与各自的训练参数变化 |
-| Merge | Code2 + IF + STEM → merged | CPU 拟合有效系数、执行 merge360、核对 BF16 | 有发布 merge manifest 和四个固定版本。这个复算与本地训练链独立 |
-| MOPD | merged → 学生，由专家给出逐 token 信号，250 步 | 学生生成轨迹，经教师重打分后训练 1–2 批 | Miles 有 OPD 奖励计算。0.9B 原作业的教师路由和分组数据待核实 |
+| 阶段 | 保留的父子关系与官方参照 | 新机已验证的执行范围 |
+| --- | --- | --- |
+| Pretraining | 随机初始化，约 5.03T tokens，600,000 步，8,192 上下文 | 本地 2K 百步基线，完成 204,595 个有效目标和完整 checkpoint。另从 90 步恢复至 100 步，并通过固定前 16 批原生验证。 [训练](reading/evidence/blackwell-training-fa4-baseline.json) · [续跑](reading/evidence/blackwell-training-fa4-resume.json) · [PPL](reading/evidence/blackwell-training-fa4-baseline-ppl.json) |
+| 短程扩窗 | 从预训练末尾进入，论文另记约 2,000 步 | 本地预训练终点 → 4,096 × 8 步。 |
+| Midtraining 1 | 短程扩窗 → 第一阶段，75,000 步，约 393B tokens。报告和导出配置为 40,960，模型卡阶段表为 32K | 4K 扩窗 → 8,192 × 16 步。 |
+| Midtraining 2 | Midtraining 1 → 第二阶段，47,684 步，200B tokens，131,072 上下文 | 8K 中训练 → 16,384 × 16 步。三段合计 425,707 个有效目标，末段 BF16 导出完成，从留出文档取真实 16K 输入并得到有限 logits。 [谱系](reading/evidence/blackwell-training-staged-context.json) · [导出前向](reading/evidence/blackwell-mid2-export-context-probe.json) |
+| Math1 | Midtraining 2 → Math1，679 步 | 本地 Mid2 开放式三组全零奖励，未更新。另在明确限制 A/B 动作的诊断中完成 2 次实测更新，留出正确数仍为 2/6。 [开放式探针](reading/evidence/blackwell-mid2-export-and-math-probe.json) · [二选一](reading/evidence/blackwell-mid2-grpo-two-choice.json) |
+| Code1 | Math1 → Code1，900 步 | 官方阶段谱系已核对，原作业数据、sandbox 与 flags 尚未锁定。 |
+| Math2a / Math2b | Code1 → Math2a 239 步，关闭参考 KL；Math2a → Math2b 281 步，系数 0.001 | 参考 KL 的 0 与 0.001 已做小规模配对更新，分别保留自训二选一、发布权重开放式两条谱系。 [自训权重](reading/evidence/blackwell-mid2-grpo-kl-ablation.json) · [发布权重](reading/evidence/blackwell-official-grpo-kl-ablation.json) |
+| Code2 / IF / STEM | Math2b → Code2 640 步；IF 与 STEM 同从 Code2 分叉，分别 1,500 / 500 步 | Code2 和 IF 完整发布权重已校验并重载，三个教师 token→ID 一致。STEM 权重跟随下载，待完整校验。 [Code2](reading/evidence/blackwell-code2-reference-chat.json) · [IF](reading/evidence/blackwell-if-reference-chat.json) · [词表](reading/evidence/blackwell-merge-teacher-tokenizer-preflight.json) |
+| Merge | Code2 + IF + STEM → merged | 复算已取得的 1,048,576 个位置和另外三个层内范围，通过 BF16 逐位比较。完整专家文件到齐后执行整模复算。 [CPU 回执](reading/evidence/merge-prefix-cli-replay.json) · [层内范围](reading/evidence/merge-layer-range-probe.json) |
+| MOPD | merged → 学生，由专家给出逐 token 信号，官方卡列 250 步 | 三教师诊断实现已通过 CPU 自检；真实更新等完整合并输出。 [MOPD](mopd-probe.md) |
+| 原生部署和评估 | 分别验证自训导出与发布模型 | 两个权重都在 GPU1 通过 SGLang 原生 HTTP 生成和同一 12 题 Eval360。 [自训](reading/evidence/blackwell-fa4-native-api-eval360.json) · [发布](reading/evidence/blackwell-official-native-api-eval360.json) |
 
 [技术报告 §3.1.3](https://arxiv.org/html/2611.21003v1#S3.SS1.SSS3) · [官方模型卡阶段表](https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/README.md#L137) · [工件核对](reading/evidence/hf-artifact-findings.md)
 
