@@ -1,0 +1,187 @@
+{
+  "date": "2026-12-09",
+  "parent": "gpu0-mid2",
+  "parent_step": 16,
+  "context": 16384,
+  "artifact_path": "models/gpu0-mid2-hf",
+  "sha256_list_sha256": "d732adc19a3049588adb98d90931f1f4dfa08840499c85a221f7f5405bc17e09",
+  "files": {
+    "./config.json": {
+      "sha256": "8f2cdfc5f02dee54fc3353446cef2a331593e4951722976469f0a13f57c87293",
+      "bytes": 1719
+    },
+    "./configuration_k2_horizon.py": {
+      "sha256": "e280fbd000090b56f6874336d292cb2a4979098727ce2f400d3003271a037c6f",
+      "bytes": 3736
+    },
+    "./model-00001-of-00028.safetensors": {
+      "sha256": "6cfb30bd9d895acf6bc40721616fd1c4af1506f53c6f8d0a90ec9ead3cac8c6d",
+      "bytes": 62921736
+    },
+    "./model-00002-of-00028.safetensors": {
+      "sha256": "14099986d6eb0f75ad03527523677cc09cf616df684c8ece9334c4fadd75c0de",
+      "bytes": 62921736
+    },
+    "./model-00003-of-00028.safetensors": {
+      "sha256": "c4b16b7575cea67ee83bb6c628ed24ab05d956a29f991b2dd163f7a1426d3a3d",
+      "bytes": 62921736
+    },
+    "./model-00004-of-00028.safetensors": {
+      "sha256": "60dd5604babbad22518a459f7be4c796cbe21de3ff9e820e8eacfa93acd08b08",
+      "bytes": 62921736
+    },
+    "./model-00005-of-00028.safetensors": {
+      "sha256": "853452253cc50a4e98ab36f342faec97416eda08d1964a9417aae580085fba02",
+      "bytes": 62921736
+    },
+    "./model-00006-of-00028.safetensors": {
+      "sha256": "1b93f9108413193f7427cd28f0ac2cf322f0d03c28cc40cc92528886fd4d74e7",
+      "bytes": 62921736
+    },
+    "./model-00007-of-00028.safetensors": {
+      "sha256": "1473efd04f6820dd39d80ccea5f1619cdcc5396a4d1ede5574a906fce59eea1d",
+      "bytes": 62921736
+    },
+    "./model-00008-of-00028.safetensors": {
+      "sha256": "4717a978f2c915163eb9fbfb88525cd826131b0ebe0a83e3b72a3bfa472f3c52",
+      "bytes": 62921736
+    },
+    "./model-00009-of-00028.safetensors": {
+      "sha256": "65c9544c2b0f3d1a3e87505670f2b38a67e4895d6c1076f93e8992d44e0344be",
+      "bytes": 62921736
+    },
+    "./model-00010-of-00028.safetensors": {
+      "sha256": "6f8caddc60e13a316fadd471131809cc88daca48a94ee471cbb6115336dfb11a",
+      "bytes": 62921736
+    },
+    "./model-00011-of-00028.safetensors": {
+      "sha256": "93aa4cf2942a6e00c0ed8dbfba4849c80d44304995a5f2125c0a6033dee86fd1",
+      "bytes": 62921744
+    },
+    "./model-00012-of-00028.safetensors": {
+      "sha256": "bd02eeb9e036045389f79b2d122b2371ab8e0a64aa393bc25aa841206f509c0a",
+      "bytes": 62921744
+    },
+    "./model-00013-of-00028.safetensors": {
+      "sha256": "73b5f027bc0b44f02fd129de9e06f03e6fe176e7be0deb6630569bae46c2ac05",
+      "bytes": 62921744
+    },
+    "./model-00014-of-00028.safetensors": {
+      "sha256": "5c977f4a77cde7bada420a31b850c694337bc1f8c499254f7fab8a784a5e3b77",
+      "bytes": 62921744
+    },
+    "./model-00015-of-00028.safetensors": {
+      "sha256": "fab52bfae3446897057b9536fbaed1d2b9f2387d8a253cfbde78aa2b3d93218a",
+      "bytes": 62921744
+    },
+    "./model-00016-of-00028.safetensors": {
+      "sha256": "b0571bcaae47e44d9d937a42f7dd8d4c9351f65148cb4d83c1b0ea35445424f7",
+      "bytes": 62921744
+    },
+    "./model-00017-of-00028.safetensors": {
+      "sha256": "634480dc47dd9404359c43928403433c3688f35714516e79087c3a25fb6675c8",
+      "bytes": 62921744
+    },
+    "./model-00018-of-00028.safetensors": {
+      "sha256": "547f15938bb59d5b3cf1bd87ec2de452a929a82dadfc4a441c9abac1ea3bc169",
+      "bytes": 62921744
+    },
+    "./model-00019-of-00028.safetensors": {
+      "sha256": "868037ffd1569ea2121cbae3078026d152d25f1566c6eda3c3e18f0ed0f8fcee",
+      "bytes": 62921744
+    },
+    "./model-00020-of-00028.safetensors": {
+      "sha256": "5d64bca7174fd8f23b722a11bc54a5f0ecf353798424d56725f332670f8010e3",
+      "bytes": 62921744
+    },
+    "./model-00021-of-00028.safetensors": {
+      "sha256": "dd3a82aa9d29f30bf77573b79ee1b303fd3b7a03bb2d17deeb2ba8d112bf5e27",
+      "bytes": 62921744
+    },
+    "./model-00022-of-00028.safetensors": {
+      "sha256": "fb2cfdcef9e862775efbe6a89f0f5f0557b0d1779d2c9ed9f1e8c7979b2b637f",
+      "bytes": 62921744
+    },
+    "./model-00023-of-00028.safetensors": {
+      "sha256": "165d789cecf67e430d5ec8e0d3ab07654f6adcfd0a4190ba42b0b25ba1534719",
+      "bytes": 62921744
+    },
+    "./model-00024-of-00028.safetensors": {
+      "sha256": "9104f56bb379ba364b037232cabe141beb2aa12a914a432cb61889b5e9369f91",
+      "bytes": 62921744
+    },
+    "./model-00025-of-00028.safetensors": {
+      "sha256": "dbbc940cad8e8b693d6705ec04f63472f7a0e01329905b8319cfe7e95a5edf76",
+      "bytes": 62921744
+    },
+    "./model-00026-of-00028.safetensors": {
+      "sha256": "cbaddf12577d0aaa3dcb5282fa7e0149b3df7888afbda72f78dcc70a77d03ed8",
+      "bytes": 62921744
+    },
+    "./model-00027-of-00028.safetensors": {
+      "sha256": "38b0f4a2492c85094cfc348eb5dbf971a1d8b194b3f9098090b9346cf0666efb",
+      "bytes": 62921744
+    },
+    "./model-00028-of-00028.safetensors": {
+      "sha256": "b090e9648d0ffa56a432a38685cee0967007a412bb65b7c41e5acd8ed3491995",
+      "bytes": 457713984
+    },
+    "./model.safetensors.index.json": {
+      "sha256": "e76308ab4b5b83bea3e09eba0f69067d2e2564ef05390193bef53008c95b2749",
+      "bytes": 22008
+    },
+    "./modeling_k2_horizon.py": {
+      "sha256": "fb09e010956bd51cfa7d4055b4381cff34c9e06164066b49e3546f38b2e6242f",
+      "bytes": 49535
+    },
+    "./tokenizer.json": {
+      "sha256": "66e94da7a0fe737128ae136e76d752ba3b3432b4c96f814601c17f8243e4d61c",
+      "bytes": 4948337
+    },
+    "./tokenizer_config.json": {
+      "sha256": "b7bd03a92cb9314670014f55cab3c1e816a889eebb913faaca175c95c4e6eaab",
+      "bytes": 284
+    }
+  },
+  "reward_probe": {
+    "run_id": "gpu0-grpo-mid2-math-variance",
+    "domain": "math",
+    "group_size": 4,
+    "max_new_tokens": 32,
+    "summary": {
+      "status": "probe_only",
+      "groups_observed": 3,
+      "groups_informative": 0,
+      "optimizer_updates": 0,
+      "updates_with_nonzero_weight_probe_delta": 0,
+      "train_sample_reward_mean": 0.0,
+      "heldout_before": 0.0,
+      "heldout_after": null,
+      "saved_checkpoint": null
+    },
+    "groups": [
+      {
+        "group": 1,
+        "case": "math-train-08",
+        "informative": false,
+        "reward_mean": 0.0,
+        "reward_std_population": 0.0
+      },
+      {
+        "group": 2,
+        "case": "math-train-12",
+        "informative": false,
+        "reward_mean": 0.0,
+        "reward_std_population": 0.0
+      },
+      {
+        "group": 3,
+        "case": "math-train-01",
+        "informative": false,
+        "reward_mean": 0.0,
+        "reward_std_population": 0.0
+      }
+    ]
+  },
+  "scope": "Hashed local BF16 export and actual open-response reward-variance test on Blackwell. Zero rewards in three sampled groups, no optimizer steps. This does not establish performance on other tasks or answer formats."
+}
