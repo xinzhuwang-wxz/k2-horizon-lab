@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-09",
+  "runtime": "SGLang 1.0.0",
+  "source_git_commit": "168f85b3a1d85935da845cef2dd7fdd777329db1",
+  "native_k2_integration_git_commit": "3bac084d4e498fd6f87bc93a3ee72bd724342583",
+  "source_requirement": "The tag requires Python >=3.11, torch==2.14.1 and CUDA 13 dependencies. It is 5180 commits ahead of, and zero commits behind, the native K2 integration.",
+  "wheel": "sglang-1.0.0-cp312-cp312-manylinux_2_34_x86_64.whl",
+  "wheel_bytes": 44660587,
+  "pypi_verified_wheel_sha256": "b4a3d63c0ec9ff3fe67bcf3f2cdf981e310ee31204ecf16c356a4b8b8412f47c",
+  "direct_pypi_range_probe_delivered_bytes": 435177,
+  "direct_pypi_range_probe_bytes_per_second": 36266,
+  "direct_range_probe_requested_bytes": 1048576,
+  "mirror_range_probe_delivered_bytes": 1048576,
+  "mirror_range_probe_bytes_per_second": 512935,
+  "mirror_concurrent_ranges": 15,
+  "mirror_wheel_assembly_seconds": 16.371,
+  "scope": "The configured remote endpoint could deliver a digest-matching SGLang Python wheel. This observation does not establish successful dependency installation or model serving.",
+  "bootstrap_tool": {
+    "version": "uv==0.13.13",
+    "wheel_sha256": "282acd989aab172885143c209d8ecf3b5cce1d38a8756f243567853039f26dde",
+    "wheel_bytes": 17864788,
+    "mirror_concurrent_ranges": 9,
+    "mirror_wheel_assembly_seconds": 38.608
+  },
+  "observed_install_initial_error": {
+    "selected_package": "aiohttp==4.0.0a1",
+    "failure": "Building the source distribution on Python 3.12 failed because longintrepr.h was unavailable to its extension.",
+    "revision": "Reused the UV cache, removed global prerelease allowance, constrained aiohttp<4, and resumed the native package installation."
+  },
+  "stable_reference_resolution": {
+    "platform": "Linux x86_64-manylinux_2_34 and CPython 3.12",
+    "index": "https://pypi.org/simple",
+    "packages_resolved": 206,
+    "aiohttp": "3.14.5",
+    "scope": "Independent PyPI resolution for compatibility diagnosis. It is not the package manifest of the remote mirror installation."
+  }
+}
