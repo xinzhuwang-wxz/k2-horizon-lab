@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在 RTX 4090 上校验并运行 K2-Horizon-0.9B 官方发布权重。">
+  <title>验证官方权重的本地生成 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#artifact">权重校验</a>
+      <a href="#trace">从模板到 logits</a>
+      <a href="#result">生成结果</a>
+      <a href="#cuda">CUDA 兼容性探针</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 发布权重回放</p>
+        <h1>验证官方权重的本地生成</h1>
+        <p class="lead">用固定版本的官方权重检查从 chat 模板到实际生成的路径，给后续 API 与评估准备一个参照。</p>
+      </header>
+      <section id="artifact">
+        <h2>同一份权重如何确认</h2>
+        <p>下载清单固定到 HF revision <code>6b4f28e8</code>。AutoDL 上的单个 safetensors 分片在下载后匹配官方 SHA-256。权重、模型配置和 tokenizer 都从同一 revision 取用，随机初始化训练则固定到预训练末期的 tokenizer。这一区分会影响特殊 token 和 padding 的处理。</p>
+        <p class="sources"><a href="evidence/hf-artifact-manifest.json">制品清单</a> · <a href="evidence/hf-artifact-findings.md">各阶段工件核对</a> · <a href="evidence/official-transformers-replay.json">本次权重校验及生成回执</a></p>
+        <aside class="decision"><p><strong>先隔离生成和服务两个问题</strong>　可以直接启动服务，但一旦失败，权重、模板、注意力后端和 API 都可能是原因。先用能加载该模型代码的 Transformers 和 eager attention 跑一条短请求，低成本核对前两项。权重哈希和正文都对上后，保留这条回执作为换后端时的比较输入。</p></aside>
+      </section>
+      <section id="trace">
+        <h2>从模板到 logits</h2>
+        <p>输入是一条 user message。模板追加让模型开始生成的角色标记，并在 <code>reasoning_effort=high</code> 时追加思考段的开标签 <code>&lt;ifm|think&gt;</code>。思考段闭标签由模型生成。模板输出已经包含所需控制 token，因此编码时关闭额外的特殊 token。生成前 input IDs 的形状为 <code>[1, 22]</code>。</p>
+        <p class="sources"><a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/chat_template.jinja#L1018">固定版本的模板分支</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/replay-hf.py">回放脚本</a></p>
+        <p>外层 <code>K2HorizonForCausalLM.forward</code> 将 token 和缓存传给内部模型。内部模型负责位置、因果掩码和解码层，返回 hidden states 与更新后的 cache。外层用词表输出头将所需位置投影为 logits，再由生成器选下一 token。词表维度来自发布配置的 64,256。</p>
+        <p class="sources"><a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/modeling_k2_horizon.py#L850">模型前向</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/modeling_k2_horizon.py#L1014">语言模型输出头</a></p>
+        <figure class="diagram">
+          <p class="diagram-head">从模板到下一 token，按从左到右、从上到下阅读</p>
+          <ol class="flow" style="--flow-cols:4">
+            <li><strong>模板与编码</strong><span>用户消息，角色标记，思考段开标签。输入 IDs 实测 <code>[1, 22]</code>。</span><br><a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/chat_template.jinja#L1018-L1029">模板分支</a></li>
+            <li><strong>Decoder 前向</strong><span>embedding 后按配置推算为 <code>[1, 22, 1536]</code>。每层接收位置、掩码和缓存。</span><br><a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/modeling_k2_horizon.py#L864-L909">内部模型</a></li>
+            <li><strong>词表投影</strong><span>外层选所需位置，最后一维投影到 64,256 个词表项。</span><br><a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/modeling_k2_horizon.py#L1051-L1075">logits 入口</a></li>
+            <li><strong>逐 token 解码</strong><span>关闭采样。脚本剥掉输入 IDs，并保留控制 token 解码新生成部分。</span><br><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/replay-hf.py#L40-L49">生成与解码</a></li>
+          </ol>
+          <figcaption>输入形状来自回执，embedding 形状是按发布配置推算。生成阶段的 cache 在相邻调用之间续用，模型生成思考段闭标签，随后输出正文和消息终止符。<a href="evidence/official-transformers-replay.json">本次输入输出与运行配置</a></figcaption>
+        </figure>
+        <h3>模板只决定生成的起点</h3>
+        <p>固定版本的 Jinja 模板在已渲染消息之后处理生成起始标记。下面节选本次实际触发的 high 分支，省去随后 medium、low 和错误分支。窄屏可横向滚动查看完整代码行。</p>
+        <pre tabindex="0"><code>{%- if add_generation_prompt -%}
+    {%- set effort = reasoning_effort | default(&#x27;high&#x27;) -%}
+    {%- if effort == &#x27;high&#x27; -%}
+        {{- &#x27;&lt;|ifm|im_start|&gt;assistant\n&lt;ifm|think&gt;\n&#x27; }}</code></pre>
+        <ol class="call-path" start="1018">
+          <li>只有 <code>add_generation_prompt</code> 打开时才追加待生成的角色起始标记。</li>
+          <li>读出调用方给的推理强度，未指定时保持默认 <code>high</code>。</li>
+          <li>选中本次回放的实际分支。</li>
+          <li>输出 assistant 起始串和思考段开标签。这里只改写提示文本。生成何时终止由生成路径控制，模板此处没有设置 stop 字符串。</li>
+        </ol>
+        <p class="sources"><a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/chat_template.jinja#L1018-L1029">模板完整分支</a></p>
+        <h3>脚本怎样把模板送进 GPU</h3>
+        <p>第一个片段从命令行提示语开始。模型和 tokenizer 已从同一份本地 snapshot 加载。</p>
+        <pre tabindex="0"><code>prompt = args.prompt
+if args.chat:
+    prompt = tokenizer.apply_chat_template(
+        [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}], tokenize=False,
+        add_generation_prompt=True, reasoning_effort=&quot;high&quot;,
+    )
+inputs = tokenizer(prompt, return_tensors=&quot;pt&quot;, add_special_tokens=not args.chat)
+inputs.pop(&quot;token_type_ids&quot;, None)
+inputs = inputs.to(model.device)</code></pre>
+        <ol class="call-path" start="30">
+          <li>取原始用户文本。France 问题由命令行传入。</li>
+          <li>本次带 <code>--chat</code>，进入模板分支。</li>
+          <li>将原提示交给 tokenizer 提供的发布模板。</li>
+          <li>以一条用户消息传入，先渲染文本，暂不返回 token IDs。</li>
+          <li>开启生成提示并明确选择 high 分支，等价于上面的模板条件。</li>
+          <li>将完整渲染结果赋回 <code>prompt</code>，下游只使用此版本。</li>
+          <li>编码成 PyTorch 张量。chat 路径关闭额外特殊 token，本次获得形状 <code>[1, 22]</code> 的 input IDs。</li>
+          <li>从参数中移除这一模型不需要的 <code>token_type_ids</code>，即使字段缺省也可继续。</li>
+          <li>将张量移到模型设备，交给后续的 <code>model.generate</code>。</li>
+        </ol>
+        <p>第二段从开始计时到得到可检查的原始回复。46 行显式等待 CUDA 队列，计时才包含生成计算。</p>
+        <pre tabindex="0"><code>torch.cuda.synchronize()
+start = perf_counter()
+with torch.inference_mode():
+    outputs = model.generate(
+        **inputs, max_new_tokens=args.max_new_tokens, do_sample=False,
+    )
+torch.cuda.synchronize()
+wall_seconds = perf_counter() - start
+generated = outputs[0, inputs.input_ids.shape[1]:].tolist()
+decoded = tokenizer.decode(generated, skip_special_tokens=False)</code></pre>
+        <ol class="call-path" start="40">
+          <li>先等待已有 GPU 工作完成，避免把前序操作算入时间。</li>
+          <li>记录生成计时的起点。</li>
+          <li>进入仅推理路径，避免记录反向传播状态。</li>
+          <li>调用已加载的自回归语言模型，输入是上一段产生的张量。</li>
+          <li>传入本次 128 token 上限，并关闭采样。</li>
+          <li>完成调用，输出包含输入 token 与新生成 token 的完整序列。</li>
+          <li>等待设备上的生成操作全部结束。</li>
+          <li>计算单次生成耗时，回执为 1.418287 秒。</li>
+          <li>以 22 个输入 token 为切点，取第一条序列新生成的 48 个 ID。</li>
+          <li>解码成文本，保留特殊 token。因此回执可逐项核对思考段闭标签、消息终止符和 EOS。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/replay-hf.py#L30-L49">实际回放脚本</a> · <a href="evidence/official-transformers-replay.json">计时与逐 token 回执</a></p>
+      </section>
+      <section id="result">
+        <h2>48 个输出 token</h2>
+        <p>RTX 4090 上用 Transformers 5.15.0、PyTorch 2.5.1+cu124、BF16 和 eager attention 实跑。问题要求用一句话回答法国首都。输出正文为 <code>The capital of France is Paris.</code>，原始输出包含模板控制串。生成过程约 1.42 秒，只测了一次。</p>
+        <p>本次关闭采样并把输出上限设为 128。证据覆盖本地权重加载和生成，官方的高输出预算评估、SGLang API 和吞吐对照分别验收。运行还暴露了 Transformers 对 <code>cache_position</code> 的接口预警，后续换运行时需要重新校验。</p>
+        <p class="sources"><a href="evidence/official-transformers-replay.json">原始回放回执</a></p>
+      </section>
+      <section id="cuda">
+        <h2>CUDA 12.8 工具链能否运行一个 kernel</h2>
+        <p>用隔离目录中的 NVCC 12.8.93 编译最小 kernel，直接指定 <code>sm_89</code>。初次链接找不到静态运行库。显式加入归档解包后的 lib 目录后，程序在驱动 560.35.03 的 4090 上成功写入并读回 42。这个结果验证了该编译目标在宿主机上的一次执行，PyTorch、FlashAttention 和 xLLM 仍需各自通过探针。</p>
+        <p class="sources"><a href="evidence/cuda-driver-probe.json">CUDA 实测回执</a></p>
+        <aside class="decision"><p><strong>先测内核再编整套依赖</strong>　兼容性问题可能落在编译工具链、链接阶段或驱动加载。直接编 xLLM 难以快速区分三者。针对 4090 的最小 kernel 最先暴露了静态库路径，修正后读取正常，所以下一步保留隔离工具链验证扩展和注意力后端。如果更完整的内核触发驱动错误，再回到各后端的能力要求定位。</p></aside>
+        <p>下一层探针使用 PyTorch 2.11.0+cu128。在 GPU 上计算两个全为 1 的 256 × 256 BF16 矩阵的乘积。任一输出元素是 256 项 <code>1 × 1</code> 的和，首尾两个检查位置均读到 256。通过这一步后，仍需验证原生扩展与 FlashAttention 的 BF16 前向和反向，才进入五步训练试跑。</p>
+        <p class="sources"><a href="evidence/torch-bf16-probe.json">BF16 矩阵乘法回执</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="02-data.html">数据准备</a></footer>
+</body>
+</html>

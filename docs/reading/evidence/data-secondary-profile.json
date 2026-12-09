@@ -1,0 +1,100 @@
+{
+  "actual_range_checks_sha256": {
+    "24463837": {
+      "sha256": "605c51aa74d57983df6991465498146abbd53cd094761833275c6fabf9efbe6c",
+      "size": 6561
+    },
+    "24470398": {
+      "sha256": "990894ca0a82c208bcba6271df612334a6d0be1b8fdc55baaf50891541439387",
+      "size": 6765
+    },
+    "24666379": {
+      "sha256": "4c7e54149fa61c6adbe5ebfc6e5ddc653260c8d381d8ee2fdaf2882df9d43eda",
+      "size": 2046
+    },
+    "24733613": {
+      "sha256": "90002ccc7c3f5630992a3c4b10de1373720197076d4874ce2560734a93f3ea0a",
+      "size": 118
+    },
+    "24733731": {
+      "sha256": "8b9d8ecac5bc6c63ed212ec4eab221b0496286c7bc60231d8d4b12871cb69c79",
+      "size": 111
+    },
+    "426341843": {
+      "sha256": "3bf47b078b77878e3f6aaea41179b00a229e2183ba5a49c1be242a21fa7e5aca",
+      "size": 131072
+    }
+  },
+  "classifier_counts": {
+    "FormatClassifier": {
+      "0": 906,
+      "1": 725,
+      "10": 845,
+      "11": 696,
+      "12": 147,
+      "13": 317,
+      "14": 106,
+      "15": 1346,
+      "16": 1228,
+      "17": 278,
+      "18": 503,
+      "19": 316,
+      "2": 309,
+      "20": 137,
+      "21": 178,
+      "22": 679,
+      "23": 151,
+      "3": 110,
+      "4": 741,
+      "5": 58,
+      "6": 238,
+      "7": 647,
+      "8": 35,
+      "9": 395
+    },
+    "TopicClassifier": {
+      "0": 181,
+      "1": 229,
+      "10": 286,
+      "11": 416,
+      "12": 1193,
+      "13": 309,
+      "14": 486,
+      "15": 288,
+      "16": 604,
+      "17": 635,
+      "18": 458,
+      "19": 945,
+      "2": 376,
+      "20": 427,
+      "21": 318,
+      "22": 263,
+      "23": 160,
+      "3": 288,
+      "4": 820,
+      "5": 246,
+      "6": 808,
+      "7": 431,
+      "8": 200,
+      "9": 724
+    },
+    "final_bucket": {
+      "18": 11091
+    },
+    "meta.lang": {
+      "en": 9404,
+      "eng_Latn": 1117,
+      "unknown": 570
+    },
+    "quality_category": {
+      "Medium-High": 11091
+    }
+  },
+  "declared_shard_bytes": 426472915,
+  "declared_shard_sha256": "66490f041b45b7064ec642659749d33beda26fb2c49b86ec3908e92d2439cec2",
+  "license": "CC BY 4.0",
+  "row_group": 0,
+  "rows": 11091,
+  "scope": "Metadata columns only, row group 0 of one web-high-medium shard. These rows were not included in this smoke run. Whole-file SHA-256 was not verified for this partial read.",
+  "source": "https://huggingface.co/datasets/IFM/TxT360-v2/resolve/a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511/web-high-medium/Medium-High.chunk0-9fc7d32df3-00413.parquet"
+}

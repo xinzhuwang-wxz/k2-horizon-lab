@@ -16,8 +16,10 @@
   <main class="shell article-layout" id="main">
     <nav class="toc" aria-label="文章目录">
       <a href="#recipe">两处上下文数字</a>
+      <a href="#lifecycle">官方训练全程</a>
       <a href="#probe">单卡预检</a>
       <a href="#trace">跟读训练源码</a>
+      <a href="#changed-code">配置改动与计数</a>
       <a href="#next">首跑判据</a>
     </nav>
     <article class="story">
@@ -44,11 +46,30 @@
         </div>
         <p>中训练第一阶段的发布权重提供了另一条证据。固定版本的导出配置将 <code>max_position_embeddings</code> 设为 40,960，等于 40 × 1,024，与报告中的 40K 一致。实际训练用的长度仍需由原生运行配置和日志确认。</p>
         <p class="sources"><a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6006a98f9305197a1f4a8c64e4ca1e9f8f12251f/config.json#L23">中训练第一阶段的固定导出配置</a></p>
+        <aside class="decision"><p><strong>复现决策</strong>　导出配置是区分两种长度口径的低成本检查。它支持报告中的 40K，因此复现档案将 40K 记为当前最有依据的官方设置。训练原始命令或日志若显示实际窗口不同，再据其修正。单卡试跑沿用短窗口，也就能把环境故障和扩窗成本分开查。</p></aside>
         <aside class="note">
           <h3>复算预训练的 5.03T</h3>
           <p>报告表 2 给出每个优化步全局批次 8,388,608 个 token 位置。以固定批量计，累计位置数是每步位置数乘步数。推算得 8,388,608 × 600,000 = 5,033,164,800,000，约为 5.03T。这个值描述训练配方的累计位置数。统计独立语料大小、去重后 token 数或 padding 后有效目标数时，需要各自的计数依据。</p>
           <p class="sources"><a href="https://arxiv.org/html/2611.21003v1#S3.T2">报告表 2</a></p>
         </aside>
+      </section>
+      <section id="lifecycle">
+        <h2>官方训练全程与单卡验收</h2>
+        <figure class="diagram">
+          <a href="fig/official-training-time.svg" aria-label="打开可放大的官方训练时间原图"><img src="fig/official-training-time.svg" width="871" height="428" alt="K2-Horizon 报告图 1。六个型号按同一训练天数横轴排列，颜色表示训练阶段，平行的短条表示并行 RL 专家。"></a>
+          <figcaption><strong>官方图 1。</strong> 从下方的 0.9B 行读起。横轴是官方日志汇总的训练天数，彩条区分阶段，细条表示并行的 RL 专家。阶段间的数据准备、排队和试验时间未计入，不能用条宽估算单卡用时。原图取自技术报告，保留图形内容，适配网页显示。<a href="fig/official-training-time.svg">查看大图</a> · <a href="https://arxiv.org/html/2611.21003v1#S1.F1">原图和图注</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+        </figure>
+        <figure class="diagram">
+          <p class="diagram-head">0.9B 阶段依赖，按从左到右、从上到下阅读</p>
+          <ol class="flow">
+            <li><strong>预训练</strong><span>8K · 随机初始化</span><br><a href="https://arxiv.org/html/2611.21003v1#S3.T2">原始配方</a></li>
+            <li><strong>短扩窗与中训练</strong><span>短程扩窗 → 40K → 128K</span><br><a href="https://arxiv.org/html/2611.21003v1#S3.SS1.SSS3">长度与阶段</a></li>
+            <li><strong>RL 专家</strong><span>数学和代码交替，最后从代码专家并行派生 IF 和 STEM</span><br><a href="https://arxiv.org/html/2611.21003v1#S1.SS1.SSS0.Px5">0.9B 训练路径</a></li>
+            <li><strong>权重合并</strong><span>代码、IF 和 STEM 专家合并</span><br><a href="https://huggingface.co/IFM/K2-Horizon-0.9B#training-overview">专家分支</a></li>
+            <li><strong>MOPD</strong><span>从合并结果出发做多教师在线蒸馏</span><br><a href="https://arxiv.org/html/2611.21003v1#S1.SS1.SSS0.Px5">官方发布路线</a></li>
+          </ol>
+          <figcaption><strong>图 1 的 0.9B 行，按依赖重画。</strong> 这里的节点记录发布配方。单卡项目首先检验预训练中的一小段更新、恢复和导出，上游权重回放单独计入参照。</figcaption>
+        </figure>
       </section>
       <section id="probe">
         <h2>单卡环境预检</h2>
@@ -60,7 +81,7 @@
           <div><dt>数据盘</dt><dd>预检时约 44 GiB 可用</dd></div>
         </dl>
         <p class="sources"><a href="evidence/autodl-preflight.json">脱敏硬件预检记录</a></p>
-        <details><summary>查看只读探针命令</summary><pre><code>nvidia-smi --query-gpu=name,memory.total,memory.used,driver_version,compute_cap --format=csv
+        <details><summary>查看只读探针命令</summary><pre tabindex="0"><code>nvidia-smi --query-gpu=name,memory.total,memory.used,driver_version,compute_cap --format=csv
 nvidia-smi --query-compute-apps=pid,process_name,used_memory --format=csv
 df -hT / /root/autodl-tmp
 ls -d /usr/local/cuda*</code></pre></details>
@@ -79,10 +100,72 @@ ls -d /usr/local/cuda*</code></pre></details>
         </ol>
         <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/README.md#L132-L169">上游单卡 Quick Start</a></p>
       </section>
+
+      <section id="changed-code">
+        <h2>实际配置改动怎样落进源码</h2>
+        <p>单卡示例的模型、批次形状和注意力后端用作起点。五步探针单独配置调度器与输出目录，便于先确认数据、更新和落盘，再决定是否进入百步基线。</p>
+        <h3>只改五步探针的运行参数</h3>
+        <pre tabindex="0"><code> 22  output_dir=&quot;$PWD/runs/pretraining-pilot&quot;
+ 23  steps=5
+ 24  dump_freq=5
+ 25  warmup=2
+ 26  mkdir -p &quot;$PWD/runs&quot;
+ 27  mkdir &quot;$output_dir&quot;</code></pre>
+        <pre tabindex="0"><code> 61  --seed 1 --steps &quot;$steps&quot; --optim.warmup &quot;$warmup&quot; \
+ 62  --log_freq 1 --dump_freq &quot;$dump_freq&quot; --eval_freq -1 \
+ 63  --keep_eval_checkpoints false --keep_n_last_checkpoints 2 \
+ 64  --dump_dir &quot;$output_dir&quot;</code></pre>
+        <ol class="call-path">
+          <li><strong>第 22 行</strong>把产物写入探针独立目录。第 27 行用 <code>mkdir</code> 确保目录尚未存在，避免 xLLM 自动恢复该目录中的旧权重。</li>
+          <li><strong>第 23 行</strong>决定优化器最多更新五次。轻量探针要先看到日志和检查点，单次运行时长才足够短。</li>
+          <li><strong>第 24 行</strong>让检查点间隔与探针长度一致。这样无需提前写出多个完整优化器状态。</li>
+          <li><strong>第 25 行</strong>将 warmup 设为两步，五步内能观察预热和预热后的更新。正式基线采用自己的调度器设置。</li>
+          <li><strong>第 61 行</strong>把 seed、步数和 warmup 交给 <code>cfg_from_cli</code> 处理。第 62 行将日志间隔设为一步并关闭训练内评估，便于逐步核对 loss 和梯度。第 64 行指定训练输出和恢复查找目录。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/f30d917f4af2d0440114fb6910e7706e4392d680/scripts/run-pretraining-smoke.sh">本项目训练入口</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L732-L741">参数解析与 main</a></p>
+
+        <h3>上游怎样收下这些覆盖值</h3>
+        <pre tabindex="0"><code>372  arg_dict = vars(schema.to_cli().parse_args())
+373  if arg_dict[&quot;cfg&quot;] is not None:
+374      base_config = ConfStore[arg_dict.pop(&quot;cfg&quot;)]
+375      assert isinstance(base_config, schema)
+376  cfg = schema.from_cli(arg_dict=arg_dict, default_instance=base_config)
+377  assert isinstance(cfg, schema)
+378  return cfg</code></pre>
+        <ol class="call-path">
+          <li><strong>第 372 行</strong>从命令行按 schema 解析得到字典。<code>train.py</code> 已用 <code>TrainerConf</code> 初始化 schema，所以入口白名单由模型、优化器、dataloader 等配置的字段定义。</li>
+          <li><strong>第 373–375 行</strong>处理可选的 <code>--cfg</code>，如果指定则从 <code>ConfStore</code> 取一个同类型的配置作为默认值。本次命令使用单独的 <code>--model</code> 和其子字段，未选择整体配置名。</li>
+          <li><strong>第 376 行</strong>把解析后的参数和默认实例交给 <code>from_cli</code> 合并。得到的是训练器实际消费的结构化配置。</li>
+          <li><strong>第 377–378 行</strong>检查类型并返回。<code>train.py</code> 随即把配置传给 <code>main</code>，由它实例化数据源、优化器与调度器。步数和 warmup 的命令行值由此进入训练循环。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/configuration/configuration.py#L363-L378">配置解析的固定源码位置</a></p>
+
+        <h3>从 loss 归一化取得实际目标数</h3>
+        <p>为了知道每一步真正监督了多少个位置，运行补丁将上游已经计算的计数写进优化器日志。先看原生训练中计数是怎样取得的。</p>
+        <pre tabindex="0"><code>451  if mask is None:
+452      num_tokens = torch.tensor(tok_loss.numel(), dtype=torch.int64, device=tok_loss.device)
+453  else:
+454      num_tokens = mask.to(torch.int64).sum()
+455  # reduce num tokens across data parallel ranks
+456  torch.distributed.all_reduce(num_tokens, group=get_data_parallel_group())
+457  num_tokens_per_rank = num_tokens / (cfg.data_parallel_size * cfg.context_parallel_size)
+458  train_loss = tok_loss.sum() / (num_tokens_per_rank + 1e-6).to(tok_loss)</code></pre>
+        <ol class="call-path">
+          <li><strong>第 451–452 行</strong>处理没有掩码的批次。此时 <code>tok_loss</code> 有几个位置，就计几个有效目标。</li>
+          <li><strong>第 453–454 行</strong>处理带掩码的批次。把布尔掩码转成整数并求和，padding 和分块边界都可能让总数小于窗口长度。</li>
+          <li><strong>第 456 行</strong>执行数据并行规约。单卡规约不改变数值，补丁记录的就是这步有效目标数。</li>
+          <li><strong>第 457 行</strong>把总数换算成该实现用于归一化的每 rank 计数。此次 DP 与 CP 都是 1，所以分母约等于当前 GPU 上的有效目标数。</li>
+          <li><strong>第 458 行</strong>将模型返回的逐位置损失求和再归一化。后续反向用这一标量计算梯度，和日志中的累计窗口位置数是不同口径。</li>
+        </ol>
+        <pre tabindex="0"><code>+            "supervised_targets_global": int(num_tokens.item()),</code></pre>
+        <p>补丁只在 <code>optim_metrics</code> 字典增加这一行，并通过 <code>MetricLogger.log</code> 逐步写入 JSONL。它沿用已有计数，没有重算掩码或修改 loss。<code>.item()</code> 会读取设备标量，记录吞吐时要注明这一日志开销。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L451-L458">原生有效目标计数</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L542-L567">优化器日志调用</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/f30d917f4af2d0440114fb6910e7706e4392d680/patches/xllm-record-target-count.patch">项目补丁</a></p>
+      </section>
       <section id="next">
         <h2>首轮训练的通过条件</h2>
         <p>先从固定版本的官方文本取一份可重抽的子集，按真正进入 tokenizer 的字段检查长度和重复，留出独立验证集合。首个运行需要留下有限的 loss、可核查的参数更新和完整检查点。随后实际重启，确认训练从已保存的步数继续，然后再导出和评估。</p>
         <p>当前证据覆盖源码走读、官方口径差异和 GPU 预检。真实数据的分布、训练曲线、吞吐和模型分数会在产生对应运行产物后追加。</p>
+        <aside class="decision"><p><strong>从预检到试跑</strong>　已知的版本差异先用小探针排查。相比直接启动 100 步，先跑 5 步可以更快暴露导入、显存、数据加载和首个更新的问题。扩展与后端验证通过后再进入这个短试跑；完整续跑和导出证据齐备后再扩大规模。</p></aside>
       </section>
     </article>
   </main>

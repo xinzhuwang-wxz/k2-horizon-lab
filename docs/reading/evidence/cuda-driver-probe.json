@@ -1,0 +1,10 @@
+{
+  "observed_date": "2026-12-09",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "host_driver": "560.35.03",
+  "compiler": "NVCC 12.8.93",
+  "command": "cuda12.8/bin/nvcc -arch=sm_89 -L ./cuda12.8/lib -cudart=static cuda-probe.cu -o cuda-probe && ./cuda-probe",
+  "output": "CUDA runtime=12080 driver=12060 sm_89 device result=42",
+  "failed_first_attempt": "The archives place libraries in cuda12.8/lib. The link initially failed to find libcudadevrt and libcudart_static. Adding the explicit library directory resolved it.",
+  "scope": "A native CUDA 12.8 kernel compiled directly for sm_89 ran and returned the expected value. This does not validate CUDA12.9 packages, PTX JIT, PyTorch, xLLM, FlashAttention or SGLang."
+}

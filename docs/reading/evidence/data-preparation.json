@@ -1,0 +1,249 @@
+{
+  "scan": {
+    "after_dedup": {
+      "documents": 148271,
+      "languages": {
+        "unknown": 148271
+      },
+      "length_bins_exclusive_upper_bound": {
+        "1024": 0,
+        "16384": 22664,
+        "2048": 51,
+        "4096": 49206,
+        "512": 0,
+        "8192": 64288,
+        "infinity": 12062
+      },
+      "length_quantiles_nearest_lower_rank": {
+        "0": 1765,
+        "10": 3051,
+        "100": 934100,
+        "50": 5069,
+        "90": 14225,
+        "95": 22971,
+        "99": 59235
+      },
+      "released_classifier_fields": {},
+      "released_token_count": {
+        "documents_with_count": 148271,
+        "quantiles_nearest_lower_rank": {
+          "0": 358,
+          "10": 497,
+          "100": 157214,
+          "50": 818,
+          "90": 2314,
+          "95": 3725,
+          "99": 9335
+        },
+        "total": 199120165
+      },
+      "unicode_codepoints": 1235592471
+    },
+    "before_dedup_nonempty": {
+      "documents": 148271,
+      "languages": {
+        "unknown": 148271
+      },
+      "length_bins_exclusive_upper_bound": {
+        "1024": 0,
+        "16384": 22664,
+        "2048": 51,
+        "4096": 49206,
+        "512": 0,
+        "8192": 64288,
+        "infinity": 12062
+      },
+      "length_quantiles_nearest_lower_rank": {
+        "0": 1765,
+        "10": 3051,
+        "100": 934100,
+        "50": 5069,
+        "90": 14225,
+        "95": 22971,
+        "99": 59235
+      },
+      "released_classifier_fields": {},
+      "released_token_count": {
+        "documents_with_count": 148271,
+        "quantiles_nearest_lower_rank": {
+          "0": 358,
+          "10": 497,
+          "100": 157214,
+          "50": 818,
+          "90": 2314,
+          "95": 3725,
+          "99": 9335
+        },
+        "total": 199120165
+      },
+      "unicode_codepoints": 1235592471
+    },
+    "parquet_columns": [
+      "text",
+      "token_count"
+    ],
+    "parquet_row_groups": 20,
+    "rejected": {},
+    "rows_scanned": 148271
+  },
+  "selection": {
+    "filter": "Strip leading/trailing whitespace, omit blank or non-string text, deduplicate on whitespace-normalized text SHA-256",
+    "method": "One shard; lowest seeded SHA-256 ranks among unique normalized records; validation receives the first ranks",
+    "pyarrow": "26.0.1",
+    "seed": 42,
+    "train_documents": 4096,
+    "validation_documents": 512
+  },
+  "source": {
+    "bytes": 464023567,
+    "config": "web-high-nltk-qa",
+    "license": "CC BY 4.0",
+    "published_split": "train",
+    "repo": "IFM/TxT360-v2",
+    "revision": "a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511",
+    "sha256": "c8ae71fea25e9f852e13ae477232241a760588d3fea38415aaea295cee497e27",
+    "shard": "web-high-nltk-qa/nltk-web-QS-shuffled-High-randomized-questions_merged.chunk0-b16aaf3f69-00377.parquet",
+    "url": "https://huggingface.co/datasets/IFM/TxT360-v2/resolve/a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511/web-high-nltk-qa/nltk-web-QS-shuffled-High-randomized-questions_merged.chunk0-b16aaf3f69-00377.parquet"
+  },
+  "tokenizer_profile": {
+    "adds_bos": false,
+    "adds_eos": true,
+    "json_sha256": "d0c0e5931e8bd958338ae98147470d931132e626d73af52f72589d296ee53b54",
+    "library_version": "0.23.3",
+    "scope": "Per-document text tokens before xLLM packing or truncation"
+  },
+  "train": {
+    "bytes": 33845441,
+    "documents": 4096,
+    "file": "train/web.chunk0.jsonl",
+    "k2_documents_at_least_tokens": {
+      "1024": 2477,
+      "2048": 830,
+      "4096": 312,
+      "512": 4075,
+      "8192": 127
+    },
+    "k2_tokens_before_packing": {
+      "documents_with_count": 4096,
+      "quantiles_nearest_lower_rank": {
+        "0": 462,
+        "10": 708,
+        "100": 130531,
+        "50": 1162,
+        "90": 3304,
+        "95": 5534,
+        "99": 15368
+      },
+      "total": 7982420
+    },
+    "languages": {
+      "unknown": 4096
+    },
+    "length_bins_exclusive_upper_bound": {
+      "1024": 0,
+      "16384": 570,
+      "2048": 2,
+      "4096": 1396,
+      "512": 0,
+      "8192": 1795,
+      "infinity": 333
+    },
+    "length_quantiles_nearest_lower_rank": {
+      "0": 1985,
+      "10": 3024,
+      "100": 493293,
+      "50": 4966,
+      "90": 13926,
+      "95": 23525,
+      "99": 59102
+    },
+    "provenance_file": "train.provenance.jsonl",
+    "provenance_sha256": "0ff504d164477eb577b15c61202d3d6436e10a3240fecdc9d810002827aa71ef",
+    "released_classifier_fields": {},
+    "released_token_count": {
+      "documents_with_count": 4096,
+      "quantiles_nearest_lower_rank": {
+        "0": 361,
+        "10": 492,
+        "100": 80155,
+        "50": 802,
+        "90": 2249,
+        "95": 3794,
+        "99": 9256
+      },
+      "total": 5375943
+    },
+    "sha256": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87",
+    "source_subsets": {
+      "unknown": 4096
+    },
+    "unicode_codepoints": 33282747
+  },
+  "validation": {
+    "bytes": 4374181,
+    "documents": 512,
+    "file": "validation/web.chunk0.jsonl",
+    "k2_documents_at_least_tokens": {
+      "1024": 307,
+      "2048": 106,
+      "4096": 34,
+      "512": 512,
+      "8192": 9
+    },
+    "k2_tokens_before_packing": {
+      "documents_with_count": 512,
+      "quantiles_nearest_lower_rank": {
+        "0": 533,
+        "10": 709,
+        "100": 144997,
+        "50": 1197,
+        "90": 3079,
+        "95": 4729,
+        "99": 9294
+      },
+      "total": 1046842
+    },
+    "languages": {
+      "unknown": 512
+    },
+    "length_bins_exclusive_upper_bound": {
+      "1024": 0,
+      "16384": 78,
+      "2048": 0,
+      "4096": 174,
+      "512": 0,
+      "8192": 223,
+      "infinity": 37
+    },
+    "length_quantiles_nearest_lower_rank": {
+      "0": 2182,
+      "10": 3042,
+      "100": 512578,
+      "50": 4958,
+      "90": 13193,
+      "95": 18628,
+      "99": 40113
+    },
+    "provenance_file": "validation.provenance.jsonl",
+    "provenance_sha256": "6d771d0a47a1bdba6a804a30898c645d785896d37bcf5b04c36aad0eb8cd2b71",
+    "released_classifier_fields": {},
+    "released_token_count": {
+      "documents_with_count": 512,
+      "quantiles_nearest_lower_rank": {
+        "0": 372,
+        "10": 493,
+        "100": 70891,
+        "50": 807,
+        "90": 2063,
+        "95": 3028,
+        "99": 6703
+      },
+      "total": 680899
+    },
+    "sha256": "9a07f6ec3ba47ee8b7df932c6f3acffad1c2cbf7ff4246bb5ee511fdf51e3fae",
+    "source_subsets": {
+      "unknown": 512
+    },
+    "unicode_codepoints": 4277767
+  }
+}

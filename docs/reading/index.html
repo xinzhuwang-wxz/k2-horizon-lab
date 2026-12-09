@@ -26,6 +26,16 @@
         <h3><a href="01-baseline.html">从 32K 和 40K 的差异开始</a></h3>
         <p>核对模型卡、报告与导出配置，记录单卡环境，再沿 xLLM 源码追踪一批 token 怎样变成一次参数更新。</p>
       </article>
+      <article class="entry">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 数据准备</p>
+        <h3><a href="02-data.html">从官方分片到一个训练批次</a></h3>
+        <p>逐条扫描 TxT360-v2 的官方分片，重测文档的 token 长尾，再用 BestFit 的源码解释长文如何进入训练批次。</p>
+      </article>
+      <article class="entry">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 发布权重回放</p>
+        <h3><a href="03-official-replay.html">验证官方权重的本地生成</a></h3>
+        <p>校验权重分片、在 4090 上生成实际输出，并单独验证 CUDA 12.8 编译出的 kernel。</p>
+      </article>
     </section>
     <section class="status-section" aria-labelledby="status">
       <h2 id="status">三组实验，三条证据链</h2>

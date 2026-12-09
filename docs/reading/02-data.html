@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="校验 TxT360-v2 官方分片、确定性抽样，并用 K2-Horizon tokenizer 实测长度分布与 BestFit 边界。">
+  <title>从官方分片到一个训练批次 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .length-figure { margin: 1.5rem 0; padding: 1.15rem 1.25rem; background: var(--surface); border: 1px solid var(--line); }
+    .length-figure figcaption { margin-bottom: 1rem; font-weight: 650; }
+    .length-bars { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+    .length-bars li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 8.5rem; align-items: center; gap: .85rem; }
+    .length-bars meter { width: 100%; accent-color: var(--accent); }
+    .length-bars span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .samples blockquote { margin: 0; padding: .7rem 1rem; border-left: 2px solid var(--accent); background: var(--surface); }
+    .samples figcaption { color: var(--muted); font-size: .87rem; margin-top: .4rem; }
+    .samples figure { margin: .95rem 0; }
+    @media (max-width: 480px) {
+      .length-figure { padding: .85rem; }
+      .length-bars li { grid-template-columns: 4.25rem minmax(0, 1fr) 6.5rem; font-size: .82rem; gap: .5rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#shard">固定数据源</a>
+      <a href="#sample">确定性抽样</a>
+      <a href="#length">Token 长尾</a>
+      <a href="#packing">BestFit 的窗口</a>
+      <a href="#probe">真实批次探针</a>
+      <a href="#scope">实验证据边界</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 数据准备</p>
+        <h1>从官方分片到<br class="wide">一个训练批次</h1>
+        <p class="lead">先用一份可校验的官方分片试跑。重新分词后，训练集中约五分之一的文档达到 2,048 个 token，使长文拆分成为这轮 packing 验证的重点。</p>
+      </header>
+
+      <section id="shard">
+        <h2>固定数据源</h2>
+        <p>首轮从 TxT360-v2 的 <code>web-high-nltk-qa</code> 子集中选择一个 Parquet 分片。这样可以完整扫描原文件、复算文档抽样，再把同一输入交给 xLLM。IFM 公开的工具箱也提供质量标注、分桶和全局打乱流程。这次使用已经发布的文件，从分片完整性和本次取样开始。</p>
+        <dl class="observations">
+          <div><dt>版本</dt><dd><code>a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511</code></dd></div>
+          <div><dt>主分片</dt><dd>464,023,567 字节，148,271 行，20 个 row group</dd></div>
+          <div><dt>校验值</dt><dd><code>c8ae71fea25e9f852e13ae477232241a760588d3fea38415aaea295cee497e27</code></dd></div>
+          <div><dt>发布字段和许可</dt><dd><code>text</code>、<code>token_count</code>，CC BY 4.0</dd></div>
+        </dl>
+        <p class="sources"><a href="https://huggingface.co/datasets/IFM/TxT360-v2">数据集卡</a> · <a href="https://huggingface.co/datasets/IFM/TxT360-v2/blob/a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511/web-high-nltk-qa/nltk-web-QS-shuffled-High-randomized-questions_merged.chunk0-b16aaf3f69-00377.parquet">精确分片</a> · <a href="https://github.com/ifm-ai/pretraining-data-toolkit">IFM 预训练工具箱</a> · <a href="evidence/data-preparation.json">扫描与哈希证据</a></p>
+        <div class="samples">
+          <h3>逐条检查问题的上下文</h3>
+          <p>两条人工挑出的短问句来自训练输出。问句所在文档的长度差了二十多倍，因此 QA 子集名不足以预测样本进入 packer 后会占用多少空间。</p>
+          <figure>
+            <blockquote lang="en">Why is it that the higher the temperature the higher the sound?</blockquote>
+            <figcaption>原分片第 38,826 行，文档有 6,960 个 Unicode 码点。</figcaption>
+          </figure>
+          <figure>
+            <blockquote lang="en">Why need to connect the resistor in series to the neon light?</blockquote>
+            <figcaption>原分片第 80,381 行，文档有 144,691 个 Unicode 码点。</figcaption>
+          </figure>
+          <p class="sources">以上节选由 Institute of Foundation Models 发布于 IFM/TxT360-v2，行号从 0 起算。仅保留问题，周围文字已省略。分片未提供原作者和来源网址。<a href="evidence/data-excerpts.json">节选定位与哈希</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+        </div>
+      </section>
+
+      <section id="sample">
+        <h2>以内容哈希抽取训练和验证集</h2>
+        <p>脚本逐批扫描数据，对训练文本去除首尾空白。计算去重指纹时，再将连续空白归一成一个空格。扫描到的非字符串或空白文档为 0，归一化后指纹相同的文档也为 0。按去重规则保留全部 148,271 行；字符长度以 Unicode 码点计，p50、p90、p99 分别为 5,069、14,225、59,235。</p>
+        <p>对每个指纹使用 <code>SHA-256(种子前缀 + 指纹字节)</code> 排序。种子为 42，取最前面的 4,608 条，头 512 条进入验证集，余下 4,096 条进入训练集。输出 JSONL 只有 <code>text</code> 字段，另写索引保留原始行号和指纹。用同一输入在本地和 AutoDL 分别生成 JSONL，训练集和验证集的 SHA-256 分别一致。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/prepare_data.py#L99-L149">去重与抽样代码</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/prepare_data.py#L168-L196">序列化与溯源索引</a> · <a href="evidence/data-preparation.json">输出指纹与分位数</a> · <a href="evidence/data-reproduction-receipt.json">双环境校验记录</a></p>
+        <h3>从原文到稳定指纹</h3>
+        <p>这里的 <code>content</code> 是去掉首尾空白的原文，后续写入训练 JSONL 的仍是这份文本。下面六行只改变去重和抽样判定。节选省去上方的类型检查和下方的样本统计。窄屏可横向滚动查看完整代码行。</p>
+        <pre tabindex="0"><code>normalized = &quot; &quot;.join(content.split())
+fingerprint = hashlib.sha256(normalized.encode(&quot;utf-8&quot;)).digest()
+if fingerprint in seen:
+    rejections[&quot;duplicate_after_whitespace_normalization&quot;] += 1
+    continue
+seen.add(fingerprint)</code></pre>
+        <ol class="call-path" start="124">
+          <li><code>split()</code> 识别各段空白，<code>join()</code> 按一个空格拼接，得到仅用于比较的字符串。</li>
+          <li>按 UTF-8 编码，并计算 32 字节 SHA-256 指纹。</li>
+          <li>对照本次扫描过程中已见过的指纹集合。</li>
+          <li>如果命中，累加明确命名的重复计数。</li>
+          <li>跳过该行，它不会进入样本候选。</li>
+          <li>新指纹写入集合。再往下，行 135 将种子前缀与该指纹再哈希，按排序值保留候选。JSONL 与溯源索引的输出由 <code>write_split</code> 负责。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/prepare_data.py#L124-L145">抽样脚本固定源码</a> · <a href="evidence/data-reproduction-receipt.json">两端输出哈希</a></p>
+      </section>
+
+      <section id="length">
+        <h2>用 K2 tokenizer 重测长度</h2>
+        <p>上游分片的 <code>token_count</code> 在训练子集中的中位数是 802。用固定版本的 K2 预训练 tokenizer 重算后，中位数变为 1,162。本次从每条文档的文本 token 出发，按 xLLM 默认路径追加一个 EOS，不加 BOS。后面的长度和总量都在 packing 前计算。</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="K2 分词长度与总 token 数">
+          <table>
+            <caption>按文档统计的 K2 token 长度，含 EOS</caption>
+            <thead><tr><th scope="col">集合</th><th scope="col">文档数</th><th scope="col">p50</th><th scope="col">p90</th><th scope="col">p99</th><th scope="col">总 token</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">训练</th><td>4,096</td><td>1,162</td><td>3,304</td><td>15,368</td><td>7,982,420</td></tr>
+              <tr><th scope="row">验证</th><td>512</td><td>1,197</td><td>3,079</td><td>9,294</td><td>1,046,842</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <figure class="length-figure">
+          <figcaption>训练集文档达到不同长度阈值的比例</figcaption>
+          <ul class="length-bars">
+            <li><span>≥ 1,024</span><meter min="0" max="4096" value="2477" aria-label="达到 1,024 token 的训练文档">60.5%</meter><span>2,477 · 60.5%</span></li>
+            <li><span>≥ 2,048</span><meter min="0" max="4096" value="830" aria-label="达到 2,048 token 的训练文档">20.3%</meter><span>830 · 20.3%</span></li>
+            <li><span>≥ 4,096</span><meter min="0" max="4096" value="312" aria-label="达到 4,096 token 的训练文档">7.6%</meter><span>312 · 7.6%</span></li>
+            <li><span>≥ 8,192</span><meter min="0" max="4096" value="127" aria-label="达到 8,192 token 的训练文档">3.1%</meter><span>127 · 3.1%</span></li>
+          </ul>
+          <p class="sources">横条以全部 4,096 条训练文档为分母。阈值越高，样本集合越小。同一文档可以出现在多条横条中。</p>
+        </figure>
+        <p class="sources"><a href="evidence/data-preparation.json">分位数与长度图数据</a> · <a href="evidence/data-token-boundaries.json">EOS、BOS 与窗口边界核验</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/dataset_streamer/feature_builder/feature_builder.py#L53-L61">文本字段编码</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/dataset_streamer/tokenizer/tokenizer.py#L9-L37">特殊 token 处理</a></p>
+      </section>
+
+      <section id="packing">
+        <h2>为什么 2,048 的窗口能放 2,049 个 token</h2>
+        <p>训练集中长文不少，但增加窗口会同时改变计算量和比较条件。先从源码确认拆分保留了哪些预测位置，再用真实数据检查拼接和 padding。窗口是否值得加长，应根据实际损失和成本来判断。</p>
+        <figure class="diagram">
+          <p class="diagram-head">同一文档的两个窗口（演示 <code>seq_len=4</code>）</p>
+          <table class="tokens" aria-label="相邻训练窗口的输入、目标和掩码">
+            <thead><tr><th scope="col">位置</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">块 1 · 输入</th><td>a</td><td>b</td><td>c</td><td>d</td></tr>
+              <tr><th scope="row">块 1 · 目标</th><td>b</td><td>c</td><td>d</td><td class="shared">e</td></tr>
+              <tr><th scope="row">块 2 · 输入</th><td class="shared">e</td><td>f</td><td>g</td><td class="ignored">pad</td></tr>
+              <tr><th scope="row">块 2 · 目标</th><td>f</td><td>g</td><td>h</td><td class="ignored">−100</td></tr>
+              <tr><th scope="row">块 2 · 掩码</th><td>1</td><td>1</td><td>1</td><td class="ignored">0</td></tr>
+            </tbody>
+          </table>
+          <figcaption>以原始 token <code>[a, b, c, d, e, f, g, h]</code> 为例。同一个 <code>e</code> 在块 1 是最后一个目标，在块 2 成为第一个输入，因此保留 <code>d→e</code> 和 <code>e→f</code>。第二块末尾演示假设获准发出时的补齐张量。实跑 BestFit 的默认填充率门槛为 0.99，此例的 3/4 会先等待后续装箱。<a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/buffer_assembler/packer/packer.py#L255-L282">切分步长</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/buffer_assembler/packer/packer.py#L298-L333">移位和填充</a></figcaption>
+        </figure>
+        <p>如果多个块共用一个装箱槽，打包器会屏蔽后续每个块的第一个目标，防止前一块的结尾监督下一块的开头。实际窗口采用 2,049 个原始 token 构造最多 2,048 个预测位置。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/buffer_assembler/packer/packer.py#L64-L79">构建块边界掩码的代码</a></p>
+        <p>训练集有 829 条文档超过 2,049 个 token，验证集有 106 条。这个数直接对应长文分块条件，与长度图中 ≥ 2,048 的文档数口径不同。代码将未到文末的块标成 <code>is_truncation</code>。对于这批 <code>text</code> 格式输入，后续块仍会进入候选列表。因此日志里的截断标记可用于观察文档拆分，不能据此计算丢弃 token 数。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/buffer_assembler/packer/packer.py#L194-L207">窗口容量</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/buffer_assembler/packer/packer.py#L255-L282">文本分块</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/buffer_assembler/packer/packer.py#L298-L333">配对与掩码</a> · <a href="evidence/data-token-boundaries.json">实际严格大于窗口的文档数</a></p>
+        <h3>在源码里找到那一步移位</h3>
+        <p><code>tokens</code> 和 <code>target_mask</code> 是合箱后的 token 列表和同位置的可预测标记。区段 308–315 显示配对和填充，略去上方的窗口容量检查。</p>
+        <pre tabindex="0"><code>x = list(tokens[:pair_count])
+y = list(tokens[1:pair_count + 1])
+masks = list(target_mask[1:pair_count + 1])
+padding_count = self.seq_len - pair_count
+if padding_count:
+    x.extend([self.pad_id] * padding_count)
+    y.extend([self.pad_id] * padding_count)
+    masks.extend([False] * padding_count)</code></pre>
+        <ol class="call-path" start="308">
+          <li>取从位置 0 开始的 <code>pair_count</code> 个输入 token。</li>
+          <li>目标读同样多的 token，但从位置 1 起读，因此每对是当前 token 预测下一个。</li>
+          <li>掩码与目标走同一切片。后续块的首 token 若在合箱阶段被屏蔽，这个布尔值会跟着目标移位。</li>
+          <li>用序列宽度减去可构造的配对数，得到需要补的槽位。</li>
+          <li>仅在存在补位时进入后面的三行。</li>
+          <li>输入补 <code>pad_id</code>，把长度补到固定窗口。</li>
+          <li>目标暂时也补 <code>pad_id</code>。</li>
+          <li>标记补位不参与损失。其后行 316–323 将列表变成 NumPy 数组，并把掩码为假的目标写成忽略索引。打包器产出 <code>PackedSeq</code>，由数据加载器堆叠成 <code>Batch</code>。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/buffer_assembler/packer/packer.py#L308-L329">实际配对、填充和掩码代码</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/dataloader.py#L139-L174">PackedSeq 到 Batch</a></p>
+      </section>
+
+      <section id="probe">
+        <h2>从真实批次读掩码</h2>
+        <p>按已保存 JSONL 的顺序取 512 条，调用实际的 BestFitPacker。探针发出 391 段，每段有 2,048 个位置，其中 800,005 个位置参与损失计算，566 个是 padding，197 个是块边界掩码。调用后仍有 131 个待装箱的块，因此这些数只覆盖本次已发出的序列。</p>
+        <figure class="diagram">
+          <p class="diagram-head">实测序列 207 尾部（位置和 token ID）</p>
+          <table class="tokens" aria-label="实测序列 207 尾部的 token ID 和有效性">
+            <thead><tr><th scope="col">位置</th><th scope="col">2042</th><th scope="col">2043</th><th scope="col">2044</th><th scope="col">2045</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">输入 x</th><td>3926</td><td>1145</td><td class="ignored">0</td><td class="ignored">0</td></tr>
+              <tr><th scope="row">目标 y</th><td>1145</td><td class="shared">1</td><td class="ignored">−100</td><td class="ignored">−100</td></tr>
+              <tr><th scope="row">有效掩码</th><td>1</td><td>1</td><td class="ignored">0</td><td class="ignored">0</td></tr>
+            </tbody>
+          </table>
+          <figcaption>绿色的 <code>1</code> 是最后一个有效的 EOS 目标。灰色位置进入 padding。即使当前位置的掩码为 1，<code>y[i] = x[i+1]</code> 在此仍不成立，因为后一输入已经是 padding 的 <code>0</code>。<a href="evidence/packing-probe.json">原始 token ID 与掩码</a></figcaption>
+        </figure>
+        <aside class="decision"><p><strong>一次断言失败怎样定位</strong>　起初的探针把最后一个有效目标也和下一输入比较，EOS 恰好落在下一输入已经切换到 padding 的位置。查看这几个真实 ID 后，将断言拆成两项。比较移位关系时只检查相邻的真实 token，再独立检查被掩码的目标是否为 <code>−100</code>。这次修正了探针的比较范围，BestFit 保持原样。</p></aside>
+      </section>
+
+      <section id="scope">
+        <h2>哪些结论可以带到首轮训练</h2>
+        <p>主分片只有文本和发布 token 数，无法直接统计训练集的语言、主题和质量类别。另取同版本 <code>web-high-medium</code> 分片的首个 row group 读取元数据，共 11,091 条。它有语言、主题、格式和质量字段，全部记录的质量类别为 <code>Medium-High</code>。这批记录仅用于比较字段。</p>
+        <p class="sources"><a href="evidence/data-secondary-profile.json">相邻子集的元数据读数与范围校验</a></p>
+        <p>确定性切分隔离了该主分片内的精确归一化指纹。跨分片和近重复仍未检查，验证集只反映该来源。首轮对照固定文本、分词器和验证切分，另从运行日志核对有效训练目标数、padding 和截断标记。装箱前的 token 总量用于规划读入，实际消耗以训练记录为准。</p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="01-baseline.html">上一篇 · 官方配方与单卡预检</a></footer>
+</body>
+</html>

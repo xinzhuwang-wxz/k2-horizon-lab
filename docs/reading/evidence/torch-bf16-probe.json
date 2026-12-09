@@ -1,0 +1,10 @@
+{
+  "observed_date": "2026-12-09",
+  "torch": "2.11.0+cu128",
+  "cuda_runtime": "12.8",
+  "device": "NVIDIA GeForce RTX 4090",
+  "operation": "On GPU, multiply two 256-by-256 BF16 matrices containing only ones",
+  "expected_value_per_output": 256,
+  "observed_values_for_first_and_last_output": [256, 256],
+  "scope": "PyTorch CUDA BF16 matmul completed. NumPy and the xLLM extension were not yet installed in this environment at probe time."
+}

@@ -1,0 +1,102 @@
+{
+  "bestfit_capacity_tokens": 2049,
+  "one_bos_default_xllm": false,
+  "one_eos_default_xllm": true,
+  "scope": "Documents before packing; not processed or loss-bearing tokens in a training run",
+  "tokenizer": {
+    "json_sha256": "d0c0e5931e8bd958338ae98147470d931132e626d73af52f72589d296ee53b54",
+    "library_version": "0.23.3",
+    "source_revision": "78aadbb59cd1aabaf29f549a9f0d2bf119411ba8"
+  },
+  "train": {
+    "documents": 4096,
+    "raw_plus_default_eos": {
+      "documents_with_count": 4096,
+      "quantiles_nearest_lower_rank": {
+        "0": 462,
+        "10": 708,
+        "100": 130531,
+        "50": 1162,
+        "90": 3304,
+        "95": 5534,
+        "99": 15368
+      },
+      "total": 7982420
+    },
+    "raw_plus_eos_and_optional_bos": {
+      "documents_with_count": 4096,
+      "quantiles_nearest_lower_rank": {
+        "0": 463,
+        "10": 709,
+        "100": 130532,
+        "50": 1163,
+        "90": 3305,
+        "95": 5535,
+        "99": 15369
+      },
+      "total": 7986516
+    },
+    "raw_strictly_greater_than_2048": 829,
+    "raw_without_special_tokens": {
+      "documents_with_count": 4096,
+      "quantiles_nearest_lower_rank": {
+        "0": 461,
+        "10": 707,
+        "100": 130530,
+        "50": 1161,
+        "90": 3303,
+        "95": 5533,
+        "99": 15367
+      },
+      "total": 7978324
+    },
+    "with_eos_strictly_greater_than_2048": 830,
+    "with_eos_strictly_greater_than_bestfit_capacity": 829
+  },
+  "validation": {
+    "documents": 512,
+    "raw_plus_default_eos": {
+      "documents_with_count": 512,
+      "quantiles_nearest_lower_rank": {
+        "0": 533,
+        "10": 709,
+        "100": 144997,
+        "50": 1197,
+        "90": 3079,
+        "95": 4729,
+        "99": 9294
+      },
+      "total": 1046842
+    },
+    "raw_plus_eos_and_optional_bos": {
+      "documents_with_count": 512,
+      "quantiles_nearest_lower_rank": {
+        "0": 534,
+        "10": 710,
+        "100": 144998,
+        "50": 1198,
+        "90": 3080,
+        "95": 4730,
+        "99": 9295
+      },
+      "total": 1047354
+    },
+    "raw_strictly_greater_than_2048": 106,
+    "raw_without_special_tokens": {
+      "documents_with_count": 512,
+      "quantiles_nearest_lower_rank": {
+        "0": 532,
+        "10": 708,
+        "100": 144996,
+        "50": 1196,
+        "90": 3078,
+        "95": 4728,
+        "99": 9293
+      },
+      "total": 1046330
+    },
+    "with_eos_strictly_greater_than_2048": 106,
+    "with_eos_strictly_greater_than_bestfit_capacity": 106
+  },
+  "xllm_seq_len": 2048
+}

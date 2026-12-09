@@ -1,0 +1,18 @@
+{
+  "observed_date": "2026-12-09",
+  "source_parquet_sha256": "c8ae71fea25e9f852e13ae477232241a760588d3fea38415aaea295cee497e27",
+  "selection_seed": 42,
+  "outputs": {
+    "train/web.chunk0.jsonl": {
+      "rows": 4096,
+      "local_sha256": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87",
+      "autodl_generated_sha256": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87"
+    },
+    "validation/web.chunk0.jsonl": {
+      "rows": 512,
+      "local_sha256": "9a07f6ec3ba47ee8b7df932c6f3acffad1c2cbf7ff4246bb5ee511fdf51e3fae",
+      "autodl_generated_sha256": "9a07f6ec3ba47ee8b7df932c6f3acffad1c2cbf7ff4246bb5ee511fdf51e3fae"
+    }
+  },
+  "method": "Prepare from the digest-verified Parquet on both hosts, then run sha256sum on both xLLM JSONL outputs. Tokenizer profiling was performed separately on the local output."
+}

@@ -1,0 +1,143 @@
+{
+  "input_file_sha256": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87",
+  "tokenizer_sha256": "d0c0e5931e8bd958338ae98147470d931132e626d73af52f72589d296ee53b54",
+  "input_documents": 512,
+  "input_tokens_with_eos": 965801,
+  "batch_order": "First rows in saved JSONL, without training stream shuffle",
+  "seq_len": 2048,
+  "packed_segments_emitted": 391,
+  "target_positions": 800005,
+  "padding_positions": 566,
+  "boundary_mask_positions": 197,
+  "pending_chunks_after_pack": 131,
+  "traces": {
+    "first_segment": {
+      "segment": 0,
+      "targets": 2048,
+      "padding": 0,
+      "boundary_masks": 0,
+      "sources": [
+        {
+          "train_ordinal": 2,
+          "document_tokens_with_eos": 2507,
+          "source_split_by_packer": true
+        }
+      ],
+      "window": [
+        {
+          "position": 0,
+          "x": 12955,
+          "y": 16014,
+          "target_active": true
+        },
+        {
+          "position": 1,
+          "x": 16014,
+          "y": 200,
+          "target_active": true
+        },
+        {
+          "position": 2,
+          "x": 200,
+          "y": 9439,
+          "target_active": true
+        }
+      ]
+    },
+    "padded_segment": {
+      "segment": 207,
+      "targets": 2044,
+      "padding": 4,
+      "boundary_masks": 0,
+      "sources": [
+        {
+          "train_ordinal": 501,
+          "document_tokens_with_eos": 2045,
+          "source_split_by_packer": false
+        }
+      ],
+      "window": [
+        {
+          "position": 2042,
+          "x": 3926,
+          "y": 1145,
+          "target_active": true
+        },
+        {
+          "position": 2043,
+          "x": 1145,
+          "y": 1,
+          "target_active": true
+        },
+        {
+          "position": 2044,
+          "x": 0,
+          "y": -100,
+          "target_active": false
+        },
+        {
+          "position": 2045,
+          "x": 0,
+          "y": -100,
+          "target_active": false
+        },
+        {
+          "position": 2046,
+          "x": 0,
+          "y": -100,
+          "target_active": false
+        }
+      ]
+    },
+    "multi_source_segment": {
+      "segment": 209,
+      "targets": 2045,
+      "padding": 2,
+      "boundary_masks": 1,
+      "sources": [
+        {
+          "train_ordinal": 169,
+          "document_tokens_with_eos": 2012,
+          "source_split_by_packer": false
+        },
+        {
+          "train_ordinal": 376,
+          "document_tokens_with_eos": 2083,
+          "source_split_by_packer": false
+        }
+      ],
+      "window": [
+        {
+          "position": 2009,
+          "x": 32460,
+          "y": 2453,
+          "target_active": true
+        },
+        {
+          "position": 2010,
+          "x": 2453,
+          "y": 1,
+          "target_active": true
+        },
+        {
+          "position": 2011,
+          "x": 1,
+          "y": -100,
+          "target_active": false
+        },
+        {
+          "position": 2012,
+          "x": 3926,
+          "y": 887,
+          "target_active": true
+        },
+        {
+          "position": 2013,
+          "x": 887,
+          "y": 1213,
+          "target_active": true
+        }
+      ]
+    }
+  }
+}

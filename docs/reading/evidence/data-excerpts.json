@@ -1,0 +1,26 @@
+{
+  "publisher": "Institute of Foundation Models",
+  "dataset": "IFM/TxT360-v2",
+  "revision": "a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511",
+  "source": "https://huggingface.co/datasets/IFM/TxT360-v2/blob/a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511/web-high-nltk-qa/nltk-web-QS-shuffled-High-randomized-questions_merged.chunk0-b16aaf3f69-00377.parquet",
+  "dataset_license": "CC BY 4.0",
+  "attribution_scope": "The Parquet rows expose text and token_count but do not expose a source URL or author field. Attribution identifies the released dataset and coordinates, not the original author of each excerpt.",
+  "selection": "Two manually selected short questions from the prepared training split. The excerpts are verbatim, with surrounding text omitted. The examples illustrate the record structure, not its corpus-wide frequency.",
+  "row_index_base": 0,
+  "examples": [
+    {
+      "source_row": 38826,
+      "train_ordinal": 334,
+      "document_unicode_codepoints_after_trim": 6960,
+      "normalized_text_sha256": "c51b931e7d9aca64ec066258f7fdb4a592593d9be6ef8c17f8ea8b7c37c7ae71",
+      "text": "Why is it that the higher the temperature the higher the sound?"
+    },
+    {
+      "source_row": 80381,
+      "train_ordinal": 2125,
+      "document_unicode_codepoints_after_trim": 144691,
+      "normalized_text_sha256": "05fc0eff28e8138fd6dae7950b865bd807598c95484b5b4df669d41a870a0ee9",
+      "text": "Why need to connect the resistor in series to the neon light?"
+    }
+  ]
+}
