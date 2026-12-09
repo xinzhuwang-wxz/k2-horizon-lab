@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-09",
+  "official_checkpoint": {
+    "revision": "6b4f28e81b8a77c8b44465a93a452eea198d4ceb",
+    "shard": "model-00000-of-00001.safetensors",
+    "size_bytes": 2156600968,
+    "sha256": "6392cc67c8dcc7aef1575f94ecdf3c7113b7d0e8f4e7058c4c3c74d4d876c365",
+    "preserved_half_ranges": 28,
+    "reused_bytes_after_reboot": 1409286144,
+    "new_relay_bytes": 747314824,
+    "resume_relay_and_final_digest_seconds": 266.59,
+    "verification": "Each missing 48 MiB-or-smaller range returned the requested HTTP 206 interval. SCP writes and per-chunk remote verification were serialized. The whole assembled shard hash passed before promotion."
+  },
+  "cudnn_fallback": {
+    "wheel": "nvidia_cudnn_cu13-9.24.0.43-py3-none-manylinux_2_27_x86_64.whl",
+    "size_bytes": 553099438,
+    "sha256": "71f181cd810e90f9b6023b01186fe82d13d65f0ec098581ee201d39fad769e4b",
+    "serial_relay_and_digest_seconds": 307.996,
+    "why": "The previous dependency attempt failed with a network read timeout during extraction. The separately staged wheel matches the PyPI release metadata and is available if the warmed install needs retry."
+  },
+  "scope": "These are artifact integrity measurements. Download completion alone does not verify native SGLang, model generation or evaluation.",
+  "cusolver_fallback": {
+    "wheel": "nvidia_cusolver-12.0.4.66-py3-none-manylinux_2_27_x86_64.whl",
+    "size_bytes": 200941980,
+    "sha256": "0a759da5dea5c0ea10fd307de75cdeb59e7ea4fcb8add0924859b944babf1112",
+    "why": "Repeated CUDA dependency downloads lost extraction progress, while cuBLAS and other large dependencies finished. The same-release cuSOLVER local wheel was staged as a verified input for the warmed resolver."
+  }
+}

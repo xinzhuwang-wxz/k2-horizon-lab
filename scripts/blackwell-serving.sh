@@ -13,7 +13,7 @@ wheel_origin=${K2_SERVING_WHEEL_ORIGIN:-https://files.pythonhosted.org}
 mkdir -p "$log_dir" "$cache" "$PWD/tmp/serving"
 export CUDA_VISIBLE_DEVICES=1
 export CUDA_HOME=${CUDA_HOME:-/usr/local/cuda-13.0}
-export PATH="$CUDA_HOME/bin:$PATH"
+export PATH="$CUDA_HOME/bin:$venv/bin:$PATH"
 export UV_CACHE_DIR="$PWD/cache/serving-uv"
 export TMPDIR="$PWD/tmp/serving"
 
@@ -49,8 +49,19 @@ case "$phase" in
     if [[ -n "${K2_SERVING_LOCK:-}" ]]; then
       constraint=(--constraint "$K2_SERVING_LOCK")
     fi
+    staged_wheels=()
+    while read -r digest wheel_file; do
+      staged="$cache/$wheel_file"
+      if [[ -f "$staged" ]]; then
+        printf '%s  %s\n' "$digest" "$staged" | sha256sum --check -
+        staged_wheels+=("$staged")
+      fi
+    done <<'WHEELS'
+71f181cd810e90f9b6023b01186fe82d13d65f0ec098581ee201d39fad769e4b nvidia_cudnn_cu13-9.24.0.43-py3-none-manylinux_2_27_x86_64.whl
+0a759da5dea5c0ea10fd307de75cdeb59e7ea4fcb8add0924859b944babf1112 nvidia_cusolver-12.0.4.66-py3-none-manylinux_2_27_x86_64.whl
+WHEELS
     "$venv/bin/uv" --no-config pip install "${indexes[@]}" "${constraint[@]}" \
-      --python "$venv/bin/python" "$cache/$wheel" 'aiohttp<4'
+      --python "$venv/bin/python" "$cache/$wheel" 'aiohttp<4' ninja==1.13.2 "${staged_wheels[@]}"
     "$venv/bin/uv" --no-config pip check --python "$venv/bin/python"
     "$venv/bin/uv" --no-config pip freeze --python "$venv/bin/python" > "$log_dir/blackwell-serving-env.freeze.txt"
     "$venv/bin/python" - <<'PY'
@@ -80,6 +91,7 @@ PY
     [[ "$role" =~ ^[[:alnum:]][[:alnum:]_.-]*$ ]]
     model_dir="$PWD/models/$role"
     parser=()
+    override=()
     case "$role" in
       official)
         context_length=${K2_SERVING_CONTEXT_LENGTH:-4096}
@@ -91,11 +103,16 @@ PY
       *)
         context_length=${K2_SERVING_CONTEXT_LENGTH:-2048}
         name=k2-trained
-        if [[ "$role" == gpu0-swift-pilot-hf ]]; then
-          name=k2-swift-pilot
-        fi
+        case "$role" in
+          gpu0-swift-pilot-hf) name=k2-swift-pilot ;;
+          gpu0-fa4-baseline-hf) name=k2-fa4-baseline ;;
+        esac
         test -s "$model_dir/model.safetensors.index.json"
         (cd "$model_dir" && sha256sum --check --strict SHA256SUMS)
+        rope_override=$("$base_python" -c 'import json, sys; c=json.load(open(sys.argv[1])); print(json.dumps({"rope_head_dim":c["head_dim"]}) if c.get("rope_head_dim") is None and "K2HorizonForCausalLM" in c.get("architectures", []) else "")' "$model_dir/config.json")
+        if [[ -n "$rope_override" ]]; then
+          override=(--json-model-override-args "$rope_override")
+        fi
         ;;
     esac
     test -s "$model_dir/config.json"
@@ -105,7 +122,7 @@ PY
       --tp 1 --dtype bfloat16 --context-length "$context_length" --attention-backend "$backend" \
       --sampling-backend pytorch --mem-fraction-static 0.60 \
       --cuda-graph-backend-decode disabled --cuda-graph-backend-prefill disabled \
-      "${parser[@]}"
+      "${parser[@]}" "${override[@]}"
     ;;
   bench)
     port=${3:-30100}
