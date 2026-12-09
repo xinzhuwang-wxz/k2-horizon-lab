@@ -1,0 +1,16 @@
+diff --git a/xllm/modules/fused_ops/attention/softmax/flash.py b/xllm/modules/fused_ops/attention/softmax/flash.py
+--- a/xllm/modules/fused_ops/attention/softmax/flash.py
++++ b/xllm/modules/fused_ops/attention/softmax/flash.py
+@@ -18,6 +18,11 @@
+     FLASH_ATTN_4 = False
+     FLASH_ATTN_3 = True
+ else:
+-    import flash_attn_2_cuda as flash_attn_gpu
++    try:
++        import flash_attn_2_cuda as flash_attn_gpu
++    except ModuleNotFoundError as error:
++        if error.name != "flash_attn_2_cuda":
++            raise
++        flash_attn_gpu = None
+     FLASH_ATTN_4 = False
+     FLASH_ATTN_3 = False

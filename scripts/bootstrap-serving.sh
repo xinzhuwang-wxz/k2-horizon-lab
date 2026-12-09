@@ -117,6 +117,7 @@ done <<'WHEELS'
 sglang-kernel==0.4.6.post1+cu129 sglang_kernel-0.4.6.post1+cu129-cp310-abi3-manylinux2014_x86_64.whl 9d400246b3f2512e2c33611e1bb6a2f252c499c5019e9f331f9c9ee215be95ab
 sgl-deep-ep==0.1.2+cu129 sgl_deep_ep-0.1.2+cu129-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl 03b33f76994ff7efac255a188e6582210372a5aa6a865d97d6c98d957baf90af
 sgl-deep-gemm==0.1.7+cu129 sgl_deep_gemm-0.1.7+cu129-py3-none-manylinux2014_x86_64.whl 80e988147f773f4490ac443775480a56d98ec9147b393623c9ce4bf03a0e03c5
+nvidia-cublas-cu12==12.9.1.4 nvidia_cublas_cu12-12.9.1.4-py3-none-manylinux_2_27_x86_64.whl 453611eb21a7c1f2c2156ed9f3a45b691deda0440ec550860290dc901af5b4c2
 WHEELS
 # cuDNN frontend 1.29+ unconditionally pulls the CUDA 13 CUTLASS extra.
 "$uv_path" --no-config pip install --python "$venv/bin/python" \
