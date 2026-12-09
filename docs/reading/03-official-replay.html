@@ -121,6 +121,17 @@ decoded = tokenizer.decode(generated, skip_special_tokens=False)</code></pre>
         <aside class="decision"><p><strong>先测内核再编整套依赖</strong>　兼容性问题可能落在编译工具链、链接阶段或驱动加载。直接编 xLLM 难以快速区分三者。针对 4090 的最小 kernel 最先暴露了静态库路径，修正后读取正常，所以下一步保留隔离工具链验证扩展和注意力后端。如果更完整的内核触发驱动错误，再回到各后端的能力要求定位。</p></aside>
         <p>下一层探针使用 PyTorch 2.11.0+cu128。在 GPU 上计算两个全为 1 的 256 × 256 BF16 矩阵的乘积。任一输出元素是 256 项 <code>1 × 1</code> 的和，首尾两个检查位置均读到 256。通过这一步后，仍需验证原生扩展与 FlashAttention 的 BF16 前向和反向，才进入五步训练试跑。</p>
         <p class="sources"><a href="evidence/torch-bf16-probe.json">BF16 矩阵乘法回执</a></p>
+        <h3>扩展可以导入，为什么还需要编译注意力</h3>
+        <p>xLLM 原生扩展在 PyTorch 2.11.0+cu128 中成功导入，FlashAttention 是独立扩展。它的安装器猜测有一个针对 Torch 2.11 的预编译包，实际连接在下载前被关闭。核对该发布的文件列表后，改用已校验的 2.8.3 源码包，并绕开猜测预编译包的分支。</p>
+        <pre tabindex="0"><code>if FORCE_BUILD:
+    return super().run()</code></pre>
+        <ol class="call-path">
+          <li><strong>第 480 行</strong>检查由 <code>FLASH_ATTENTION_FORCE_BUILD</code> 控制的布尔值。项目脚本把它设为 <code>TRUE</code>，同一段安装流程会进入上述分支。</li>
+          <li><strong>第 481 行</strong>直接进入父类的构建流程。后续猜测 wheel URL 的代码被跳过，构建目标改由本机 CUDA 工具链和当前 Torch ABI 决定。</li>
+        </ol>
+        <aside class="decision"><p><strong>按顺序确认三件事</strong>　先确认原生扩展能导入，再检查注意力 BF16 前向的形状和反向的有限梯度，最后运行五步训练。这样，整个训练若失败，可以先排除独立的内核与导入层问题。</p></aside>
+        <p class="sources"><a href="https://github.com/Dao-AILab/flash-attention/blob/060c9188beec3a8b62b33a3bfa6d5d2d44975fab/setup.py#L475-L505">FlashAttention 2.8.3 的 wheel 构建</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/6797d1620634c1d224ea9200d932241c6c26bf85/scripts/build-xllm.sh#L10-L41">实际构建与 GPU 检查脚本</a></p>
+
       </section>
     </article>
   </main>

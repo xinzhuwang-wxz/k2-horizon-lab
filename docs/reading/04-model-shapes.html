@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从锁定的 xLLM 配置和源码复算 K2-Horizon-0.9B 的张量形状、GQA 与参数量。">
+  <title>0.9B 怎样从源码算出来 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .model-schematic { display: block; width: 100%; max-width: 34rem; height: auto; margin: .25rem auto; }
+    .model-schematic .node { fill: var(--paper); stroke: var(--line); }
+    .model-schematic .bridge { fill: var(--accent-soft); stroke: var(--accent); }
+    .model-schematic .edge { fill: none; stroke: var(--accent); stroke-width: 1.8; }
+    .model-schematic .skip-edge { stroke-dasharray: 4 3; }
+    .model-schematic text { fill: var(--ink); font: 16px var(--sans); text-anchor: middle; dominant-baseline: central; }
+    .model-schematic .small { font-size: 13px; fill: var(--muted); }
+    @media (max-width: 530px) {
+      .model-count { min-width: 0; table-layout: fixed; font-size: .82rem; }
+      .model-count th, .model-count td { padding: .42rem .35rem; }
+      .model-count th:first-child { width: 21%; }
+      .model-count th:last-child { width: 32%; }
+      .model-count td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#build">构造配置</a>
+      <a href="#attention">注意力与张量形状</a>
+      <a href="#count">参数量验算</a>
+      <a href="#gate">试跑怎样验收</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 训练前的模型核查</p>
+        <h1>0.9B 怎样从源码算出来</h1>
+        <p class="lead">先从锁定的原生 xLLM 配方把一批 token 的形状和参数量算到底，再用试跑日志检查实际构造的模型。</p>
+      </header>
+      <section id="build">
+        <h2>训练入口实际构造哪一版</h2>
+        <p>如果只凭模型名称估显存，容易把 0.9B 当成完整参数量，也容易把残差宽度 1,536 直接除以 32 个查询头。锁定的原生代码显式指定了每头 64 维。报告表 1 同时列出 0.881B 主干和 1.078B 全模型，差值来自分开的输入嵌入与输出投影。</p>
+        <p class="sources"><a href="https://arxiv.org/html/2611.21003v1#S2.T1">官方报告表 1</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/78aadbb59cd1aabaf29f549a9f0d2bf119411ba8/config.json#L17-L23">预训练发布配置的维度</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/78aadbb59cd1aabaf29f549a9f0d2bf119411ba8/config.json#L60-L83">预训练发布配置的头数、RoPE、词表</a></p>
+        <h3>预置模型的四行定义</h3>
+        <p>原样节选 xLLM 固定提交中的 0.9B 预置，省略相邻型号。代码块可横向滚动。</p>
+        <pre tabindex="0"><code>ConfStore[&quot;k2-horizon-0.9B&quot;] = ModelConf(arch=&#x27;transformer&#x27;, num_layers=28, model_dim=1536,
+                                         num_heads=32, num_kv_heads=8, head_dim=64,
+                                         rope_base=500000, ffn_hidden_dim=5120, swiglu=True,
+                                         apply_rmsnorm=True, layernorm_num_groups=1, rmsnorm_eps=1e-6)</code></pre>
+        <ol class="call-path" start="226">
+          <li>注册模型名并指定 Transformer、28 层及 1,536 维的残差流。</li>
+          <li>显式设置 32 个 Q 头、8 个 KV 头和头宽 64。此处提供了 head dimension，模型基类中的默认整除分支不会触发。</li>
+          <li>设置 RoPE base 为 500,000，前馈中间宽度 5,120，并选择 SwiGLU。</li>
+          <li>使用一个归一化组的 RMSNorm，设置数值稳定项 <code>1e-6</code>。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L226-L229">预置定义</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/xllm.py#L31-L65">实际字段、默认回退和 dense 判断</a></p>
+        <p><code>--model</code> 选择上述预置。训练入口仍会把载入 tokenizer 后的词表长度写回模型配置，再调用 <code>build_model</code>。本地扫描固定预训练 tokenizer 的 JSON，基础词表和特殊 token 条目的 ID 并集有 64,256 个，范围为 0–64,255。实际构造时还应核对 xLLM 打印的 <code>#words</code> 和 BOS/EOS/PAD。</p>
+        <p>默认构造使用 FSDP2，按 <code>arch</code> 选到 <code>Transformer</code> 类并创建训练态模型。<code>num_experts=0</code> 让基类将 28 层全部视为 dense，构造器重复创建普通注意力与 FFN 块，最后接独立的输出层。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L240-L263">训练入口与词表覆盖</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/dataset_streamer/tokenizer/huggingface.py#L42-L60">tokenizer 长度与特殊 ID</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/build.py#L29-L57">模型与构造路径分派</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/build.py#L133-L151">FSDP2 构造</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L48-L68">嵌入、层栈与输出头</a></p>
+      </section>
+      <section id="attention">
+        <h2>形状跟着同一批 token 走</h2>
+        <p>从已核验的 BestFit 路径取一个推算例子，设 batch 为 1、序列长为 2,048。原生前向先用输入 ID 查嵌入得到 1,536 维残差流，再准备每层可共用的 RoPE 频率。下面的维度按模型并行大小和上下文并行大小均为 1 推算。</p>
+        <figure class="diagram">
+          <p class="diagram-head">一次单卡前向按张量流阅读</p>
+          <ol class="flow">
+            <li><strong>输入与嵌入</strong><span><code>[1, 2048]</code> → <code>[1, 2048, 1536]</code></span><br><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L115-L119">嵌入与频率</a></li>
+            <li><strong>Q、K、V 投影</strong><span>Q 为 <code>[1, 2048, 32, 64]</code>，K、V 各为 <code>[1, 2048, 8, 64]</code></span><br><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/causal_attention.py#L83-L98">拆头与 RoPE</a></li>
+            <li><strong>注意力与输出投影</strong><span>合并后的 Q 头方向有 2,048 维。输出投影回残差流的 1,536 维。</span><br><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/multihead_attention.py#L370-L387">注意力后半段</a></li>
+            <li><strong>SwiGLU 与回投影</strong><span>两个 5,120 维分支逐元素相乘，再降回 1,536 维。</span><br><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/normalized_feedforward_network.py#L105-L124">前馈网络</a></li>
+            <li><strong>下一层或输出头</strong><span>重复 28 层。输出头有 64,256 个词表项，训练分支返回逐位置损失。</span><br><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/blocks/llm_head.py#L67-L120">损失与 logits 分支</a></li>
+          </ol>
+          <figcaption>图按从左到右、从上到下阅读。方括号依次表示 batch、序列位置、头数、头宽。注意力投影的 2,048 维来自 32 × 64，恰好与本例中的 2,048 个序列位置同值，但出现在不同张量轴。</figcaption>
+        </figure>
+        <h3>三个投影和一次拆头</h3>
+        <p>这里的 <code>x</code> 是经过注意力输入归一化的残差流。节选投影语句，省略随后未启用的卷积、QK 归一化和输出门控分支。</p>
+        <pre tabindex="0"><code>xq = self.wq(x)
+xk = self.wk(x)
+xv = self.wv(x)</code></pre>
+        <ol class="call-path" start="322">
+          <li><code>wq</code> 把长度为 1,536 的每位置特征投影到 32 × 64 个查询分量。</li>
+          <li><code>wk</code> 只为 8 个组生成键，输出维度为 8 × 64。</li>
+          <li><code>wv</code> 以相同的 512 维宽度独立生成值。三个张量一起传给因果注意力。</li>
+        </ol>
+        <pre tabindex="0"><code>xq = rearrange(xq, &#x27;b l (h d) -&gt; b l h d&#x27;, h=self.n_heads)
+xk = rearrange(xk, &#x27;b l (k d) -&gt; b l k d&#x27;, k=self.n_kv_heads)
+xv = rearrange(xv, &#x27;b l (k d) -&gt; b l k d&#x27;, k=self.n_kv_heads)</code></pre>
+        <ol class="call-path" start="85">
+          <li>把 Q 的最后一维拆成 <code>[32, 64]</code>。</li>
+          <li>把 K 的最后一维拆成 <code>[8, 64]</code>。</li>
+          <li>V 与 K 同形状。分组查询注意力让 32 ÷ 8 = 4 个 Q 头共享一组 K/V。共享发生在注意力读取上，每个 Q 仍产生自己的 64 维结果。</li>
+        </ol>
+        <figure class="diagram">
+          <p class="diagram-head">4 个查询头共用一组 K/V</p>
+          <svg class="model-schematic" viewBox="0 0 480 157" role="img" aria-labelledby="gqa-title gqa-desc">
+            <title id="gqa-title">分组查询注意力的头对应关系</title>
+            <desc id="gqa-desc">Q0、Q1、Q2 和 Q3 四个查询头各自读取同一组 K0 与 V0。其余七组依此排列。</desc>
+            <defs><marker id="gqa-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path fill="#245947" d="M0 0L8 4L0 8Z"/></marker></defs>
+            <g>
+              <rect class="node" x="13" y="9" width="91" height="43" rx="5"/><text x="58" y="30">Q0 · 64</text>
+              <rect class="node" x="134" y="9" width="91" height="43" rx="5"/><text x="179" y="30">Q1 · 64</text>
+              <rect class="node" x="255" y="9" width="91" height="43" rx="5"/><text x="300" y="30">Q2 · 64</text>
+              <rect class="node" x="376" y="9" width="91" height="43" rx="5"/><text x="421" y="30">Q3 · 64</text>
+            </g>
+            <path class="edge" marker-end="url(#gqa-arrow)" d="M58 52 L197 101"/>
+            <path class="edge" marker-end="url(#gqa-arrow)" d="M179 52 L225 101"/>
+            <path class="edge" marker-end="url(#gqa-arrow)" d="M300 52 L255 101"/>
+            <path class="edge" marker-end="url(#gqa-arrow)" d="M421 52 L283 101"/>
+            <rect class="bridge" x="158" y="104" width="164" height="42" rx="5"/><text x="240" y="125">K0、V0 · 各 64</text>
+          </svg>
+          <figcaption>箭头指向查询会读取的 K/V。第 0 组对应 Q0–Q3，第 1 组对应 Q4–Q7，依次得到 8 组。四个输出仍独立，所以拼接后按 32 个查询头计宽度。常规后端显式重复 K/V 到查询头数，<code>flash</code> 分支直接传入 8 头 K/V。<a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/causal_attention.py#L118-L125">常规分组映射</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/causal_attention.py#L164-L180">FlashAttention 分支</a></figcaption>
+        </figure>
+        <p>后续对 Q/K 应用 RoPE，张量形状保持不变。<code>flash</code> 分支把拆好的 Q/K/V 交给 FlashAttention，输出沿查询头拼回 2,048 维，再由 <code>wo</code> 投影回 1,536 维并与残差相加。训练路径禁止传入 KV cache；原生推理若传入 cache，会更新 K/V 和已有长度。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/multihead_attention.py#L120-L150">无偏置的 Q/K/V 投影定义</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/multihead_attention.py#L317-L324">归一化后投影</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/causal_attention.py#L83-L120">拆头、旋转和 cache</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/causal_attention.py#L164-L180">FlashAttention 分派与合头</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L82-L113">训练与推理入口的 cache 约束</a></p>
+        <h3>前馈怎样接着更新同一份残差流</h3>
+        <p>普通块先执行 attention，再将其输出交给前馈网络。下面节选带归一化前馈的 SwiGLU 分支，省去普通 SiLU 的替代路径。</p>
+        <pre tabindex="0"><code>if self.swiglu:
+    hidden = F.silu(self.fc1(x)) * self.fc3(x)
+    hidden = memory_efficient_dropout(hidden, self.hidden_dropout, self.training)</code></pre>
+        <ol class="call-path" start="112">
+          <li>使用预置开启的 SwiGLU 分支。</li>
+          <li><code>fc1</code> 与 <code>fc3</code> 分别把每位置的 1,536 维向量投影到 5,120 维。第一个分支过 SiLU 后，与第二个分支逐元素相乘，仍为 5,120 维。</li>
+          <li>将中间结果交给 dropout。此后 <code>fc2</code> 回到 1,536 维，再汇入残差，可被下一层按相同形状接收。</li>
+        </ol>
+        <figure class="diagram">
+          <p class="diagram-head">单个 Block 中的两次残差相加</p>
+          <svg class="model-schematic" viewBox="0 0 480 250" role="img" aria-labelledby="block-title block-desc">
+            <title id="block-title">注意力与 SwiGLU 的残差流</title>
+            <desc id="block-desc">输入 x 先通过 RMSNorm 和注意力，并由旁路加回 x 得到 y。y 经 RMSNorm 后在两个前馈升维分支中分别投影。SiLU 分支与另一支相乘，经 fc2 降维，最后加回 y。</desc>
+            <defs><marker id="block-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path fill="#245947" d="M0 0L8 4L0 8Z"/></marker></defs>
+            <path class="edge" marker-end="url(#block-arrow)" d="M60 54H87"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M184 54H211"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M315 54H348"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M379 54H410"/>
+            <path class="edge skip-edge" marker-end="url(#block-arrow)" d="M35 37V14H364V37"/>
+            <rect class="node" x="11" y="38" width="49" height="32" rx="4"/><text x="35" y="54">x</text>
+            <rect class="node" x="89" y="38" width="95" height="32" rx="4"/><text x="136" y="54">RMSNorm</text>
+            <rect class="node" x="213" y="38" width="102" height="32" rx="4"/><text x="263" y="54">注意力 + wo</text>
+            <circle class="bridge" cx="364" cy="54" r="15"/><text x="364" y="53">+</text>
+            <rect class="node" x="412" y="38" width="49" height="32" rx="4"/><text x="437" y="54">y</text>
+            <text class="small" x="134" y="89">注意力子层相加前后均为 1,536 维</text>
+            <path class="edge" marker-end="url(#block-arrow)" d="M48 163H60"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M142 163H158V140H176"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M158 163V184H176"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M250 140H269L294 154"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M250 184H269L294 171"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M317 163H335"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M382 163H401"/>
+            <path class="edge" marker-end="url(#block-arrow)" d="M428 163H442"/>
+            <path class="edge skip-edge" marker-end="url(#block-arrow)" d="M30 180V223H414V179"/>
+            <rect class="node" x="11" y="147" width="37" height="32" rx="4"/><text x="29" y="163">y</text>
+            <rect class="node" x="62" y="147" width="80" height="32" rx="4"/><text x="102" y="163">RMSNorm</text>
+            <rect class="node" x="178" y="125" width="72" height="30" rx="4"/><text class="small" x="214" y="140">fc1 → SiLU</text>
+            <rect class="node" x="178" y="169" width="72" height="30" rx="4"/><text x="214" y="184">fc3</text>
+            <circle class="bridge" cx="304" cy="163" r="13"/><text x="304" y="162">×</text>
+            <rect class="node" x="337" y="147" width="45" height="32" rx="4"/><text x="359" y="163">fc2</text>
+            <circle class="bridge" cx="414" cy="163" r="13"/><text x="414" y="162">+</text>
+            <rect class="node" x="444" y="147" width="35" height="32" rx="4"/><text x="461" y="163">out</text>
+            <text class="small" x="226" y="111">两个 5,120 维分支</text>
+            <text class="small" x="322" y="205">降回 1,536 维</text>
+          </svg>
+          <figcaption>上半图把注意力子层的 <code>y</code> 交给下半图。虚线保存进入子层前的残差，绿色“+”是主分支回到 1,536 维后与该残差相加。绿色“×”发生在 5,120 维，两个分支逐位置逐元素相乘。为便于核对主干，图中未画 dropout。<a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/multihead_attention.py#L378-L387">注意力回投影和残差</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/normalized_feedforward_network.py#L105-L124">前馈分支与残差</a></figcaption>
+        </figure>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/blocks/mha_ffn.py#L153-L159">注意力后接 FFN</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/normalized_feedforward_network.py#L62-L88">三个无偏置矩阵</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/normalized_feedforward_network.py#L101-L124">RMSNorm、门控、回投影和残差</a></p>
+      </section>
+      <section id="count">
+        <h2>把报告里的 0.881B 和 1.078B 算出来</h2>
+        <p>一张无偏置的线性权重有<strong>输入维数 × 输出维数</strong>个元素。下表逐块相加。依据这份预置及锁定版本的默认值，关闭了 QK 额外归一化、注意力门控和 QKV 卷积，普通残差连接也没有参数。</p>
+        <div class="table-wrap" role="region" aria-label="0.9B 参数量逐项验算" tabindex="0">
+          <table class="model-count">
+            <caption>由源码形状推算，单位为参数个数</caption>
+            <thead><tr><th scope="col">计数范围</th><th scope="col">计算过程</th><th scope="col">参数量</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">单层注意力</th><td>Q 与 O 各为 1,536 × 2,048，K 与 V 各为 1,536 × 512</td><td>7,864,320</td></tr>
+              <tr><th scope="row">单层 FFN</th><td>两个升维、一个降维，各有 1,536 × 5,120 个元素</td><td>23,592,960</td></tr>
+              <tr><th scope="row">单层归一化</th><td>注意力和 FFN 各有一组 1,536 维仿射缩放</td><td>3,072</td></tr>
+              <tr><th scope="row">主干</th><td>28 × (7,864,320 + 23,592,960 + 3,072) + 1,536 个最终 norm 参数</td><td>880,891,392</td></tr>
+              <tr><th scope="row">词表两端</th><td>嵌入和输出投影各 64,256 × 1,536，分别持有权重</td><td>197,394,432</td></tr>
+              <tr><th scope="row">总计</th><td>主干加词表两端</td><td><strong>1,078,285,824</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>源码中的 <code>mha_num_params()</code> 和 <code>ffn_num_params()</code> 分别核算每层的组成。整模型从输出头的计数起步，累加 28 次块计数。它的 <code>embed_params</code> 口径包含词表的两端，最终 norm 归入主干。总数四舍五入到十亿单位的三位小数后复现表 1。</p>
+        <aside class="decision"><p><strong>用下载文件独立复核。</strong>　解析已校验的官方发布 safetensors 文件头，读到 255 个 BF16 张量。将每个张量的维度相乘再累加，得到 1,078,285,824 个存储值，与静态推算吻合。其中 Q 投影的权重是 <code>[2048, 1536]</code>，K、V 各是 <code>[512, 1536]</code>。这里计数的是官方发布文件的存储张量，新训练依然需要独立核对。</p><p class="sources"><a href="evidence/official-weight-shapes.json">发布权重文件头的实测回执</a></p></aside>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/blocks/mha_ffn.py#L204-L232">核算注意力和前馈矩阵</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/blocks/llm_head.py#L122-L128">词表两端和最终归一化</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/xllm.py#L150-L157">整模型合计</a> · <a href="https://arxiv.org/html/2611.21003v1#S2.T1">官方计数口径</a></p>
+      </section>
+      <section id="gate">
+        <h2>首个 GPU 步之前，先核对哪些数</h2>
+        <aside class="decision"><p><strong>先测模型是否构造对了，再看 loss。</strong>　随机初始化的 loss 本来就会波动，训练启动阶段的参数和词表日志更容易判断配置偏差。约 0.881B 首先核对是否打印的是主干口径。全模型差约 98.7M 时先检查是否只计了一张词表矩阵或启用了权重共享。每多一层预计多约 31.46M，词表每多一项预计增加 3,072 个参数。发现不符就先看生效配置和权重形状，再继续五步试跑。</p></aside>
+        <p>xLLM 在进入训练循环前会打印由实际张量统计的总数，并输出模型自己的结构计数。两者都应与这里的静态推算核对。相同参数量也可以加载已有权重，因此随机初始化还要核实输出目录为空、未指定基础 checkpoint，并检查实际启动日志。</p>
+        <p>预训练权重的固定 HF 配置使用 8,192 的位置范围和普通 RoPE。前一篇回放的发布权重用 131,072 和 YaRN。它们的头数和 FFN 宽度一致，也能有同样的参数量。长上下文能力、加载路径和真实 GPU 峰值分别需要自己的回执。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L255-L273">构造并打印两种计数</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/utils.py#L183-L195">实际张量计数</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/config.json#L63-L87">发布权重的 YaRN 配置</a> · <a href="01-baseline.html#next">训练前的验收条件</a></p>
+        <p>批次张量形状来自源码推算，参数总数另由官方权重文件头验证。五步试跑的损失、吞吐与显存留待实测日志确认。</p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="03-official-replay.html">上一篇 · 官方权重回放</a></footer>
+</body>
+</html>

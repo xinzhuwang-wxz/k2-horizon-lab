@@ -98,6 +98,18 @@ ls -d /usr/local/cuda*</code></pre></details>
           <li><strong>计算损失并更新。</strong> 输出头训练路径接收目标和掩码，返回逐位置损失。单卡上，训练循环把它们加总后除以有效位置数加 <code>1e-6</code>。例如三个有效位置的损失为 0.2、0.5、0.8，另一个位置被掩码，则分子是 1.5，分母约是 3，日志中的平均损失约是 0.5。接下来反向传播、裁剪梯度、更新优化器和调度器。无目标的推理路径返回 logits。<div class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/blocks/llm_head.py#L67-L120">输出头</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L451-L480">归一化与梯度</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L507-L520">更新顺序</a></div></li>
           <li><strong>保存并复原状态。</strong> 检查点同时保存模型、优化器和训练状态。启动时先在输出目录寻找已有检查点，找到便恢复训练状态，其中包含调度器位置和数据加载器游标。未找到时还会看 <code>base_model_dir</code>。因此从零起跑用空输出目录且不指定 base checkpoint，续跑时才指向本次的产物，并验证步数确实继续前进。<div class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L327-L375">加载与恢复</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L154-L213">调度器与数据游标</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L668-L689">落盘路径</a></div></li>
         </ol>
+        <figure class="diagram">
+          <p class="diagram-head">检查点保存三路状态，按从左到右、从上到下阅读</p>
+          <ol class="flow" aria-label="检查点写出的三类状态">
+            <li><strong>写出模型</strong><span>当前分片参数，决定从哪里继续学习</span></li>
+            <li><strong>写出优化器</strong><span>AdamW 的历史矩估计，决定下一次参数更新</span></li>
+            <li><strong>写出训练状态</strong><span>学习率位置、步数与数据迭代器状态</span></li>
+            <li><strong>恢复模型</strong><span>重建结构后装入相同分片</span></li>
+            <li><strong>恢复优化器</strong><span>为同一组参数重新关联历史状态</span></li>
+            <li><strong>恢复进度</strong><span>恢复学习率位置并让数据迭代器从保存处接着取样</span></li>
+          </ol>
+          <figcaption>这是源码示意。存在模型文件只能验证第一路产物。实际续跑还要在日志中查到优化器和训练状态恢复，并核对下一步的步号、学习率和数据口径。<a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L677-L689">三类状态写出</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L329-L353">三路加载</a></figcaption>
+        </figure>
         <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/README.md#L132-L169">上游单卡 Quick Start</a></p>
       </section>
 
