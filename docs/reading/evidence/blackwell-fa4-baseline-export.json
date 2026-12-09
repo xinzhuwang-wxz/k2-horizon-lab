@@ -1,0 +1,150 @@
+{
+  "observed_date": "2026-12-09",
+  "parent_run": "gpu0-baseline",
+  "parent_step": 100,
+  "hardware": "Blackwell RTX PRO 6000",
+  "backend": "FlashAttention 4",
+  "context": 2048,
+  "xbridges_commit": "8b3874ff649e8eb7f968918b1e0afc2280cbeda4",
+  "artifact_path": "models/gpu0-fa4-baseline-hf",
+  "sha256_list_sha256": "fc441cc537ff389d1012a551b9ea40ce46fb219c738f7ed51cb458c5616a0b1d",
+  "files": {
+    "./config.json": {
+      "sha256": "f802a8221ead72ade53e004e321bc2a32e161c359a397705bf85569f8f35a31b",
+      "bytes": 1715
+    },
+    "./configuration_k2_horizon.py": {
+      "sha256": "e280fbd000090b56f6874336d292cb2a4979098727ce2f400d3003271a037c6f",
+      "bytes": 3736
+    },
+    "./model-00001-of-00028.safetensors": {
+      "sha256": "1f786487d3826c9d73e3ada644d33ff581c1225f04de8ce857b6468a30d1db2f",
+      "bytes": 62921736
+    },
+    "./model-00002-of-00028.safetensors": {
+      "sha256": "dee59b165a826ef9ffc6109f4e70eea46f33532cc18378d002c3601933cd9be1",
+      "bytes": 62921736
+    },
+    "./model-00003-of-00028.safetensors": {
+      "sha256": "c311ca407b28f5c49ded53959287b08f9cf50fcd03e2eace0ee1c68309159afd",
+      "bytes": 62921736
+    },
+    "./model-00004-of-00028.safetensors": {
+      "sha256": "82629f711fd0fb77511751197032257d12341c1718a153c66300b7961aab008b",
+      "bytes": 62921736
+    },
+    "./model-00005-of-00028.safetensors": {
+      "sha256": "1cc431128aaf36108910e48603a789ff6abe997e87bafc274b676835c281c450",
+      "bytes": 62921736
+    },
+    "./model-00006-of-00028.safetensors": {
+      "sha256": "5ef5a1170fff55d3a77260de59004d8dfc3bc49f3ffa06b444e419883af6f5d5",
+      "bytes": 62921736
+    },
+    "./model-00007-of-00028.safetensors": {
+      "sha256": "1daca0c33bd45e33dfb0c3dd86e9d70e721b13fb203aadec7856a06b1d0b6cf1",
+      "bytes": 62921736
+    },
+    "./model-00008-of-00028.safetensors": {
+      "sha256": "cdd369c90f80ab620e4a73ed8c5f7279a70d29f8e5176fbbc1a1b3d2073080e8",
+      "bytes": 62921736
+    },
+    "./model-00009-of-00028.safetensors": {
+      "sha256": "e1fa060fec9561848fa595f750d887aa74bb500d54570947b2dbc39413b0d934",
+      "bytes": 62921736
+    },
+    "./model-00010-of-00028.safetensors": {
+      "sha256": "bc6f78e62eb31a92472263aec743b2fad7a96e1a5b33792f57ab36d644f2b5bd",
+      "bytes": 62921736
+    },
+    "./model-00011-of-00028.safetensors": {
+      "sha256": "856f40203a9494117bdd7b8706198fc6b9eb4121bf1583920f0717fae0506890",
+      "bytes": 62921744
+    },
+    "./model-00012-of-00028.safetensors": {
+      "sha256": "35c316df1075d85288e59d7f9ab301096005c413f9ca27941cec5f3728881f68",
+      "bytes": 62921744
+    },
+    "./model-00013-of-00028.safetensors": {
+      "sha256": "7f06c89e72934b8c7c03172adfd9632dc7422195b88bdd18f21ebbdb3ec80222",
+      "bytes": 62921744
+    },
+    "./model-00014-of-00028.safetensors": {
+      "sha256": "e39cc3d608007336eed83253ab36abd89d16caa842c3f0c61a7087304d80d3b7",
+      "bytes": 62921744
+    },
+    "./model-00015-of-00028.safetensors": {
+      "sha256": "a89a537d1ba1ac828099d425eee328c4299f51d3c6cfef6839a7be0230bdf41b",
+      "bytes": 62921744
+    },
+    "./model-00016-of-00028.safetensors": {
+      "sha256": "964a6338f3ec5565a5146010ca9fad0b3e98b1ff58f943c7c4ebea968c8d97c5",
+      "bytes": 62921744
+    },
+    "./model-00017-of-00028.safetensors": {
+      "sha256": "c65781f6580d00cf038b41b25e803525292bd6cf3e1927af68f1b6024d92344c",
+      "bytes": 62921744
+    },
+    "./model-00018-of-00028.safetensors": {
+      "sha256": "b33c3c66fd147d2bddcf262f802ff8464a3d1e190836bfa007f184b754bdff65",
+      "bytes": 62921744
+    },
+    "./model-00019-of-00028.safetensors": {
+      "sha256": "4b9c903bbca00b05e99085b00cd24cbf23274b6c34eb7a9b8d1221bca3ab062a",
+      "bytes": 62921744
+    },
+    "./model-00020-of-00028.safetensors": {
+      "sha256": "3e29b57850560f5a910e1b19a30a718f3ba94d23124754b227dbe8d925db18fc",
+      "bytes": 62921744
+    },
+    "./model-00021-of-00028.safetensors": {
+      "sha256": "c95431bf099894d40befedbff759641f89e3808b008783b3c1de4ee3879c89dc",
+      "bytes": 62921744
+    },
+    "./model-00022-of-00028.safetensors": {
+      "sha256": "70d602f80d7e31269bc88fbff199f98149b5b815f371f7d4874d61a94568c377",
+      "bytes": 62921744
+    },
+    "./model-00023-of-00028.safetensors": {
+      "sha256": "93b12d8c5da71dc23ddd262a119d48b126152a01366017a6995a4747adc6101e",
+      "bytes": 62921744
+    },
+    "./model-00024-of-00028.safetensors": {
+      "sha256": "e24ce206756439710c1602588b9aadb345f2cfc77dbbcaf1f85aa6d9eac31d29",
+      "bytes": 62921744
+    },
+    "./model-00025-of-00028.safetensors": {
+      "sha256": "0586befa30db2d600b7d6f38718b5392338206d6b8bf0964f80e6e799294afdb",
+      "bytes": 62921744
+    },
+    "./model-00026-of-00028.safetensors": {
+      "sha256": "6f46d80761b2f1f4bc4d67119e82c21215f4194589dba60e7df70e41b6fbe46c",
+      "bytes": 62921744
+    },
+    "./model-00027-of-00028.safetensors": {
+      "sha256": "96d5a155f8c5bcf6a37e8e4f716d590565d624e91af46cdce1d650b3437e2951",
+      "bytes": 62921744
+    },
+    "./model-00028-of-00028.safetensors": {
+      "sha256": "c2ee1b46dced4d098c5c581859a2a5e2fe93579c72bdcdcb56ae67c43898de19",
+      "bytes": 457713984
+    },
+    "./model.safetensors.index.json": {
+      "sha256": "e76308ab4b5b83bea3e09eba0f69067d2e2564ef05390193bef53008c95b2749",
+      "bytes": 22008
+    },
+    "./modeling_k2_horizon.py": {
+      "sha256": "fb09e010956bd51cfa7d4055b4381cff34c9e06164066b49e3546f38b2e6242f",
+      "bytes": 49535
+    },
+    "./tokenizer.json": {
+      "sha256": "66e94da7a0fe737128ae136e76d752ba3b3432b4c96f814601c17f8243e4d61c",
+      "bytes": 4948337
+    },
+    "./tokenizer_config.json": {
+      "sha256": "b7bd03a92cb9314670014f55cab3c1e816a889eebb913faaca175c95c4e6eaab",
+      "bytes": 284
+    }
+  },
+  "scope": "A real BF16 export from the completed, random-initialized 100-step FA4 run. All manifest files passed local SHA-256 verification. Generation and API deployment require a separate test."
+}

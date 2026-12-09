@@ -1,0 +1,12 @@
+{
+  "observed_date": "2026-12-09",
+  "source_receipt": "merge-prefix-cli-replay.json",
+  "verification": "Read the preserved replay safetensors header and SHA-256 hash its BF16 tensor payload after the AutoDL reboot.",
+  "tensor": "lm_head.weight",
+  "dtype": "BF16",
+  "shape": [1048576],
+  "payload_bytes": 2097152,
+  "payload_sha256": "bddddf3f2f06c6102a1f5f6d34f0b6563170bf9a0856b5b167fe9f66134fd8b2",
+  "matches_pre_reboot_prefix_receipt": true,
+  "scope": "Durability of the previously verified one-tensor CPU merge fixture. Complete expert model downloads and whole-model merge were not revalidated."
+}

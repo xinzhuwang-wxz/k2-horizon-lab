@@ -1,0 +1,218 @@
+{
+  "date": "2026-12-09",
+  "run_id": "gpu0-pilot",
+  "scope": "Paired five-step random-init diagnostic on one SM120 GPU. Both start fresh with the same preset, seed, data path, tokenizer, loader, batch, optimizer and scheduler. Only the configured attention backend differs; dtype BF16, lazy runtime kernel startup and CUDA memory sampling confound speed. This is neither a throughput benchmark nor the 100-step baseline.",
+  "same_config_checked": [
+    "seed",
+    "steps",
+    "seq_len",
+    "batch_size",
+    "dtype",
+    "data",
+    "tokenizer",
+    "dataloader",
+    "optim",
+    "context_parallel_size",
+    "model_parallel_size",
+    "dump_freq",
+    "log_freq",
+    "eval_freq",
+    "model except causal_attn_backend"
+  ],
+  "upstream_commit": "023d5e09652f3d89b2801a8d2879ce553e171024",
+  "device_probe": {
+    "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "compute_capability": [
+      12,
+      0
+    ],
+    "torch": "2.12.1+cu130",
+    "backend": "flash",
+    "flash_attn_4": "4.0.0b42",
+    "q_shape": [
+      1,
+      2048,
+      32,
+      64
+    ],
+    "kv_shape": [
+      1,
+      2048,
+      8,
+      64
+    ],
+    "dtype": "BF16",
+    "packed_offsets": [
+      0,
+      1024,
+      2048
+    ],
+    "finite_forward": true,
+    "finite_gradients": true
+  },
+  "driver": "595.112.13",
+  "cuda_compiler": "13.0.88",
+  "data_sha256": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87",
+  "tokenizer_sha256": "d0c0e5931e8bd958338ae98147470d931132e626d73af52f72589d296ee53b54",
+  "config": {
+    "sequence_length": 2048,
+    "batch_size": 1,
+    "seed": 1,
+    "dtype": "bf16",
+    "chunk_size": 1024,
+    "warmup_steps": 2,
+    "optimizer": "adamw",
+    "steps": 5
+  },
+  "paired_steps": [
+    {
+      "step": 1,
+      "swift": {
+        "step": 1,
+        "supervised_targets": 2039,
+        "loss_per_target": 11.515853881835938,
+        "gradient_l2_before_clipping": 18.519357681274414,
+        "learning_rate_after_scheduler_step": 0.00050005,
+        "padding_ratio": 0.00341796875,
+        "truncation_ratio": 0.0,
+        "gpu_memory_sample_gib": 24.6,
+        "update_wall_seconds_from_log_rounded": 7.02,
+        "supplied_positions_per_second": 291.64213071226936
+      },
+      "flash": {
+        "step": 1,
+        "supervised_targets": 2039,
+        "loss_per_target": 11.515642166137695,
+        "gradient_l2_before_clipping": 18.52276039123535,
+        "learning_rate_after_scheduler_step": 0.00050005,
+        "padding_ratio": 0.00341796875,
+        "truncation_ratio": 0.0,
+        "gpu_memory_sample_gib": 23.6,
+        "update_wall_seconds_from_log_rounded": 14.63,
+        "supplied_positions_per_second": 139.94601328063007
+      }
+    },
+    {
+      "step": 2,
+      "swift": {
+        "step": 2,
+        "supervised_targets": 2046,
+        "loss_per_target": 11.571619987487793,
+        "gradient_l2_before_clipping": 22.85955238342285,
+        "learning_rate_after_scheduler_step": 0.001,
+        "padding_ratio": 0.00048828125,
+        "truncation_ratio": 0.0,
+        "gpu_memory_sample_gib": 31.0,
+        "update_wall_seconds_from_log_rounded": 0.4,
+        "supplied_positions_per_second": 5147.506693176838
+      },
+      "flash": {
+        "step": 2,
+        "supervised_targets": 2046,
+        "loss_per_target": 11.571916580200195,
+        "gradient_l2_before_clipping": 22.868635177612305,
+        "learning_rate_after_scheduler_step": 0.001,
+        "padding_ratio": 0.00048828125,
+        "truncation_ratio": 0.0,
+        "gpu_memory_sample_gib": 24.0,
+        "update_wall_seconds_from_log_rounded": 0.37,
+        "supplied_positions_per_second": 5534.538631452187
+      }
+    },
+    {
+      "step": 3,
+      "swift": {
+        "step": 3,
+        "supervised_targets": 2036,
+        "loss_per_target": 13.964665412902832,
+        "gradient_l2_before_clipping": 378.8135986328125,
+        "learning_rate_after_scheduler_step": 0.001,
+        "padding_ratio": 0.00537109375,
+        "truncation_ratio": 0.0,
+        "gpu_memory_sample_gib": 31.0,
+        "update_wall_seconds_from_log_rounded": 0.41,
+        "supplied_positions_per_second": 4940.550939348127
+      },
+      "flash": {
+        "step": 3,
+        "supervised_targets": 2036,
+        "loss_per_target": 13.96220588684082,
+        "gradient_l2_before_clipping": 379.0755615234375,
+        "learning_rate_after_scheduler_step": 0.001,
+        "padding_ratio": 0.00537109375,
+        "truncation_ratio": 0.0,
+        "gpu_memory_sample_gib": 24.0,
+        "update_wall_seconds_from_log_rounded": 0.35,
+        "supplied_positions_per_second": 5826.638687611395
+      }
+    },
+    {
+      "step": 4,
+      "swift": {
+        "step": 4,
+        "supervised_targets": 2048,
+        "loss_per_target": 10.336137771606445,
+        "gradient_l2_before_clipping": 17.684816360473633,
+        "learning_rate_after_scheduler_step": 0.001,
+        "padding_ratio": 0.0,
+        "truncation_ratio": 1.0,
+        "gpu_memory_sample_gib": 31.0,
+        "update_wall_seconds_from_log_rounded": 0.45,
+        "supplied_positions_per_second": 4576.569683413165
+      },
+      "flash": {
+        "step": 4,
+        "supervised_targets": 2048,
+        "loss_per_target": 10.338299751281738,
+        "gradient_l2_before_clipping": 17.528640747070312,
+        "learning_rate_after_scheduler_step": 0.001,
+        "padding_ratio": 0.0,
+        "truncation_ratio": 1.0,
+        "gpu_memory_sample_gib": 24.0,
+        "update_wall_seconds_from_log_rounded": 0.33,
+        "supplied_positions_per_second": 6288.846099683244
+      }
+    },
+    {
+      "step": 5,
+      "swift": {
+        "step": 5,
+        "supervised_targets": 2048,
+        "loss_per_target": 14.452892303466797,
+        "gradient_l2_before_clipping": 16.823028564453125,
+        "learning_rate_after_scheduler_step": 0.001,
+        "padding_ratio": 0.0,
+        "truncation_ratio": 1.0,
+        "gpu_memory_sample_gib": 31.0,
+        "update_wall_seconds_from_log_rounded": 0.33,
+        "supplied_positions_per_second": 6249.319474877316
+      },
+      "flash": {
+        "step": 5,
+        "supervised_targets": 2048,
+        "loss_per_target": 14.502464294433594,
+        "gradient_l2_before_clipping": 12.510228157043457,
+        "learning_rate_after_scheduler_step": 0.001,
+        "padding_ratio": 0.0,
+        "truncation_ratio": 1.0,
+        "gpu_memory_sample_gib": 24.0,
+        "update_wall_seconds_from_log_rounded": 0.33,
+        "supplied_positions_per_second": 6196.957988440437
+      }
+    }
+  ],
+  "supervised_targets_total_each": 10217,
+  "flash_checkpoint": {
+    "step": 5,
+    "complete": true,
+    "bytes_total": 12940187731,
+    "files": {
+      "config.json": 6476,
+      "optimizer.tp00/optim000000.pt": 8626566323,
+      "sharded_model.tp00/.metadata": 63100,
+      "sharded_model.tp00/__0_0.distcp": 4313545431,
+      "training_state/training_state.000000.pth": 6401
+    },
+    "saved_config_sha256": "ffd02c48fbce09ec44f3c9e2f0fcbb0683e6fd875466172dd52f00dcf50025e9"
+  }
+}

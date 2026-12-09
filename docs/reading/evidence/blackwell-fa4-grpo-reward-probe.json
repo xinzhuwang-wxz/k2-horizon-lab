@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-09",
+  "run_id": "gpu1-grpo-fa4-math-variance",
+  "artifact": "models/gpu0-fa4-baseline-hf",
+  "sha256_list_sha256": "fc441cc537ff389d1012a551b9ea40ce46fb219c738f7ed51cb458c5616a0b1d",
+  "model_stage": "random-init FA4 100-step",
+  "protocol": {
+    "domain": "math",
+    "group_size": 4,
+    "max_groups": 3,
+    "max_new_tokens": 32,
+    "mode": "probe_only"
+  },
+  "summary": {
+    "status": "probe_only",
+    "groups_observed": 3,
+    "groups_informative": 0,
+    "optimizer_updates": 0,
+    "updates_with_nonzero_weight_probe_delta": 0,
+    "train_sample_reward_mean": 0.0,
+    "heldout_before": 0.0,
+    "heldout_after": null,
+    "saved_checkpoint": null
+  },
+  "groups": [
+    {
+      "group": 1,
+      "case": "math-train-08",
+      "informative": false,
+      "reward_mean": 0.0,
+      "reward_std_population": 0.0
+    },
+    {
+      "group": 2,
+      "case": "math-train-12",
+      "informative": false,
+      "reward_mean": 0.0,
+      "reward_std_population": 0.0
+    },
+    {
+      "group": 3,
+      "case": "math-train-01",
+      "informative": false,
+      "reward_mean": 0.0,
+      "reward_std_population": 0.0
+    }
+  ],
+  "scope": "Actual sampled math reward-variance probe on GPU1, intentionally without optimizer. Zero within-group reward signal here does not establish that all tasks or sampling policies fail."
+}
