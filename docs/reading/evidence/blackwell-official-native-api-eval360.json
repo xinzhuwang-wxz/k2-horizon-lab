@@ -1,0 +1,169 @@
+{
+  "date": "2026-12-09",
+  "hardware": "Blackwell RTX PRO 6000 GPU1",
+  "runtime": "SGLang 1.0.0, torch 2.14.1+cu130, BF16, TP1, torch_native, loopback",
+  "checkpoint": "6b4f28e81b8a77c8b44465a93a452eea198d4ceb",
+  "reference_eval360_revision": "30e14ec1d4127dcaf8e07317968c7aee3d313601",
+  "fixture_sha256": "440b021be55323552172ed252cfabf30e4340735181e3c106b039c0945f3f54d",
+  "request": {
+    "endpoint": "/v1/chat/completions",
+    "max_output_tokens": 256,
+    "parallel_requests": 4,
+    "model_type": "instruct"
+  },
+  "runtime_model_overrides": {},
+  "http_probe": {
+    "health_success": true,
+    "models": {
+      "id": "k2-official",
+      "object": "model",
+      "created": 1796792711,
+      "owned_by": "sglang",
+      "root": "k2-official",
+      "parent": null,
+      "max_model_len": 4096
+    },
+    "generation": {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "\nThe capital of France is Paris.",
+        "reasoning_content": "The user asks: \"In one sentence, what is the capital of France?\" The answer: Paris. So one sentence: \"The capital of France is Paris.\" That's it.\n"
+      },
+      "logprobs": null,
+      "finish_reason": "stop",
+      "matched_stop": 64019
+    },
+    "usage": {
+      "prompt_tokens": 22,
+      "total_tokens": 69,
+      "completion_tokens": 47,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 38,
+      "completion_tokens_details": {
+        "reasoning_tokens": 38
+      }
+    }
+  },
+  "summary": {
+    "protocol": "local-arithmetic-smoke-v1",
+    "samples": 12,
+    "eval360_correct": 10,
+    "eval360_accuracy": 0.8333333333333334,
+    "truncated": 10,
+    "correct_excluding_truncations": 2,
+    "grades_file": "results/k2-official/k2_arithmetic_smoke_v1_grades.jsonl"
+  },
+  "rows": [
+    {
+      "id": "arith-01",
+      "expected": "45",
+      "generated_tokens": 221,
+      "finish_reason": "stop",
+      "scorer_correct": true,
+      "complete_and_correct": true,
+      "generation_excerpt": "\n\\[\n\\boxed{45}\n\\]"
+    },
+    {
+      "id": "arith-03",
+      "expected": "13",
+      "generated_tokens": 230,
+      "finish_reason": "stop",
+      "scorer_correct": true,
+      "complete_and_correct": true,
+      "generation_excerpt": "\n\\boxed{13}"
+    },
+    {
+      "id": "arith-04",
+      "expected": "180",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": true,
+      "complete_and_correct": false,
+      "generation_excerpt": "liters in the tank (i.e., the amount currently filled). So answer: \\boxed{180}.\n\nBut maybe they want the capacity? The phrase \"How many liters are in the tank?\" could be ambiguous:"
+    },
+    {
+      "id": "arith-02",
+      "expected": "65",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": true,
+      "complete_and_correct": false,
+      "generation_excerpt": "contains 12 pencils. So total pencils = 7*12 = 84. She gives away 19 pencils. So remaining = 84 - 19 = 65. So answer: \\boxed{65.\n\nThus final answer: \\boxed{65.\n\nBut maybe they want"
+    },
+    {
+      "id": "arith-05",
+      "expected": "60",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "\n\\boxed"
+    },
+    {
+      "id": "arith-06",
+      "expected": "18",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": true,
+      "complete_and_correct": false,
+      "generation_excerpt": "re cards, Ben's count might also increase? No, only Ada receives. So answer 18.\n\nBut maybe they want difference: Ben now has 48, Ada now has 30, difference = 18.\n\nThus answer: \\box"
+    },
+    {
+      "id": "arith-07",
+      "expected": "45",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": true,
+      "complete_and_correct": false,
+      "generation_excerpt": "s = 2 + 0.5 = 2.5. Multiply: 18 * 2.5 = 45. Yes.\n\nThus final answer: \\boxed{45.\n\nBut maybe they want to show steps: distance = speed * time = 18 km/h * 2.5 h = 45 km.\n\nThus answer:"
+    },
+    {
+      "id": "arith-08",
+      "expected": "112",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": true,
+      "complete_and_correct": false,
+      "generation_excerpt": "+8) = 2*22 = 44, correct. So area = 14*8 = 112.\n\nThus answer: \\boxed{112.\n\nBut maybe they want to confirm: The rectangle is 14 cm long, perimeter 44 cm. So width = (P/2) - length ="
+    },
+    {
+      "id": "arith-09",
+      "expected": "2",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "floors from floor 6 means you go to floor 6 - 9 = -3, but then you might wrap around? Or maybe they treat floors as positive numbers and moving down reduces the number, but you can"
+    },
+    {
+      "id": "arith-10",
+      "expected": "12",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": true,
+      "complete_and_correct": false,
+      "generation_excerpt": "e weight of the bolts inside. So the jar's weight when empty is 31 grams. When it contains 16 bolts, the total weight is 223 grams. So the weight contributed by the bolts is 223 - "
+    },
+    {
+      "id": "arith-11",
+      "expected": "57",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": true,
+      "complete_and_correct": false,
+      "generation_excerpt": "ct 183 = 57. Yes.\n\nThus answer: \\boxed{57.\n\nBut maybe they want to consider that they hand out 183 notebooks from the total, but maybe they hand out from the cartons? But same.\n\nTh"
+    },
+    {
+      "id": "arith-12",
+      "expected": "20",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": true,
+      "complete_and_correct": false,
+      "generation_excerpt": " call it x. Then sum of known three numbers plus x = 68. Compute sum of known three: 9 + 16 + 23 = 48? Let's compute: 9+16=25, +23=48. Yes sum = 48. So 48 + x = 68 => x = 68 - 48 ="
+    }
+  ],
+  "scope": "Actual native API and Eval360 run on fixed 12-item arithmetic suite. Not the official benchmark protocol.",
+  "reasoning_parser": "k2_horizon"
+}

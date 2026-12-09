@@ -2,11 +2,12 @@
   "date": "2026-12-09",
   "hardware": "GPU1 on the two-card Blackwell host",
   "state": {
-    "remote_install": "Isolated serving-env received the verified native SGLang 1.0.0 and uv 0.13.13 wheels. Huawei-only stable dependency installation last reported package downloads and an approximately 1.9 GiB UV cache. No SGLang GPU startup receipt or API response was observed.",
+    "remote_install": "Native SGLang 1.0.0 installed with Torch 2.14.1+cu130 and completed the GPU1 BF16 probe. The exact staged cuDNN and cuSOLVER wheels passed SHA-256 verification. Selected runtime uses ninja 1.13.2 from the serving environment.",
     "swift_checkpoint": "GPU0's exported five-step Swift pilot has an on-disk SHA256SUMS manifest. GPU1 must recheck the complete directory before loading it.",
-    "official_checkpoint": "The pinned main shard's target SHA-256 is 6392cc67c8dcc7aef1575f94ecdf3c7113b7d0e8f4e7058c4c3c74d4d876c365. Partial staged transfers exist. The full 2156600968-byte shard was not verified.",
-    "connectivity": "Shared SSH multiplexing disconnected during transfer. Remote access could not be re-established in the observed checks. No serving process was started.",
-    "gpu_ownership": "Manual GPU1 startup only after explicit handoff from the other active GPU1 probe. Automatic startup waiter was stopped."
+    "official_checkpoint": "The full 2156600968-byte official main shard now matches SHA-256 6392cc67c8dcc7aef1575f94ecdf3c7113b7d0e8f4e7058c4c3c74d4d876c365. See blackwell-serving-transfer-recovery.json. The official native chat and same 12-item evaluation are recorded in blackwell-official-native-api-eval360.json.",
+    "connectivity": "The original connection disconnected during transfer. The authenticated master was restored after the instance restart, and the serialized relay completed.",
+    "gpu_ownership": "The trained service completed evaluation and was stopped before loading official on GPU1. The official native service is listening on loopback 30100 at the time of validation.",
+    "fa4_checkpoint": "The 100-step FA4 export passed immutable file checks. Native startup and completions worked with a runtime rope_head_dim=64 override. See blackwell-fa4-native-api-eval360.json."
   },
   "commands": [
     {
@@ -22,19 +23,13 @@
     {
       "step": "Resume installation only if the existing installer stopped",
       "run_on": "remote lab",
-      "command": "K2_SERVING_INDEX=https://repo.huaweicloud.com/repository/pypi/simple K2_SERVING_PYPI_FALLBACK=0 UV_HTTP_TIMEOUT=40 bash blackwell-serving.sh \"$PWD\" install"
+      "command": "K2_SERVING_INDEX=https://repo.huaweicloud.com/repository/pypi/simple K2_SERVING_PYPI_FALLBACK=0 UV_HTTP_TIMEOUT=150 UV_CONCURRENT_DOWNLOADS=8 bash blackwell-serving.sh \"$PWD\" install"
     },
     {
-      "step": "Resume the official relay without starting another duplicate",
-      "run_on": "local",
-      "command": "python3 -u .local/serving-wheelhouse/relay-official.py",
-      "validation": "The local helper skips completed verified remote ranges, serializes SCP writes, checks every HTTP range and remote chunk digest, then checks the exact official shard SHA-256 before atomic promotion. Never print signed CDN URLs. Existing competing transfers are untouched until a verified winner exists."
-    },
-    {
-      "step": "Serve the diagnostic Swift artifact after GPU1 handoff",
+      "step": "Serve the verified 100-step FA4 baseline after GPU1 handoff",
       "run_on": "remote lab",
-      "command": "bash blackwell-serving.sh \"$PWD\" serve gpu0-swift-pilot-hf torch_native 30100",
-      "validation": "The launcher runs sha256sum --check --strict SHA256SUMS, exposes k2-swift-pilot at context 2048, uses only GPU1, and binds on loopback. No chat template is used for this trained base checkpoint."
+      "command": "bash blackwell-serving.sh \"$PWD\" serve gpu0-fa4-baseline-hf torch_native 30100",
+      "validation": "The launcher runs sha256sum --check --strict SHA256SUMS, exposes k2-fa4-baseline at context 2048, uses only GPU1, and binds on loopback. No chat template is used for this trained base checkpoint."
     },
     {
       "step": "Forward the loopback API",
@@ -44,19 +39,25 @@
     {
       "step": "Verify the served identifier and a real completion",
       "run_on": "local",
-      "command": "curl --noproxy '*' -fsS http://127.0.0.1:30100/v1/models && curl --noproxy '*' -fsS http://127.0.0.1:30100/v1/completions -H 'Content-Type: application/json' -d '{\"model\":\"k2-swift-pilot\",\"prompt\":\"The capital of France is\",\"temperature\":0,\"max_tokens\":32}'"
+      "command": "curl --noproxy '*' -fsS http://127.0.0.1:30100/v1/models && curl --noproxy '*' -fsS http://127.0.0.1:30100/v1/completions -H 'Content-Type: application/json' -d '{\"model\":\"k2-fa4-baseline\",\"prompt\":\"The capital of France is\",\"temperature\":0,\"max_tokens\":32}'"
     },
     {
       "step": "Grade the 12 fixed items through Eval360",
       "run_on": "local",
-      "command": "env NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost python3 scripts/run_eval360.py --model k2-swift-pilot --mode base --checkpoint gpu0-swift-pilot-hf --base-url http://127.0.0.1:30100/v1 --output .local/blackwell-eval/swift-native-256 --eval360 .local/eval360/bin/eval360 --max-tokens 256 --parallelism 4",
+      "command": "env NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost python3 scripts/run_eval360.py --model k2-fa4-baseline --mode base --checkpoint fc441cc537ff389d1012a551b9ea40ce46fb219c738f7ed51cb458c5616a0b1d --base-url http://127.0.0.1:30100/v1 --output .local/blackwell-eval/fa4-baseline-native-128 --eval360 .local/eval360/bin/eval360 --max-tokens 128 --parallelism 4",
       "validation": "Require twelve distinct grader rows, actual API responses, the recorded truncation count and a real summary. This is the short diagnostic suite."
     },
     {
       "step": "Swap to the verified official shard when available",
       "run_on": "remote lab",
       "command": "bash blackwell-serving.sh \"$PWD\" serve official torch_native 30100",
-      "validation": "Stop only the Swift service owned by this task first. The launcher rehashes the exact pinned official main shard. Run real k2-official chat and completion smoke, then the same fixed12 Eval360 set with --mode chat and the same output cap."
+      "validation": "Stop only the FA4 baseline service owned by this task first. The launcher rehashes the exact pinned official main shard. Run real k2-official chat and completion smoke, then the same fixed12 Eval360 set with --mode chat and the same output cap."
+    },
+    {
+      "step": "Grade the same fixed items against the official native chat service",
+      "run_on": "local",
+      "command": "env NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost python3 scripts/run_eval360.py --model k2-official --mode chat --checkpoint 6b4f28e81b8a77c8b44465a93a452eea198d4ceb --base-url http://127.0.0.1:30100/v1 --output .local/blackwell-eval/official-native-256 --eval360 .local/eval360/bin/eval360 --max-tokens 256 --parallelism 4",
+      "validation": "Same question IDs and dataset hash as the trained completion suite, with official chat template and k2_horizon parser. Record truncated and completed-correct items separately."
     }
   ]
 }

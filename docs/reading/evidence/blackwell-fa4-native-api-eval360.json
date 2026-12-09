@@ -1,0 +1,166 @@
+{
+  "date": "2026-12-09",
+  "hardware": "Blackwell RTX PRO 6000 GPU1",
+  "runtime": "SGLang 1.0.0, torch 2.14.1+cu130, BF16, TP1, torch_native, loopback",
+  "checkpoint": "fc441cc537ff389d1012a551b9ea40ce46fb219c738f7ed51cb458c5616a0b1d",
+  "reference_eval360_revision": "30e14ec1d4127dcaf8e07317968c7aee3d313601",
+  "fixture_sha256": "440b021be55323552172ed252cfabf30e4340735181e3c106b039c0945f3f54d",
+  "request": {
+    "endpoint": "/v1/completions",
+    "max_output_tokens": 256,
+    "parallel_requests": 4,
+    "model_type": "base"
+  },
+  "runtime_model_overrides": {
+    "rope_head_dim": 64
+  },
+  "http_probe": {
+    "health_success": true,
+    "models": {
+      "id": "k2-fa4-baseline",
+      "object": "model",
+      "created": 1796792612,
+      "owned_by": "sglang",
+      "root": "k2-fa4-baseline",
+      "parent": null,
+      "max_model_len": 2048
+    },
+    "generation": {
+      "index": 0,
+      "text": " the 1111                          ",
+      "logprobs": null,
+      "finish_reason": "length",
+      "matched_stop": null
+    },
+    "usage": {
+      "prompt_tokens": 5,
+      "total_tokens": 37,
+      "completion_tokens": 32,
+      "prompt_tokens_details": null,
+      "reasoning_tokens": 0,
+      "completion_tokens_details": {
+        "reasoning_tokens": 0
+      }
+    }
+  },
+  "summary": {
+    "protocol": "local-arithmetic-smoke-v1",
+    "samples": 12,
+    "eval360_correct": 0,
+    "eval360_accuracy": 0.0,
+    "truncated": 12,
+    "correct_excluding_truncations": 0,
+    "grades_file": "results/k2-fa4-baseline/k2_arithmetic_smoke_v1_grades.jsonl"
+  },
+  "rows": [
+    {
+      "id": "arith-04",
+      "expected": "180",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "             1 1  1 1 1 1 1 1         1 1          1 1   1 1 1         1 1      1                                      1                                                            "
+    },
+    {
+      "id": "arith-03",
+      "expected": "13",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "                                                                                                                                                                                    "
+    },
+    {
+      "id": "arith-01",
+      "expected": "45",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "            . 1 1 1 1 1 1 1 1          1 .         1 1 1 1 1 1                                                         1                                                            "
+    },
+    {
+      "id": "arith-02",
+      "expected": "65",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "                          1                         1 1                                                                                                                             "
+    },
+    {
+      "id": "arith-05",
+      "expected": "60",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "     111111111111111111111111111111111     1 1                         1 1    11 1. 1111111 111111111111111111111111 1 1 1 1111      11     1 111111111111111111111111 1 1 1.   1 1 "
+    },
+    {
+      "id": "arith-06",
+      "expected": "18",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "   1 1 1 1 1 1 1 111111. 1 1 1 1 1 1 1 1 1 1 1 1111 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 11       1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1       1 1 1 1 1 1 1 1 1 1 1 1"
+    },
+    {
+      "id": "arith-07",
+      "expected": "45",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "           1 1    1 1    1 1    1     1 1         1 1 1 1                                                              1                                                            "
+    },
+    {
+      "id": "arith-08",
+      "expected": "112",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "             1 1 1 1    1 1   1 1 1 1 1    1   .    1      1 1 1       1 1 1 1  1 1                                                                                                 "
+    },
+    {
+      "id": "arith-09",
+      "expected": "2",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "     1 1 11 1 1111. 1 11 1 1 1 1 1 1 1 1 1 1 1 111 1 1 1 1 1 1 1 1    1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1        1 1 1 1 1 1 1     . 1 1 1 1 1 1 1 1       1 1 1 1 1 1 1 1 1 1 1 1"
+    },
+    {
+      "id": "arith-10",
+      "expected": "12",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "            1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1  1 1 1 1 1 1 1 .     1 1 1 1 1 1 1    1 1 1 1   1 1 1 1          1 1 1 1 1               1 1     1          1 1 1 1 1 1 1 1  1 1 1"
+    },
+    {
+      "id": "arith-11",
+      "expected": "57",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": "    1 1 1 1 1 1 111 1 111 1 1 1 1 1 1 1 1 1 11 1 1 1 1 1 1 1 1 1 1 1  1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1        1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1  1   1 1 1 1 1 1 1 1 1 1 1 1 "
+    },
+    {
+      "id": "arith-12",
+      "expected": "20",
+      "generated_tokens": 256,
+      "finish_reason": "length",
+      "scorer_correct": false,
+      "complete_and_correct": false,
+      "generation_excerpt": " 1 1 1 1 1 1 1 1 111 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 111 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1   1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+    }
+  ],
+  "scope": "Actual native API and Eval360 run on fixed 12-item arithmetic suite. Not the official benchmark protocol."
+}
