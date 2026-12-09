@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="记录 RTX PRO 6000 Blackwell 双卡实例迁移、输入哈希验证和训练与官方权重服务的分线验收。">
+  <title>换到双卡后，先重验哪几件事 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .migration-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin-top: .9rem; }
+    .migration-lanes > div { min-width: 0; padding: .8rem; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+    .migration-lanes ol { margin: .65rem 0 0; padding-inline-start: 1.3rem; }
+    .migration-lanes li { margin-block: .25rem; }
+    .migration-lanes li::marker { color: var(--accent); font-weight: 700; }
+    .migration-item { padding: .6rem .75rem; background: var(--accent-soft); border-left: 3px solid var(--accent); }
+    .migration-item strong { display: block; }
+    .migration-item p { margin: .2rem 0; }
+    @media (max-width: 540px) {
+      .migration-lanes { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#hardware">新实例的变化</a>
+      <a href="#inputs">迁移输入校验</a>
+      <a href="#lanes">双卡分工</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · Blackwell 双卡迁移</p>
+        <h1>换到双卡后，先重验哪几件事</h1>
+        <p class="lead">旧实例的 Swift 路线已走通五步训练、恢复和 checkpoint 导出。新实例有两张 Blackwell 卡，先确认输入没变，再分开验证训练与发布权重服务。</p>
+      </header>
+      <section id="hardware">
+        <h2>显存和软件栈都变了</h2>
+        <p>切换实例后，旧实例的 SSH 连接被重置。已记录的旧机 4090 日志仍能用来核对那次诊断和恢复。新机上的设备编号、CUDA 扩展、权重路径和训练性能都需要独立验证。</p>
+        <dl class="observations">
+          <div><dt>设备</dt><dd>2 张 NVIDIA RTX PRO 6000 Blackwell Workstation Edition，单卡报告 97,887 MiB，约 95.59 GiB</dd></div>
+          <div><dt>驱动与计算架构</dt><dd>驱动 595.112.13，计算能力 12.0（<code>sm_120</code>）。<code>nvidia-smi</code> 报告 CUDA 13.2</dd></div>
+          <div><dt>训练环境起点</dt><dd>NVCC 13.0.88，镜像预装 PyTorch 2.12.1+cu130</dd></div>
+          <div><dt>资源</dt><dd>宿主机报告 128 个逻辑 CPU，cgroup 配额为 32 核。迁移输入后 XFS 数据盘报告约 1.1 TiB 可用</dd></div>
+        </dl>
+        <p class="sources"><a href="evidence/blackwell-preflight.json">新实例只读预检</a> · <a href="evidence/data-new-instance-transfer.json">迁移输入与磁盘证据</a> · <a href="05-swift-pilot.html#resume">旧实例恢复记录</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/commit/418bc98c42e43d6837070f34b1337509f22351aa">旧机导出的固定记录</a></p>
+        <aside class="decision"><p><strong>先保留 2,048 窗口，测最短能区分问题的路径。</strong>　增加显存改善了单卡容量条件，同时内核架构和运行时也变了。先测 xLLM 扩展导入与分段 BF16 前向、反向，能在读入真实训练数据前暴露设备支持或 ABI 问题。探针通过后用五步检查真实 loss、裁剪、显存和落盘，再决定是否扩到 100 步。</p></aside>
+      </section>
+      <section id="inputs">
+        <h2>数据搬过去以后先比哈希</h2>
+        <p>重抽样会引入分片和排序差异。迁移直接复制原准备结果，先写到目标旁的临时目录，再逐个核对五份文件的 SHA-256，全部通过后才改名到正式路径。新环境看到的仍是 4,096 条训练文档和 512 条验证文档。</p>
+        <figure class="diagram">
+          <p class="diagram-head">从已准备输入到新实例</p>
+          <ol class="flow">
+            <li><strong>固定原准备结果</strong><span>原分片、抽样种子与版本由 manifest 记录。</span><br><a href="evidence/data-preparation.json">原始准备回执</a></li>
+            <li><strong>校验全部文件</strong><span>训练、验证各一个 JSONL 和一个溯源索引，加 manifest 共五份。</span><br><a href="evidence/data-new-instance-transfer.json">五份 SHA-256</a></li>
+            <li><strong>改名后启用</strong><span>完整目录通过校验才成为训练入口，保留列清单和行数。</span><br><a href="02-data.html#sample">准备与切分方法</a></li>
+          </ol>
+          <figcaption>从左到右、从上到下读取。此处验证的是训练和验证输入的字节一致性。旧实例的检查点、依赖构建和发布权重分别校验。</figcaption>
+        </figure>
+      </section>
+      <section id="lanes">
+        <h2>两张卡各自回答一个问题</h2>
+        <p>0.9B 结构已经在旧机完成单卡更新。继续保持单卡可以先验收新环境的同一路径，避免把多卡通信或并行策略混入结果。另一张卡独立跑发布权重服务，避免服务占用训练卡的显存。</p>
+        <figure class="diagram">
+          <p class="diagram-head">新实例的分线验收顺序</p>
+          <div class="migration-item"><strong>保持两路运行输入可追溯</strong><p>两个进程分别绑定设备。GPU0 使用准备好的训练子集，GPU1 使用固定 revision 的发布权重。</p></div>
+          <div class="migration-lanes">
+            <div>
+              <h3>GPU0 · 原生训练</h3>
+              <ol><li>导入原生扩展，测分段 BF16 前后向。</li><li>跑短试验，核对参数、目标数和检查点。</li><li>参数与资源读数允许后，开始 100 步基线、恢复和导出。</li></ol>
+            </div>
+            <div>
+              <h3>GPU1 · 发布权重服务</h3>
+              <ol><li>校验固定版本的权重、配置和 tokenizer。</li><li>启动隔离的推理进程，实际检查一个 API 请求。</li><li>对齐评估参数后再回放 benchmark 和校验评分。</li></ol>
+            </div>
+          </div>
+          <figcaption>图中列出拟执行的验收顺序。新机在本篇记录的测量是硬件预检和输入哈希，训练曲线、服务吞吐与评分需各自的运行回执。即使两张卡同时可用，单个配置中的显存也以该进程绑定的设备为准。</figcaption>
+        </figure>
+        <p>旧机记录使用 Swift 和 1,024 窗口，新机的基线路径拟用 FlashAttention 和 2,048 窗口。机器、后端和序列长度都变了。将来如果要讨论硬件或后端的收益，需要另设同权重、同请求或同训练配置的对照。</p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="05-swift-pilot.html">上一篇 · 五步训练与恢复</a></footer>
+</body>
+</html>

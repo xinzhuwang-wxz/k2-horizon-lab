@@ -1,0 +1,21 @@
+{
+  "source_preparation": "data-preparation.json",
+  "verification": {
+    "procedure": "Transferred to a temporary sibling directory, verified SHA-256 of all five files, then renamed the verified directory into place.",
+    "data_path_relative_to_lab": "data/tx360-smoke",
+    "disk_filesystem": "xfs",
+    "available_disk_after_transfer_human_readable": "1.1T",
+    "prepared_directory_size_human_readable": "38M"
+  },
+  "files": {
+    "manifest.json": "a629aa8f0d486117d694c153576868b224555df5d19f6da3bf0849f5c621f3f4",
+    "train/web.chunk0.jsonl": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87",
+    "validation/web.chunk0.jsonl": "9a07f6ec3ba47ee8b7df932c6f3acffad1c2cbf7ff4246bb5ee511fdf51e3fae",
+    "train.provenance.jsonl": "0ff504d164477eb577b15c61202d3d6436e10a3240fecdc9d810002827aa71ef",
+    "validation.provenance.jsonl": "6d771d0a47a1bdba6a804a30898c645d785896d37bcf5b04c36aad0eb8cd2b71"
+  },
+  "rows": {
+    "train": 4096,
+    "validation": 512
+  }
+}

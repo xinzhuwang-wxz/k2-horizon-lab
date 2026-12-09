@@ -1,0 +1,23 @@
+{
+  "observed_date": "2026-12-09",
+  "timezone": "Asia/Shanghai",
+  "method": "Read-only nvidia-smi, df, cgroup, nvcc and installed Python/PyTorch checks",
+  "gpus": [
+    {"index": 0, "model": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition", "memory_total_mib": 97887, "memory_used_at_first_probe_mib": 2},
+    {"index": 1, "model": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition", "memory_total_mib": 97887, "memory_used_at_first_probe_mib": 2}
+  ],
+  "gpu_compute_processes_at_first_probe": 0,
+  "driver": "595.112.13",
+  "gpu_compute_capability": "12.0",
+  "cuda_displayed_by_nvidia_smi": "13.2",
+  "cuda_toolkit_nvcc": "13.0.88",
+  "preinstalled_python": "3.12.3",
+  "preinstalled_pytorch": "2.12.1+cu130",
+  "visible_logical_cpus": 128,
+  "cpu_cgroup_quota_equivalent": 32,
+  "ram_cgroup_limit_bytes": 249108103168,
+  "data_disk_filesystem": "xfs",
+  "data_disk_initial_available_human_readable": "1.1 TiB",
+  "training_data_receipt": "data-new-instance-transfer.json",
+  "scope": "Point-in-time inventory of an hourly instance. Device totals and capacity do not measure single-run training throughput or full recipe cost."
+}
