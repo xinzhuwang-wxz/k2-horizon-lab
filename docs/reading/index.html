@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="K2-Horizon-0.9B 官方配方核验、单卡从零训练和专家对照实验的中文日志。">
+  <title>K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./" aria-current="page">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell landing" id="main">
+    <div class="hero">
+      <p class="eyebrow">模型复现 / 实验日志</p>
+      <h1>K2-Horizon-0.9B</h1>
+      <p class="lead">我会沿官方公开的配方搭起训练管线，从随机初始化开始，走到评估和部署。每次改动都从一条可复查的观察出发。</p>
+    </div>
+    <section class="timeline" aria-labelledby="entries">
+      <h2 id="entries">实验记录</h2>
+      <article class="entry">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 官方材料和单卡预检</p>
+        <h3><a href="01-baseline.html">从 32K 和 40K 的差异开始</a></h3>
+        <p>同一阶段为何有两个上下文长度？我先核对模型卡和报告，再沿 xLLM 源码追踪一批 token 怎样变成一次参数更新。</p>
+      </article>
+    </section>
+    <section class="status-section" aria-labelledby="status">
+      <h2 id="status">三组实验，三条证据链</h2>
+      <dl class="tracks">
+        <div><dt>官方发布参照</dt><dd>用固定版本的发布权重回放评估，逐项对齐生成和评分协议。</dd></div>
+        <div><dt>本次训练基线</dt><dd>记录从随机初始化到恢复训练、导出、评估和 API 调用的整条链。</dd></div>
+        <div><dt>专家增强</dt><dd>依据训练或部署的真实观察设计单变量对照，记录改善、持平或退化。</dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer class="shell footer"><a href="https://huggingface.co/IFM/K2-Horizon-0.9B">模型卡</a><a href="https://arxiv.org/html/2611.21003v1">技术报告</a><a href="https://ifm.ai/k2/artifacts/">官方制品</a></footer>
+</body>
+</html>

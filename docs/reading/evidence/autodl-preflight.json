@@ -1,0 +1,22 @@
+{
+  "observed_date": "2026-12-09",
+  "timezone": "Asia/Shanghai",
+  "method": "Read-only SSH probes using nvidia-smi, nvcc --version, nproc, free, df and Python version/package inspection",
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 4090",
+    "total_mib": 24564,
+    "used_mib_at_first_probe": 1,
+    "running_compute_processes_at_first_probe": 0,
+    "driver": "560.35.03",
+    "compute_capability": "8.9",
+    "nvidia_smi_cuda_version": "12.6"
+  },
+  "system_cuda_toolkit": "12.4.131",
+  "logical_cpus": 128,
+  "system_memory_display": "1.0 TiB",
+  "data_disk": {"filesystem": "xfs", "size_display": "50 GiB", "available_display": "44 GiB"},
+  "system_python": "3.10.12",
+  "existing_conda_python": "3.12.3",
+  "existing_conda_pytorch": "2.5.1+cu124",
+  "scope": "Point-in-time inventory. CPU and RAM values are what the container reported. Throughput, peak memory, and runtime compatibility require training probes."
+}

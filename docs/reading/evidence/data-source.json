@@ -1,0 +1,24 @@
+{
+  "source": {
+    "dataset": "IFM/TxT360-v2",
+    "publisher": "Institute of Foundation Models",
+    "revision": "a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511",
+    "card": "https://huggingface.co/datasets/IFM/TxT360-v2/blob/a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511/README.md",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "subsets": [
+      "txt360-qa",
+      "web-high-medium",
+      "web-high-nltk-qa"
+    ]
+  },
+  "selected_shard": {
+    "path": "web-high-nltk-qa/nltk-web-QS-shuffled-High-randomized-questions_merged.chunk0-b16aaf3f69-00377.parquet",
+    "published_split": "train",
+    "declared_bytes": 464023567,
+    "declared_sha256": "c8ae71fea25e9f852e13ae477232241a760588d3fea38415aaea295cee497e27",
+    "metadata": "https://huggingface.co/api/datasets/IFM/TxT360-v2/tree/a86bdfb101ebaaf71b445f95fb0f9b9bc2a47511/web-high-nltk-qa",
+    "selection_scope": "Smallest file by declared byte size among the 756 entries returned in the pinned subset tree. A single-shard smoke run cannot estimate properties of the full corpus."
+  },
+  "xllm_data_format": "https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/README.md#data-format"
+}

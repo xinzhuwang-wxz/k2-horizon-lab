@@ -1,0 +1,9 @@
+/upstream/
+/runs/
+/.local/
+__pycache__/
+*.safetensors
+*.parquet
+*.pt
+*.log
+.env

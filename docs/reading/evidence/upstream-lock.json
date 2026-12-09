@@ -1,0 +1,72 @@
+{
+  "verified_date": "2026-12-09",
+  "repositories": [
+    {
+      "name": "DATA_NAVIGATOR",
+      "url": "https://github.com/ifm-ai/DATA_NAVIGATOR.git",
+      "commit": "69453f3d35664d36a8bcf28b514b6dc796387513",
+      "default_ref": "refs/remotes/origin/main",
+      "license_files": []
+    },
+    {
+      "name": "Eval360",
+      "url": "https://github.com/ifm-ai/Eval360.git",
+      "commit": "30e14ec1d4127dcaf8e07317968c7aee3d313601",
+      "default_ref": "refs/remotes/origin/main",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "name": "RL360",
+      "url": "https://github.com/ifm-ai/RL360.git",
+      "commit": "72fb16a335f20a811c3a3067eb5f578b1bb59388",
+      "default_ref": "refs/remotes/origin/main",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "name": "pretraining-data-toolkit",
+      "url": "https://github.com/ifm-ai/pretraining-data-toolkit.git",
+      "commit": "ffd49162f5ea3cc1630d717cced35f49945e9780",
+      "default_ref": "refs/remotes/origin/main",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "name": "xattn",
+      "url": "https://github.com/ifm-ai/xattn.git",
+      "commit": "b112365bb4b64273a0cba6119bfdcce87eb33780",
+      "default_ref": "refs/remotes/origin/main",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "name": "xbridges",
+      "url": "https://github.com/ifm-ai/xbridges.git",
+      "commit": "8b3874ff649e8eb7f968918b1e0afc2280cbeda4",
+      "default_ref": "refs/remotes/origin/main",
+      "license_files": [
+        "LICENSE"
+      ]
+    },
+    {
+      "name": "xllm",
+      "url": "https://github.com/ifm-ai/xllm.git",
+      "commit": "023d5e09652f3d89b2801a8d2879ce553e171024",
+      "default_ref": "refs/remotes/origin/main",
+      "license_files": [
+        "LICENSE",
+        "LICENSE.txt"
+      ]
+    }
+  ],
+  "report": {
+    "url": "https://arxiv.org/html/2611.21003v1",
+    "bytes": 2598985,
+    "sha256": "0cb64470cb83d549b5571c5de5444a55016ce2632233b4245fc08954ec391241"
+  }
+}
