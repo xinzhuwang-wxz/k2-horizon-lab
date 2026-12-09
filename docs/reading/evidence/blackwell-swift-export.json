@@ -1,0 +1,149 @@
+{
+  "parent_run": "gpu0-swift-pilot",
+  "parent_step": 5,
+  "backend": "swift",
+  "context": 2048,
+  "xbridges_commit": "8b3874ff649e8eb7f968918b1e0afc2280cbeda4",
+  "environment": "Python 3.12 / Torch 2.12.1+cu130 / Transformers 5.15.0, CPU export",
+  "artifact_path": "models/gpu0-swift-pilot-hf",
+  "sha256_list_sha256": "4bc8f337cf594031fde89b065d54d3625dadaff11572db66429a52dea3bacd8a",
+  "files": {
+    "./config.json": {
+      "sha256": "f802a8221ead72ade53e004e321bc2a32e161c359a397705bf85569f8f35a31b",
+      "bytes": 1715
+    },
+    "./configuration_k2_horizon.py": {
+      "sha256": "e280fbd000090b56f6874336d292cb2a4979098727ce2f400d3003271a037c6f",
+      "bytes": 3736
+    },
+    "./model-00001-of-00028.safetensors": {
+      "sha256": "a40b637af247c4d65963cbda0e5d4f007e89b956ea92c9ffe9f9678d8dbd6b6b",
+      "bytes": 62921736
+    },
+    "./model-00002-of-00028.safetensors": {
+      "sha256": "9c436b778277afe9308cab8bed3ace743ff62790d52106eb8483e8d02e7d4053",
+      "bytes": 62921736
+    },
+    "./model-00003-of-00028.safetensors": {
+      "sha256": "37846fde1d25a975294cfbb5ec801e051a28247a88d72474f9a6b4a36211f574",
+      "bytes": 62921736
+    },
+    "./model-00004-of-00028.safetensors": {
+      "sha256": "83b88f0cfc19f84e60b1b286ecbe84a5f209f5be602cfacc1064b9ca14f21420",
+      "bytes": 62921736
+    },
+    "./model-00005-of-00028.safetensors": {
+      "sha256": "3cd52157dc8d2e6f50c06f6ba36bb90ff27be6789f67ca4becfdba1daea4e2b4",
+      "bytes": 62921736
+    },
+    "./model-00006-of-00028.safetensors": {
+      "sha256": "7015c6f1626654b317862bb561ee256e246b24776558a8afa0f324569e40271d",
+      "bytes": 62921736
+    },
+    "./model-00007-of-00028.safetensors": {
+      "sha256": "37e6dc9da6a68876535c38e225e9c67c0a2e96c4d72202f02c126675eca45e3f",
+      "bytes": 62921736
+    },
+    "./model-00008-of-00028.safetensors": {
+      "sha256": "28229253d49679e51696605dfeef64fb36e37904843f4b47ab8784e4207ebabd",
+      "bytes": 62921736
+    },
+    "./model-00009-of-00028.safetensors": {
+      "sha256": "e76f5e697bf88d7246c06e960729d1ad0c20f915a0805cad1c80787f619057a2",
+      "bytes": 62921736
+    },
+    "./model-00010-of-00028.safetensors": {
+      "sha256": "cb5c151db020aab97c350026ee652846c5f2cdea924f737489f530df7a4491e6",
+      "bytes": 62921736
+    },
+    "./model-00011-of-00028.safetensors": {
+      "sha256": "0bbdcbf15baaf6a38213708001a72cf5374e9c87cddfda03cd3263ac56f2ca53",
+      "bytes": 62921744
+    },
+    "./model-00012-of-00028.safetensors": {
+      "sha256": "db5977f00a660a296892cdf4167c2c1f3a74bb169e1f9dde658e82b319213ebf",
+      "bytes": 62921744
+    },
+    "./model-00013-of-00028.safetensors": {
+      "sha256": "39b50c8114e6d094e9f5b06fc7a9eea5fba12f2a20119655d371489533cf7835",
+      "bytes": 62921744
+    },
+    "./model-00014-of-00028.safetensors": {
+      "sha256": "728fb190ae0cf7b67860b2fca9fa611e899c282e881018fcd2dc138171d55917",
+      "bytes": 62921744
+    },
+    "./model-00015-of-00028.safetensors": {
+      "sha256": "5e55af808032f00070ef9ee5b723580cacd96ccd738652d784cf1ed49162fea9",
+      "bytes": 62921744
+    },
+    "./model-00016-of-00028.safetensors": {
+      "sha256": "f143f708071c2ffc5d1049489bc1afbe5be309252754afdd1b757622f4b1888f",
+      "bytes": 62921744
+    },
+    "./model-00017-of-00028.safetensors": {
+      "sha256": "15de266f94756b57160990546d26b71ba67e4c8af4c0d61f74fac9d58ad03044",
+      "bytes": 62921744
+    },
+    "./model-00018-of-00028.safetensors": {
+      "sha256": "a13c7fb61d973735368e9ec2caadc2337a332dd7e43b0d15afc0d530b508a86b",
+      "bytes": 62921744
+    },
+    "./model-00019-of-00028.safetensors": {
+      "sha256": "ab3a6cc91fa27b5c23f37042354f5796f391bc6f84073b44294d30cbaf79c568",
+      "bytes": 62921744
+    },
+    "./model-00020-of-00028.safetensors": {
+      "sha256": "14634df311efbb0aafb9142d01d07fa7b5bdc41a0908be269c240314db3f40ff",
+      "bytes": 62921744
+    },
+    "./model-00021-of-00028.safetensors": {
+      "sha256": "2423d20dc4d2da3ef37489ff55b3e337891a5acd14e56807d46076766e6b7cd0",
+      "bytes": 62921744
+    },
+    "./model-00022-of-00028.safetensors": {
+      "sha256": "a5c475bae58afd45cd5232f557c2ec2e4a46bdc7217916cab742ef2a3203d531",
+      "bytes": 62921744
+    },
+    "./model-00023-of-00028.safetensors": {
+      "sha256": "b2a1c410b5df4db2d6d9b726e7ccdeb034e0ac38a9a2c6bcc8c8eb59b100df57",
+      "bytes": 62921744
+    },
+    "./model-00024-of-00028.safetensors": {
+      "sha256": "5a14103116364aabc2ce99fcab1d42b6e0bdcbc48f4031e367ab84a760d16490",
+      "bytes": 62921744
+    },
+    "./model-00025-of-00028.safetensors": {
+      "sha256": "a311d88fb48d4ace41ff338de3fb52acacb9ac101f9216181eb2cbc001c0889b",
+      "bytes": 62921744
+    },
+    "./model-00026-of-00028.safetensors": {
+      "sha256": "327f20963e39333a7973425f8b5c2b447bb1d136ce6068593752eb498011a8df",
+      "bytes": 62921744
+    },
+    "./model-00027-of-00028.safetensors": {
+      "sha256": "8df06705329af1002c26e6807941f897aecf851a1be082102342face5ebe76c5",
+      "bytes": 62921744
+    },
+    "./model-00028-of-00028.safetensors": {
+      "sha256": "04fa58aab6db09906a96863dd357bc4bd7bdc4c4bf2fe3420f48a7197575b49b",
+      "bytes": 457713984
+    },
+    "./model.safetensors.index.json": {
+      "sha256": "e76308ab4b5b83bea3e09eba0f69067d2e2564ef05390193bef53008c95b2749",
+      "bytes": 22008
+    },
+    "./modeling_k2_horizon.py": {
+      "sha256": "fb09e010956bd51cfa7d4055b4381cff34c9e06164066b49e3546f38b2e6242f",
+      "bytes": 49535
+    },
+    "./tokenizer.json": {
+      "sha256": "66e94da7a0fe737128ae136e76d752ba3b3432b4c96f814601c17f8243e4d61c",
+      "bytes": 4948337
+    },
+    "./tokenizer_config.json": {
+      "sha256": "b7bd03a92cb9314670014f55cab3c1e816a889eebb913faaca175c95c4e6eaab",
+      "bytes": 284
+    }
+  },
+  "scope": "Actual HF BF16 shards written and local SHA-256 checks passed. This export is the five-step diagnostic checkpoint, distinct from the planned 100-step FA4 baseline."
+}

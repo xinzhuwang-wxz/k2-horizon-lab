@@ -1,0 +1,14 @@
+{
+  "run_id": "gpu0-swift-ppl",
+  "checkpoint": "gpu0-swift-pilot/checkpoint_00000005",
+  "scope": "First 16 fixed native xLLM validation batches only, needs no equivalence to release benchmarks.",
+  "validation_data_sha256": "9a07f6ec3ba47ee8b7df932c6f3acffad1c2cbf7ff4246bb5ee511fdf51e3fae",
+  "dtype": "bf16",
+  "batch_size": 1,
+  "sequence_length": 2048,
+  "batch_cap": 16,
+  "supervised_targets": 32768,
+  "ppl": 23438.644615705056,
+  "first_attempt_error": "RuntimeError: Inference tensors do not track version counter.",
+  "adaptation": "Unwrapped pinned xllm.inference's inference_mode decorator for this subprocess; the original eval_ppl no_grad context remains. No training or checkpoint tensors changed."
+}

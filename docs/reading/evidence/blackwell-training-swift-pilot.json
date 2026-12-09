@@ -1,0 +1,135 @@
+{
+  "date": "2026-12-09",
+  "run_id": "gpu0-swift-pilot",
+  "scope": "Fresh random initialization, five 2K diagnostic optimizer steps using xLLM Swift. Runtime sample memory, not peak.",
+  "upstream_commit": "023d5e09652f3d89b2801a8d2879ce553e171024",
+  "gpu_index": 0,
+  "driver": "595.112.13",
+  "cuda_compiler": "13.0.88",
+  "device_probe": {
+    "device": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "compute_capability": [
+      12,
+      0
+    ],
+    "torch": "2.12.1+cu130",
+    "backend": "swift",
+    "flash_attn_4": null,
+    "q_shape": [
+      1,
+      2048,
+      32,
+      64
+    ],
+    "kv_shape": [
+      1,
+      2048,
+      8,
+      64
+    ],
+    "dtype": "BF16",
+    "packed_offsets": [
+      0,
+      1024,
+      2048
+    ],
+    "finite_forward": true,
+    "finite_gradients": true
+  },
+  "probe_failure": {
+    "first_attempt": "The Swift segmented wrapper expected Long but received Int.",
+    "resolution": "The test now constructs int64 segment IDs, while FA4 continues to receive int32 cumulative offsets."
+  },
+  "data_sha256": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87",
+  "tokenizer_sha256": "d0c0e5931e8bd958338ae98147470d931132e626d73af52f72589d296ee53b54",
+  "parameter_count_in_xllm_log": 1078285824,
+  "config": {
+    "batch_size": 1,
+    "sequence_length": 2048,
+    "seed": 1,
+    "dtype": "bf16",
+    "chunk_size": 1024,
+    "model_backend": "swift",
+    "vocab_size_after_loading_tokenizer": 64256,
+    "optimizer": "adamw",
+    "warmup_steps": 2,
+    "scheduler": "constant",
+    "clip": 1.0
+  },
+  "steps": [
+    {
+      "step": 1,
+      "loss_per_target": 11.515853881835938,
+      "gradient_l2_before_clipping": 18.519357681274414,
+      "learning_rate_after_scheduler_step": 0.00050005,
+      "cumulative_clipped_steps": 1,
+      "supervised_targets": 2039,
+      "supplied_positions_per_second": 291.64213071226936,
+      "padding_ratio": 0.00341796875,
+      "truncation_ratio": 0.0,
+      "gpu_memory_sample_gib": 24.6
+    },
+    {
+      "step": 2,
+      "loss_per_target": 11.571619987487793,
+      "gradient_l2_before_clipping": 22.85955238342285,
+      "learning_rate_after_scheduler_step": 0.001,
+      "cumulative_clipped_steps": 2,
+      "supervised_targets": 2046,
+      "supplied_positions_per_second": 5147.506693176838,
+      "padding_ratio": 0.00048828125,
+      "truncation_ratio": 0.0,
+      "gpu_memory_sample_gib": 31.0
+    },
+    {
+      "step": 3,
+      "loss_per_target": 13.964665412902832,
+      "gradient_l2_before_clipping": 378.8135986328125,
+      "learning_rate_after_scheduler_step": 0.001,
+      "cumulative_clipped_steps": 3,
+      "supervised_targets": 2036,
+      "supplied_positions_per_second": 4940.550939348127,
+      "padding_ratio": 0.00537109375,
+      "truncation_ratio": 0.0,
+      "gpu_memory_sample_gib": 31.0
+    },
+    {
+      "step": 4,
+      "loss_per_target": 10.336137771606445,
+      "gradient_l2_before_clipping": 17.684816360473633,
+      "learning_rate_after_scheduler_step": 0.001,
+      "cumulative_clipped_steps": 4,
+      "supervised_targets": 2048,
+      "supplied_positions_per_second": 4576.569683413165,
+      "padding_ratio": 0.0,
+      "truncation_ratio": 1.0,
+      "gpu_memory_sample_gib": 31.0
+    },
+    {
+      "step": 5,
+      "loss_per_target": 14.452892303466797,
+      "gradient_l2_before_clipping": 16.823028564453125,
+      "learning_rate_after_scheduler_step": 0.001,
+      "cumulative_clipped_steps": 5,
+      "supervised_targets": 2048,
+      "supplied_positions_per_second": 6249.319474877316,
+      "padding_ratio": 0.0,
+      "truncation_ratio": 1.0,
+      "gpu_memory_sample_gib": 31.0
+    }
+  ],
+  "supervised_targets_total": 10217,
+  "checkpoint": {
+    "step": 5,
+    "complete": true,
+    "bytes_total": 12940187743,
+    "files": {
+      "config.json": 6482,
+      "optimizer.tp00/optim000000.pt": 8626566323,
+      "sharded_model.tp00/.metadata": 63106,
+      "sharded_model.tp00/__0_0.distcp": 4313545431,
+      "training_state/training_state.000000.pth": 6401
+    },
+    "saved_config_sha256": "14ed9f6c7f9b95848a74ba0b0dda209732771e97f99ef7d0e591a8cacc2f1f63"
+  }
+}
