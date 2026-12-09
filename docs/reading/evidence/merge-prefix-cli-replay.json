@@ -1,0 +1,20 @@
+{
+  "scope": "The actual upstream CPU merge360 was executed on a reduced one-tensor fixture containing authoritative received prefixes. This fixture cannot be used as a model and full source payload SHA verification is pending.",
+  "source_receipt": "merge-prefix-probe.json",
+  "rl360_commit": "72fb16a335f20a811c3a3067eb5f578b1bb59388",
+  "method": "task-arithmetic",
+  "input_tensor": "lm_head.weight",
+  "device": "cpu",
+  "torch": "2.12.1+cu130",
+  "relative_expert_weights_if_stem": [
+    1.0,
+    0.5
+  ],
+  "global_scale": 1.5,
+  "positions_compared": 1048576,
+  "bf16_exact_matches": 1048576,
+  "changed_positions": 66528,
+  "exact_matches_on_changed_positions": 66528,
+  "replay_prefix_sha256": "bddddf3f2f06c6102a1f5f6d34f0b6563170bf9a0856b5b167fe9f66134fd8b2",
+  "published_prefix_sha256": "bddddf3f2f06c6102a1f5f6d34f0b6563170bf9a0856b5b167fe9f66134fd8b2"
+}

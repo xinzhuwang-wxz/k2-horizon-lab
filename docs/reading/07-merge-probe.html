@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从 Code2、IF 和 STEM 的 BF16 权重前缀复算官方任务向量合并，逐位验证保留坐标。">
+  <title>用保留坐标复算官方权重合并 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .merge-schematic { display: block; width: 100%; max-width: 38rem; height: auto; margin: .3rem auto; }
+    .merge-schematic .node { fill: var(--paper); stroke: var(--line); }
+    .merge-schematic .kernel { fill: var(--accent-soft); stroke: var(--accent); }
+    .merge-schematic .edge { fill: none; stroke: var(--accent); stroke-width: 2; }
+    .merge-schematic .staged { stroke-dasharray: 5 4; }
+    .merge-schematic text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); font: 17px var(--sans); }
+    .merge-schematic .small { font-size: 15px; fill: var(--muted); }
+    .merge-candidates { display: grid; gap: .75rem; }
+    .merge-candidates h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+    .merge-candidate { padding: .55rem .7rem; border: 1px solid var(--line); min-width: 0; }
+    .merge-candidate:first-child { border-color: var(--accent); }
+    .merge-bar { display: grid; grid-template-columns: 5.3rem minmax(0, 1fr) 9rem; align-items: center; gap: .6rem; font-variant-numeric: tabular-nums; font-size: .86rem; margin-top: .3rem; }
+    .merge-bar meter { width: 100%; }
+    .merge-bar span:last-child { text-align: right; }
+    @media (max-width: 480px) {
+      .merge-bar { grid-template-columns: 4rem minmax(0, 1fr) 7.2rem; gap: .35rem; font-size: .75rem; }
+      .merge-candidate { padding: .5rem .45rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#hypothesis">系数与任务向量</a>
+      <a href="#source">上游实际运算</a>
+      <a href="#protocol">拟合、舍入和留出</a>
+      <a href="#result">实测比较</a>
+      <a href="#replay">上游 CLI 重放</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 任务向量合并探针</p>
+        <h1>用保留坐标复算官方权重合并</h1>
+        <p class="lead">发布清单给出两个系数。用四份权重在同一张量中的对应坐标检验它们的含义，再看 BF16 舍入会怎样改变结论。</p>
+      </header>
+      <section id="hypothesis">
+        <h2>把发布系数变成可以验证的公式</h2>
+        <p>报告说明 IF（指令遵循）与 STEM 专家都从最后一个 Code2 检查点继续训练。发布的合并清单标明共同基座与两个专家，并给出 <code>alpha = 1.0</code>、<code>beta = 0.5</code>。这给出一个具体假设。令 <var>C</var> 为 Code2 权重，<var>I</var> 为 IF，<var>S</var> 为 STEM，依次对齐同一个张量坐标。</p>
+        <pre tabindex="0"><code>  "alpha": 1.0,
+  "beta": 0.5</code></pre>
+        <ol class="call-path" start="5">
+          <li>清单的第一项为 <code>1.0</code>。按对应字段顺序，以它作为 IF 增量的候选系数。</li>
+          <li>第二项为 <code>0.5</code>。以它缩放 STEM 增量，再让保留坐标检验这组系数的解释。</li>
+        </ol>
+        <p><code>ΔIF = I − C</code>，<code>ΔSTEM = S − C</code>。候选合并先在 FP32 中计算 <code>C + α ΔIF + β ΔSTEM</code>，再写回 BF16。保留基座后，两路专家分别只贡献各自相对基座的变化。因此系数不需要相加为 1。</p>
+        <figure class="diagram">
+          <p class="diagram-head">共同基座怎样接进合并和 MOPD</p>
+          <svg class="merge-schematic" viewBox="0 0 480 260" role="img" aria-labelledby="merge-title merge-desc">
+            <title id="merge-title">以 Code2 为基座的 IF 与 STEM 任务向量合并</title>
+            <desc id="merge-desc">Code2 通过两路训练到达 IF 和 STEM，分别计算相对 Code2 的差值。带权差值加回 Code2 得到合并权重。报告中的下一阶段把合并权重作为 MOPD 学生的起点。</desc>
+            <defs><marker id="merge-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path fill="#245947" d="M0 0L8 4L0 8Z"/></marker></defs>
+            <path class="edge" marker-end="url(#merge-arrow)" d="M205 44L99 70"/>
+            <path class="edge" marker-end="url(#merge-arrow)" d="M275 44L381 70"/>
+            <path class="edge" marker-end="url(#merge-arrow)" d="M240 44V166"/>
+            <path class="edge" marker-end="url(#merge-arrow)" d="M99 111V124L180 166"/>
+            <path class="edge" marker-end="url(#merge-arrow)" d="M381 111V124L300 166"/>
+            <path class="edge staged" marker-end="url(#merge-arrow)" d="M240 205V221"/>
+            <rect class="node" x="173" y="10" width="134" height="34" rx="5"/><text x="240" y="27">Code2 · C</text>
+            <rect class="node" x="33" y="73" width="132" height="38" rx="5"/><text x="99" y="92">IF · I</text>
+            <rect class="node" x="315" y="73" width="132" height="38" rx="5"/><text x="381" y="92">STEM · S</text>
+            <text class="small" x="91" y="147">1 × (I − C)</text><text class="small" x="390" y="147">0.5 × (S − C)</text>
+            <rect class="kernel" x="151" y="169" width="178" height="36" rx="5"/><text x="240" y="187">与 C 相加 → 合并</text>
+            <rect class="node" x="151" y="224" width="178" height="33" rx="5"/><text x="240" y="240">MOPD 学生起点</text>
+          </svg>
+          <figcaption>实线表示发布权重的继承关系与本次检验的加法。虚线表示报告随后从合并权重起步做 MOPD。该步骤由教师对学生行为提供训练信号，本次前缀复算还没有执行它。<a href="https://arxiv.org/html/2611.21003v1#S1.SS1.SSS0.Px5">报告中的 0.9B 路径</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/80ff53c554af345e8d18930ad2b5b9413d13a8f7/merge_manifest.json#L5-L6">发布系数</a></figcaption>
+        </figure>
+      </section>
+      <section id="source">
+        <h2>源码怎样把专家增量加回去</h2>
+        <p>RL360 的公开函数每次接收同名的基座张量和多个专家张量。下面节选函数体，略去上方声明。窄屏可横向滚动完整代码。</p>
+        <pre tabindex="0"><code>if not torch.is_floating_point(base):
+    return require_equal_non_float([base, *experts])
+reference = base_for_deltas(base, experts)
+result = reference.clone()
+for weight, expert in zip(weights, experts):
+    result.add_(expert.float() - reference, alpha=scale * weight)
+return result</code></pre>
+        <ol class="call-path" start="83">
+          <li>先区分浮点权重和其他类型的状态。</li>
+          <li>非浮点张量要求各输入相同，直接复制。</li>
+          <li>把基座对齐到专家的存储精度，再转 FP32 作为减法的共同参考。</li>
+          <li>用参考基座初始化输出缓冲区，保留后面减法所用的原参考。</li>
+          <li>按传入顺序把每个专家与它的系数配对。</li>
+          <li>在输出中原地累加专家相对基座的增量，同时乘全局尺度和这位专家的权重。</li>
+          <li>把累加得到的张量返回给合并引擎，输出精度由后续写盘选项决定。</li>
+        </ol>
+        <p>CLI 先把相对权重归一化。因此按 IF、STEM 的顺序传 <code>--weights 1 0.5 --scale 1.5</code>，先得到 2/3、1/3，再乘 1.5，正好恢复有效系数 1、0.5。如果全局尺度留为 1，实际写入的增量会不同。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/src/merge360/methods.py#L76-L89">真实累加函数</a> · <a href="https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/src/merge360/methods.py#L28-L53">归一化和基座精度</a> · <a href="https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/src/merge360/cli.py#L238-L247">张量输入顺序与输出精度</a></p>
+      </section>
+      <section id="protocol">
+        <h2>在同一个张量里分开拟合和验证</h2>
+        <p>等待完整分片会推迟对配方的第一次验证。固定四个 checkpoint 的 commit，在新实例 CPU 上解析已下载部分的文件头和张量偏移，读取同一个 <code>lm_head.weight</code> 的前 1,048,576 个 BF16 坐标。每份只读取实际参与探针的前缀，并给接收的字节计算指纹。官方完整分片的 SHA-256 要等文件下载完才能校验。基座、两个专家和参考合并的 revision、分片名及前缀哈希都写入回执。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-analyze-merge.py">可复算的 BF16 系数探针</a></p>
+        <figure class="diagram">
+          <p class="diagram-head">先分组，再在保留组比较位模式</p>
+          <ol class="flow">
+            <li><strong>匹配张量位置</strong><span>四个 checkpoint 读取同名权重的相同前缀。</span><br><a href="evidence/merge-prefix-probe.json">四份输入标识</a></li>
+            <li><strong>锁定保留坐标</strong><span>从索引 0 起每 4 个拿 1 个。用其余 786,432 个拟合，在保留的 262,144 个上比较。</span></li>
+            <li><strong>以 BF16 判相等</strong><span>预测值先以 FP32 累加，再舍入成 BF16，与发布值逐位比较。</span></li>
+          </ol>
+          <figcaption>按从左到右、从上到下阅读。拟合与比较坐标互不重叠，但全在一个张量内部，因此仍需要别的张量做外部检查。</figcaption>
+        </figure>
+        <p>拟合把两组专家增量当成矩阵 <var>X</var> 的两列，把发布合并相对 Code2 的差记为 <var>y</var>。试图使 <code>‖Xw−y‖²</code> 最小。逐坐标平方再相加，对两列系数分别求导，得到 <code>2Xᵀ(Xw−y)</code>。两列能区分时，令梯度为零可求有效系数。实测约为 <code>(0.99956, 0.49859)</code>。</p>
+        <aside class="decision"><p><strong>为什么接近的系数仍可能输掉逐位对照。</strong>　在 1 附近，BF16 相邻格点相差 1/128。设 C 是 1，I、S 各高一个格点。按 1、0.5 加权得到 1 + 3/256，恰在两个格点的中点，最近偶数舍入落在上方格点。两个系数只要稍降，结果就可能从中点下方舍入到下方格点。这个算例说明，应由舍入后的位模式裁决，不能只看拟合系数的前几位小数。</p></aside>
+      </section>
+      <section id="result">
+        <h2>全部坐标和真正改变的位置都要看</h2>
+        <p>保留集里只有 16,432 个坐标在发布合并中相对 Code2 改了位模式。其余 245,712 个坐标占 93.73%，因此只算整体匹配率，即使完全不合并也会得到一个高值。用同一份保留集，再单独报告发布值确实改变的位置。</p>
+        <figure class="diagram">
+          <p class="diagram-head">保留坐标上的 BF16 逐位匹配</p>
+          <div class="merge-candidates">
+            <div class="merge-candidate"><h3>清单系数 · 1 / 0.5</h3><div class="merge-bar"><span>全部</span><meter min="0" max="262144" value="262144" aria-label="清单系数 · 1 / 0.5，全部位置匹配">100.00%</meter><span>262,144 / 262,144</span></div><div class="merge-bar"><span>改变</span><meter min="0" max="16432" value="16432" aria-label="清单系数 · 1 / 0.5，改变位置匹配">100.00%</meter><span>16,432 / 16,432</span></div></div>
+            <div class="merge-candidate"><h3>均衡增量 · 0.5 / 0.5</h3><div class="merge-bar"><span>全部</span><meter min="0" max="262144" value="256548" aria-label="均衡增量 · 0.5 / 0.5，全部位置匹配">97.87%</meter><span>256,548 / 262,144</span></div><div class="merge-bar"><span>改变</span><meter min="0" max="16432" value="11150" aria-label="均衡增量 · 0.5 / 0.5，改变位置匹配">67.86%</meter><span>11,150 / 16,432</span></div></div>
+            <div class="merge-candidate"><h3>最小二乘拟合值</h3><div class="merge-bar"><span>全部</span><meter min="0" max="262144" value="254637" aria-label="最小二乘拟合值，全部位置匹配">97.14%</meter><span>254,637 / 262,144</span></div><div class="merge-bar"><span>改变</span><meter min="0" max="16432" value="9257" aria-label="最小二乘拟合值，改变位置匹配">56.34%</meter><span>9,257 / 16,432</span></div></div>
+            <div class="merge-candidate"><h3>仅共同基座 · 0 / 0</h3><div class="merge-bar"><span>全部</span><meter min="0" max="262144" value="245712" aria-label="仅共同基座 · 0 / 0，全部位置匹配">93.73%</meter><span>245,712 / 262,144</span></div><div class="merge-bar"><span>改变</span><meter min="0" max="16432" value="0" aria-label="仅共同基座 · 0 / 0，改变位置匹配">0.00%</meter><span>0 / 16,432</span></div></div>
+          </div>
+          <figcaption>每条横条从 0% 到 100%，按本行分母独立归一化。全部行的分母为 262,144，改变行的分母为其中 16,432 个发布值与 Code2 不同的坐标。<a href="evidence/merge-prefix-probe.json">全部候选与原始计数</a></figcaption>
+        </figure>
+        <p>按照清单将 1、0.5 解释成两个有效系数，当前保留集全数匹配。设成平均增量则在改变坐标中只匹配约三分之二。拟合出来的小数也无法代替清单值。下一步先用上游 CLI 复核实际的归一化、运算和写盘口径。</p>
+      </section>
+      <section id="replay">
+        <h2>让上游工具重放同一前缀</h2>
+        <p>第二个实验把四份真实前缀分别封装成单张量 safetensors 测试件，在新实例 CPU 直接调用固定版本的上游 <code>merge360</code>。这次不重新拟合。输入是 Code2、IF、STEM，第四份发布前缀保留为比较目标。</p>
+        <p>实际从实验目录执行以下命令，按参数组换行。CPU 路径通过清空 CUDA 可见设备固定。</p>
+        <pre tabindex="0"><code>OMP_NUM_THREADS=2 CUDA_VISIBLE_DEVICES="" PYTHONPATH=src/rl360-merge/src \
+  merge-env/bin/python -m merge360 task-arithmetic \
+  --base models/merge-prefix-fixture/rl_code2 \
+  --experts models/merge-prefix-fixture/rl_if models/merge-prefix-fixture/rl_stem \
+  --weights 1 0.5 --scale 1.5 \
+  --output models/merge-prefix-fixture/replay --output-dtype bfloat16</code></pre>
+        <ol class="call-path">
+          <li>设为两个 CPU 线程，并将 Python 路径指向锁定的上游源码。</li>
+          <li>从独立环境运行上游的任务算术子命令。</li>
+          <li>把 Code2 放在第一个输入位置，作为共同参考。</li>
+          <li>将专家明确按 IF、STEM 排列，避免系数交换。</li>
+          <li>传入相对权重和全局尺度，产生前面推导的有效系数。</li>
+          <li>将结果以 BF16 写入复算目录。<a href="https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/src/merge360/engine.py#L109-L114">写入前的 dtype 转换</a>。之后用上游 <code>validate</code> 验证方法和张量数，再做逐位比较。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/src/merge360/cli.py#L228-L252">上游命令入口</a> · <a href="evidence/merge-prefix-cli-replay.json">实测重放环境与结果</a></p>
+        <figure class="diagram">
+          <p class="diagram-head">从候选系数到上游工具的实际输出</p>
+          <ol class="flow">
+            <li><strong>封装前缀</strong><span>同一个张量的 1,048,576 个坐标，三份输入和一份目标。</span></li>
+            <li><strong>用上游 CLI 写 BF16</strong><span>固定清单对应的有效系数，检查输出有 1 个张量。</span></li>
+            <li><strong>比较整个前缀</strong><span>1,048,576 / 1,048,576 个位置逐位相同，其中 66,528 个改变位置也全部相同。</span></li>
+          </ol>
+          <figcaption>对输出张量与发布张量的原始前缀字节分别计算 SHA-256，两者一致。容器文件各自包含独立头部，不属于这次哈希对照。与上一节只比较保留坐标的探针不同，这里复算整个已接收前缀。<a href="evidence/merge-prefix-cli-replay.json">实际 CLI 重放回执</a></figcaption>
+        </figure>
+        <p>这个测试件只能核验单个张量前缀的合并代码。完整分片仍在下载校验，全模型逐位重建还没有结论。上游的 MOPD 和能力评估需要单独的运行证据。</p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="06-blackwell-migration.html">上一篇 · Blackwell 双卡迁移</a></footer>
+</body>
+</html>

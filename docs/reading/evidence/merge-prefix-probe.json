@@ -1,0 +1,127 @@
+{
+  "scope": "Provisional lm_head prefix check, independent positions within only one tensor. Shards in progress are identified by resolved URL and observed prefix bytes; no full-shard identity or whole-model reconstruction yet.",
+  "tensor": "lm_head.weight",
+  "input_prefixes": [
+    {
+      "revision": "rl_code2",
+      "commit": "49b919a9e19f65b6638d600f855885b0d7f5968f",
+      "filename": "model-00000-of-00001.safetensors",
+      "prefix_sha256": "4e4beb423b173493105fae082b3c48d1b7c1af2a7cb80a716ec7860b7502612b",
+      "coordinates": 1048576,
+      "full_shard_status": "still_downloading"
+    },
+    {
+      "revision": "rl_if",
+      "commit": "be908c0a4267e62a9fc42ea19c414b4f8f60b96d",
+      "filename": "model-00000-of-00001.safetensors",
+      "prefix_sha256": "79cd699fa38a71acfb9181482401fb7dd30ba08993a04f30758ed52c9f51cfea",
+      "coordinates": 1048576,
+      "full_shard_status": "still_downloading"
+    },
+    {
+      "revision": "rl_stem",
+      "commit": "acd705e71fb8c088352ac92602da9ed8ad7c7179",
+      "filename": "model-00000-of-00001.safetensors",
+      "prefix_sha256": "bff44b7615d7a7e2d32498bf2175ba83bc48a6f2c497542d57f2c99d99f1dcd5",
+      "coordinates": 1048576,
+      "full_shard_status": "still_downloading"
+    },
+    {
+      "revision": "rl_rl-merged",
+      "commit": "80ff53c554af345e8d18930ad2b5b9413d13a8f7",
+      "filename": "model-00028-of-00028.safetensors",
+      "prefix_sha256": "bddddf3f2f06c6102a1f5f6d34f0b6563170bf9a0856b5b167fe9f66134fd8b2",
+      "coordinates": 1048576,
+      "full_shard_status": "still_downloading"
+    }
+  ],
+  "fit_coordinate_count": 786432,
+  "heldout_coordinate_count": 262144,
+  "heldout_scope": "every fourth coordinate in fixed 1,048,576-coordinate prefix",
+  "bf16_candidates": {
+    "fitted": {
+      "effective_coefficients": [
+        0.9995578550455404,
+        0.4985872613039631
+      ],
+      "coordinates": 262144,
+      "bf16_exact": 254637,
+      "bf16_exact_fraction": 0.9713630676269531,
+      "published_changes_vs_base": 16432,
+      "bf16_exact_on_published_changes": 9257,
+      "bf16_exact_fraction_on_published_changes": 0.5633519961051606,
+      "rmse_after_bf16_cast": 4.517431404251138e-06,
+      "max_abs_error_after_bf16_cast": 0.0001220703125
+    },
+    "alpha_beta_effective": {
+      "effective_coefficients": [
+        1,
+        0.5
+      ],
+      "coordinates": 262144,
+      "bf16_exact": 262144,
+      "bf16_exact_fraction": 1.0,
+      "published_changes_vs_base": 16432,
+      "bf16_exact_on_published_changes": 16432,
+      "bf16_exact_fraction_on_published_changes": 1.0,
+      "rmse_after_bf16_cast": 0.0,
+      "max_abs_error_after_bf16_cast": 0.0
+    },
+    "balanced": {
+      "effective_coefficients": [
+        0.5,
+        0.5
+      ],
+      "coordinates": 262144,
+      "bf16_exact": 256548,
+      "bf16_exact_fraction": 0.9786529541015625,
+      "published_changes_vs_base": 16432,
+      "bf16_exact_on_published_changes": 11150,
+      "bf16_exact_fraction_on_published_changes": 0.6785540408958131,
+      "rmse_after_bf16_cast": 1.3366829518066794e-06,
+      "max_abs_error_after_bf16_cast": 6.103515625e-05
+    },
+    "swapped": {
+      "effective_coefficients": [
+        0.5,
+        1
+      ],
+      "coordinates": 262144,
+      "bf16_exact": 247431,
+      "bf16_exact_fraction": 0.9438743591308594,
+      "published_changes_vs_base": 16432,
+      "bf16_exact_on_published_changes": 8005,
+      "bf16_exact_fraction_on_published_changes": 0.48715920155793574,
+      "rmse_after_bf16_cast": 5.088199141273336e-06,
+      "max_abs_error_after_bf16_cast": 0.0001220703125
+    },
+    "unit": {
+      "effective_coefficients": [
+        1,
+        1
+      ],
+      "coordinates": 262144,
+      "bf16_exact": 248999,
+      "bf16_exact_fraction": 0.9498558044433594,
+      "published_changes_vs_base": 16432,
+      "bf16_exact_on_published_changes": 9568,
+      "bf16_exact_fraction_on_published_changes": 0.5822784810126582,
+      "rmse_after_bf16_cast": 4.914350797054168e-06,
+      "max_abs_error_after_bf16_cast": 0.0001220703125
+    },
+    "zero": {
+      "effective_coefficients": [
+        0,
+        0
+      ],
+      "coordinates": 262144,
+      "bf16_exact": 245712,
+      "bf16_exact_fraction": 0.93731689453125,
+      "published_changes_vs_base": 16432,
+      "bf16_exact_on_published_changes": 0,
+      "bf16_exact_fraction_on_published_changes": 0.0,
+      "rmse_after_bf16_cast": 5.21806237346768e-06,
+      "max_abs_error_after_bf16_cast": 0.0001220703125
+    }
+  }
+}
