@@ -44,7 +44,7 @@
     {
       "step": "Grade the 12 fixed items through Eval360",
       "run_on": "local",
-      "command": "env NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost python3 scripts/run_eval360.py --model k2-fa4-baseline --mode base --checkpoint fc441cc537ff389d1012a551b9ea40ce46fb219c738f7ed51cb458c5616a0b1d --base-url http://127.0.0.1:30100/v1 --output .local/blackwell-eval/fa4-baseline-native-128 --eval360 .local/eval360/bin/eval360 --max-tokens 128 --parallelism 4",
+      "command": "env NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost python3 scripts/run_eval360.py --model k2-fa4-baseline --mode base --checkpoint fc441cc537ff389d1012a551b9ea40ce46fb219c738f7ed51cb458c5616a0b1d --base-url http://127.0.0.1:30100/v1 --output .local/blackwell-eval/fa4-native-256 --eval360 .local/eval360/bin/eval360 --max-tokens 256 --parallelism 4",
       "validation": "Require twelve distinct grader rows, actual API responses, the recorded truncation count and a real summary. This is the short diagnostic suite."
     },
     {

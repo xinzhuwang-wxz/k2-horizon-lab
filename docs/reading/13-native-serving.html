@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="在 Blackwell 上修复原生 SGLang 加载，验证两份权重的 API，并拆解 Eval360 的截断计数。">
+  <title>先验文件，再验原生 API · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#files">权重和运行时文件</a>
+      <a href="#rope">RoPE 配置兼容</a>
+      <a href="#route">请求路径</a>
+      <a href="#api">API 实测</a>
+      <a href="#eval">固定样本评估</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta">Blackwell · 原生 SGLang 与 Eval360</p>
+        <h1>先验文件，再验原生 API</h1>
+        <p class="lead">同一份训练导出在 Transformers 中能生成，换到原生 SGLang 却在构造模型时失败。先找出运行时行为的差异，再看两份权重通过 API 返回了什么。</p>
+      </header>
+      <section id="files">
+        <h2>下载中断后延续可校验的部分</h2>
+        <p>官方权重与本地 100 步 FA4 导出分别核验。官方分片恢复传输时复用了重启前的已验证区间，补齐后核对整份 SHA-256。本次训练输出保留分片索引和逐文件摘要。</p>
+        <p>SGLang 固定 1.0.0。最初的依赖获取多次在 CUDA 大文件流中断后重试。已从镜像分段取得同版本的 cuDNN 和 cuSOLVER wheel，按 PyPI 发布摘要核验，再保留已有 uv 缓存供安装重用。安装随后完成了 208 个依赖的环境核验，GPU1 的 BF16 矩阵乘法探针抽查值与预期的 64 一致。接下来才进入模型构造与 API 测试。</p>
+        <p class="sources"><a href="evidence/blackwell-serving-transfer-recovery.json">恢复传输和 CUDA wheel 摘要</a> · <a href="evidence/blackwell-serving-acquisition.json">SGLang 版本和安装尝试</a> · <a href="evidence/blackwell-fa4-baseline-export.json">本地导出清单</a> · <a href="evidence/blackwell-serving-startup-trace.json">安装与启动日志摘录</a></p>
+      </section>
+      <section id="rope">
+        <h2>同一个空值，两种运行时解释</h2>
+        <p>第一次用原生 SGLang 启动训练导出，在 <code>xllm.py:1131</code> 计算 RoPE 范围时失败。导出的 <code>rope_head_dim</code> 是 <code>null</code>，模型每头宽度实际为 64。此前 Transformers 能加载同一份文件，因此先比较两边对这个字段的解释。</p>
+        <p>训练导出带的 xBridges 模型代码在第 210 行明确回退到完整头宽。</p>
+        <pre tabindex="0"><code>self.rope_head_dim = self.head_dim if config.rope_head_dim is None else config.rope_head_dim</code></pre>
+        <ol class="call-path" start="210"><li>读取导出配置。如果 <code>rope_head_dim</code> 是 <code>None</code>，有效旋转宽度取 <code>self.head_dim</code>，这里为 64。若配置给了具体数值，则沿用该值。</li></ol>
+        <p>锁定版本的 SGLang 在判断是否使用部分旋转时，将该字段直接与 <code>head_dim</code> 比较。</p>
+        <pre tabindex="0"><code>self.use_xllm_partial_rope = rope_head_dim &lt; head_dim</code></pre>
+        <ol class="call-path" start="1131"><li>这是数值比较，<code>None</code> 无法用于此处。把训练导出的运行时值显式设为 64 后，两边都表达完整头宽旋转，比较也能继续执行。</li></ol>
+        <aside class="decision"><p>训练导出使用运行时 JSON 覆盖，落盘配置继续通过原清单验签。第二次启动越过了空值错误，调度器的构建子进程随后找不到 <code>ninja</code>。环境内的 Ninja 1.13.2 已安装，证据指向子进程的命令查找路径。将虚拟环境的 <code>bin</code> 放入继承的 <code>PATH</code> 后，第三次启动通过健康检查并完成生成。</p></aside>
+        <pre tabindex="0"><code>export CUDA_VISIBLE_DEVICES=1
+export CUDA_HOME=${CUDA_HOME:-/usr/local/cuda-13.0}
+export PATH="$CUDA_HOME/bin:$venv/bin:$PATH"</code></pre>
+        <ol class="call-path" start="14">
+          <li>服务进程只看到物理 GPU1，GPU0 可以继续跑训练任务。</li>
+          <li>已有 CUDA 路径优先，未设置时使用实例的 CUDA 13.0 路径。</li>
+          <li>把 CUDA 工具和虚拟环境命令一起放入子进程继承的搜索路径，调度器因此能找到已安装的 <code>ninja</code>。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/ifm-ai/xbridges/blob/8b3874ff649e8eb7f968918b1e0afc2280cbeda4/xbridges/huggingface/k2_horizon/modeling_k2_horizon.py#L208-L212">xBridges 空值语义</a> · <a href="https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/models/xllm.py#L1126-L1134">SGLang 的部分 RoPE 判断</a></p>
+      </section>
+      <section id="route">
+        <h2>从本机评估请求到 GPU1</h2>
+        <figure class="diagram">
+          <p class="diagram-head">本机请求与 GPU1 服务的连接关系</p>
+          <ol class="flow">
+            <li><strong>本地请求</strong><span>按服务 ID 发送 completion 或 chat。</span></li>
+            <li><strong>SSH 转发</strong><span>本地端口转发到远端 loopback，服务端口仍只绑 127.0.0.1。</span></li>
+            <li><strong>GPU1 原生 SGLang</strong><span>核验模型摘要后装载对应权重，响应返回本机。</span></li>
+            <li><strong>Eval360 汇总</strong><span>用冻结样本逐题评分，同时保留 finish_reason。</span></li>
+          </ol>
+          <figcaption>本机走 SSH 转发核查服务，评估请求按对应模型 ID 发给原生 SGLang。逐题响应与评分都进入回执。</figcaption>
+        </figure>
+        <pre tabindex="0"><code>test -s "$model_dir/model.safetensors.index.json"
+(cd "$model_dir" &amp;&amp; sha256sum --check --strict SHA256SUMS)
+rope_override=$("$base_python" -c 'import json, sys; c=json.load(open(sys.argv[1])); print(json.dumps({"rope_head_dim":c["head_dim"]}) if c.get("rope_head_dim") is None and "K2HorizonForCausalLM" in c.get("architectures", []) else "")' "$model_dir/config.json")
+if [[ -n "$rope_override" ]]; then
+  override=(--json-model-override-args "$rope_override")
+fi</code></pre>
+        <ol class="call-path" start="110">
+          <li>确认索引存在且非空，供加载器定位权重分片。</li>
+          <li>核对导出目录的原哈希清单，校验失败会中止启动。</li>
+          <li>读取模型配置，仅在识别为 K2Horizon 且旋转宽度为空时，从 <code>head_dim</code> 生成覆盖。</li>
+          <li>检查覆盖内容是否非空。</li>
+          <li>把 JSON 作为单个 SGLang 参数传入。</li>
+          <li>结束条件块，已有具体配置的模型没有额外覆盖值。</li>
+        </ol>
+        <p>官方分支校验固定权重摘要，并启用 <code>k2_horizon</code> 推理解析器。两次服务均使用 BF16、单卡 TP1、TorchNative attention 和 loopback 监听。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/f6f5dc651acd0c06120441737d7108a3204a020b/scripts/blackwell-serving.sh#L14-L18">GPU 和工具路径</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/f6f5dc651acd0c06120441737d7108a3204a020b/scripts/blackwell-serving.sh#L98-L125">模型核验和启动参数</a></p>
+        <p class="sources"><a href="evidence/blackwell-serving-reentry.json">已有的回接与本地转发方案</a> · <a href="09-reference-api.html#measurement">此前参考 API 的截断口径</a></p>
+      </section>
+      <section id="api">
+        <h2>逐项验收模型 ID 与实际生成</h2>
+        <p>两次均通过 <code>/health</code> 与 <code>/v1/models</code>，并各自完成一个真实生成请求。服务使用 SGLang 1.0.0 和 Torch 2.14.1+cu130。</p>
+        <ul>
+          <li>自训 100 步 FA4 导出以 <code>k2-fa4-baseline</code> 提供 completion。探针输入 5 token，输出 32 token，包含重复数字并以 <code>length</code> 结束。这个结果验证请求能经过模型前向与解码。</li>
+          <li>官方发布权重以 <code>k2-official</code> 提供 chat completion。问法国首都时正文返回 <samp>The capital of France is Paris.</samp>。47 个输出 token 中计入 38 个推理 token，响应分开返回 <code>reasoning_content</code> 与 <code>content</code>，并以 <code>stop</code> 结束。</li>
+        </ul>
+        <p class="sources"><a href="evidence/blackwell-fa4-native-api-eval360.json">自训导出与 API 回执</a> · <a href="evidence/blackwell-official-native-api-eval360.json">官方发布权重与 API 回执</a></p>
+      </section>
+      <section id="eval">
+        <h2>评分与生成完成情况分别统计</h2>
+        <p>固定 12 道算术题，每题最多输出 256 token，并发 4。两轮样本 ID 集合与文件 SHA-256 一致。自训导出走 base completion，官方权重走 chat。不同的提示方式与训练阶段限定了这次比较的用途，结果用于核查评估链路。</p>
+        <figure class="diagram">
+          <div class="table-wrap" role="region" tabindex="0" aria-label="12 题评分、截断和完成计数">
+          <table>
+            <caption>同一组 12 题的实际计数</caption>
+            <thead><tr><th scope="col">权重</th><th scope="col">评分答对</th><th scope="col">截断</th><th scope="col">完成且答对</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">自训 FA4</th><td>0</td><td>12</td><td>0</td></tr>
+              <tr><th scope="row">官方发布</th><td>10</td><td>10</td><td>2</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <figcaption>发布权重有 8 题在输出耗尽前已经给出能被评分器识别的正确答案。例如 arith-04 输出过 <code>\boxed{180}</code>，后续还在讨论题意，最终触发长度上限。</figcaption>
+        </figure>
+        <pre tabindex="0"><code>correct = sum(grade["correct"] == [True] for grade in grades)
+truncated = sum("length" in grade.get("finish_reasons", []) for grade in grades)
+correct_without_truncation = sum(
+    grade["correct"] == [True] and "length" not in grade.get("finish_reasons", [])
+    for grade in grades
+)</code></pre>
+        <ol class="call-path" start="81">
+          <li>累计唯一一次生成被判对的题数。</li>
+          <li>检查终止原因中是否出现 <code>length</code>，独立累计触顶题数。</li>
+          <li>开始计算同时满足两条条件的题数。</li>
+          <li>两条条件分别来自内容评分与服务返回的终止原因。</li>
+          <li>将这一判断应用到每道题的回执。</li>
+          <li>完成计数，三项指标都用全组 12 题作分母。</li>
+        </ol>
+        <p>下一次若要测模型能力，应先对齐提示模板、生成参数和输出预算，再选正式基准。256 token 的结果只描述这次短生成验收。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/run_eval360.py#L72-L94">Eval360 回执核查与计数源码</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="06-blackwell-migration.html">相关 · Blackwell 双卡分工</a></footer>
+</body>
+</html>
