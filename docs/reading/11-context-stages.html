@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="按真实检查点推进 4K、8K 和 16K，并核验续跑和导出前向。">
+  <title>沿检查点把训练窗口扩到 16K · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#lineage">三段的检查点谱系</a>
+      <a href="#resume">续跑和留出评估</a>
+      <a href="#forward">16K 导出前向</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · Blackwell 分段训练</p>
+        <h1>沿检查点把训练窗口扩到 16K</h1>
+        <p class="lead">逐段验证真实父权重、优化器选择和保存结果，再确认最长导出窗口能处理一份真实留出文档。</p>
+      </header>
+      <section id="lineage">
+        <h2>一次只打开下一段</h2>
+        <p>从自训 2K 百步权重起跑。每段使用同一份可重跑的官方数据子集，先加载指定父 checkpoint，再用新优化器训练。每段结束核对有限损失和落盘状态才打开下一段。</p>
+        <figure class="diagram">
+          <ol class="flow">
+            <li><strong>4K 扩展</strong><span>从 2K 第 100 步加载。8 次更新，32,758 个有效目标。</span></li>
+            <li><strong>8K 中训练</strong><span>从 4K 第 8 步加载。16 次更新，130,981 个有效目标。</span></li>
+            <li><strong>16K 中训练</strong><span>从 8K 第 16 步加载。16 次更新，261,968 个有效目标。</span></li>
+          </ol>
+          <figcaption>累计 425,707 个有效目标。三个窗口同时改变学习率或步数，因此这些记录用于验收阶段衔接，不能把损失差只归因于窗口。这三段复用了同一份预训练数据子集，最大窗口为 16,384。技术报告中的正式中训练窗口是 40K 和 128K。<a href="evidence/blackwell-training-staged-context.json">完整阶段和父权重回执</a></figcaption>
+        </figure>
+        <pre tabindex="0"><code>42  --model.causal_attn_backend flash --model.chunk_size 1024 --model.rope_base 1000000
+43  --model.layerwise_ckpt true
+…
+47  --batch_size 1 --seq_len "$seq_len" --dtype bf16 --seed 1
+48  --base_model_dir "$parent" --reload_base_optim_state false</code></pre>
+        <ol class="call-path">
+          <li><strong>第 42 行</strong>仍走 Flash 后端。把块长固定在 1,024，三个窗口的长度都是 1,024 的整数倍；本轮位置编码基数用 1,000,000。</li>
+          <li><strong>第 43 行</strong>启用逐层重计算，反向时重建所需激活，以计算换显存。</li>
+          <li><strong>第 47 行</strong>按当前阶段取窗口，batch、BF16 类型和种子保持一致。</li>
+          <li><strong>第 48 行</strong>明确指向上一段权重，关闭继承父优化器状态。新阶段从自己的调度和数据游标开始。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4285231e6840f7475eec6f94560e85ebea918b13/scripts/stages-run-midtraining.sh#L30-L53">实际阶段命令</a></p>
+      </section>
+      <section id="resume">
+        <h2>独立复查一次真正的续跑</h2>
+        <p>另从原生 FA4 基线第 90 步恢复，实跑第 91–100 步。重新跑出的十步与原运行逐步有效目标数一致，合计各 20,450 个。最大逐步 loss 差约 0.00897，末步分别约 7.89148 和 7.89794。这验证了可以恢复并继续更新；日志没有证明位级一致。<a href="evidence/blackwell-training-fa4-resume.json">逐步续跑对照</a></p>
+        <p>用原始百步基线在固定前 16 个验证批次上计算原生 PPL。共 32,768 个有效目标，PPL 为 2,905.40。这个分数对应固定的短程验证切分，与 16K 导出前向检查分开。<a href="evidence/blackwell-training-fa4-baseline-ppl.json">固定留出验证</a></p>
+      </section>
+      <section id="forward">
+        <h2>导出后真正输入 16,384 个 token</h2>
+        <p>从固定留出集顺序取第一份达到长度门槛的文档。零起算行号为 166，分词后原长 33,779。截取 16,384 个 token，使用 BF16 SDPA 加载已导出的 Mid2 模型。</p>
+        <pre tabindex="0"><code>40  inputs = torch.tensor([ids[:args.length]], device=model.device)
+41  with torch.inference_mode():
+42      logits = model(input_ids=inputs, use_cache=False, logits_to_keep=1).logits
+…
+44  shape = [1, 1, config["vocab_size"]]</code></pre>
+        <ol class="call-path">
+          <li><strong>第 40 行</strong>截取文档前缀，构造 <code>[1, 16384]</code> 的输入。</li>
+          <li><strong>第 41–42 行</strong>完成全长前向，不保存解码 cache；输出头只保留末位置。</li>
+          <li><strong>第 44 行及随后检查</strong>要求实际 logits 形状为 <code>[1, 1, 64256]</code>，并检查所有值有限。</li>
+        </ol>
+        <aside class="decision"><p><strong>先验收长度是否真的跑通。</strong>　这次写入了由真实留出文档提供的 16K 输入和有限输出证据。它不测跨段检索准确率，也不测长输出解码。</p></aside>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/22cca553cc82cbed098323d63070f121cb278c75/scripts/probe-export-context.py#L27-L58">全长前向脚本</a> · <a href="evidence/blackwell-mid2-export-context-probe.json">16K 前向回执</a> · <a href="evidence/blackwell-mid2-export-and-math-probe.json">导出哈希</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="12-grpo-ablation.html">下一步 · GRPO 诊断</a></footer>
+</body>
+</html>

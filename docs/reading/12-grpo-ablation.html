@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="记录自训 Mid2 的二选一 GRPO，以及发布权重上匹配样本的 KL 系数对照。">
+  <title>奖励全为零时，怎样验证 GRPO 更新 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .grpo-ablation { min-width: 0; table-layout: fixed; }
+    @media (max-width: 420px) {
+      .grpo-ablation th, .grpo-ablation td { padding: .45rem .3rem; font-size: .82rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#signal">奖励方差</a>
+      <a href="#support">限制动作分布</a>
+      <a href="#update">检查参数更新</a>
+      <a href="#ablation">发布权重 KL 对照</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · 小规模后训练</p>
+        <h1>奖励全为零时，怎样验证 GRPO 更新</h1>
+        <p class="lead">把奖励信号不足、训练实现和模型能力分开检验。自训 Mid2 先做受限动作测试，发布权重另做开放式算术的 KL 对照。</p>
+      </header>
+      <section id="signal">
+        <h2>先看一组回复有没有奖励差异</h2>
+        <p>从自训 Mid2 的 16K 检查点导出后，选三道训练算术题，每题采样四条最多 32 个 token 的开放式回复。三组奖励均全零。同一题下，组内所有奖励相等，减去组均值就都变成零，按方差归一化仍然给不出正负优势。这次以只探测模式运行，本来就不执行更新。实测三组也都未通过方差门槛，即使启用优化也会跳过这些组。</p>
+        <figure class="diagram">
+          <ol class="flow">
+            <li><strong>开放式探针</strong><span>3 题 × 4 条，自训 Mid2 的奖励均为 0。</span></li>
+            <li><strong>缩小诊断动作</strong><span>沿用原算术事实与训练／留出划分，每题只允许选择一个 A/B token。</span></li>
+            <li><strong>验证真实更新</strong><span>同组四条受限采样获得 1、0、1、1，触发两次优化器更新。</span></li>
+          </ol>
+          <figcaption>二选一改变了提示和动作空间。它回答「训练链能否消费有差异的奖励」，开放式生成仍用第一项的证据。<a href="evidence/blackwell-mid2-export-and-math-probe.json">开放式探针</a> · <a href="evidence/blackwell-mid2-grpo-two-choice.json">二选一回执</a></figcaption>
+        </figure>
+      </section>
+      <section id="support">
+        <h2>采样时只允许 A/B，计算概率也只用 A/B</h2>
+        <p>选择受限动作后，必须把旧策略和当前策略归一到同一动作空间。若启用参考策略，也需要在相同支持集上计算。否则采样和训练看到的分母不同。输入仍由模型完整前向，最后只取词表中的两个位置。</p>
+        <pre tabindex="0"><code>78  def action_log_dist(logits, choice_token_ids):
+79      if choice_token_ids is not None:
+80          logits = logits[..., choice_token_ids]
+81      return F.log_softmax(logits.float(), dim=-1)</code></pre>
+        <ol class="call-path">
+          <li><strong>第 78 行</strong>接收最后一维为词表的 logits，以及可选动作 ID。</li>
+          <li><strong>第 79–80 行</strong>二选一模式只保留实际词表 ID 34 和 35。开放模式保留完整词表。</li>
+          <li><strong>第 81 行</strong>转换为 FP32 后求 log softmax，二选一时概率质量只在这两个动作间分配。评分根据算术真值决定 A/B 的奖励，动作限制不能替代评分。</li>
+        </ol>
+        <p>实际奖励为 [1, 0, 1, 1]，均值为 0.75。去中心后的四项为 [0.25, −0.75, 0.25, 0.25]，总体方差为 (3 × 0.25² + 0.75²) / 4 = 0.1875，标准差约 0.433。标准化后，正确动作获得约 +0.577 的优势，错误动作约 −1.732。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L46-L95">奖励方差与动作分布</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L245-L271">训练时重算概率和优化器更新</a></p>
+      </section>
+      <section id="update">
+        <h2>检测器读错了输出头的行</h2>
+        <p>第一次运行保存了检查点，但更新探针连续读到零。直接读取原始导出与训练后 safetensors 的 <code>lm_head.weight</code>，看到第 0、1 行未变，第 34、35 行的 1,536 个位置分别都变了。第一次探针读的是词表开头，而二选一采样只允许 A/B。</p>
+        <pre tabindex="0"><code>231  def weight_probe(model, choice_token_ids=None):
+232      if choice_token_ids is not None:
+233          output_weight = model.get_output_embeddings().weight
+234          token = choice_token_ids[0]
+235          for name, value in model.named_parameters():
+236              if value is output_weight and value.requires_grad:
+237                  return f"{name}[{token}]", value[token].reshape(-1)[:2048]</code></pre>
+        <p>第 231–234 行取得实际输出权重和第一个允许的动作。第 235–237 行按对象身份认出可训练参数，返回这一行的视图，更新前后读取的是同一组坐标。重跑时两次最大改变量都约为 5 × 10<sup>−6</sup>，而六道留出题仍是 2 道答对。这个结果验证更新确实发生，能力没有显示改善。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L231-L241">更新探针</a> · <a href="evidence/blackwell-mid2-grpo-two-choice.json">独立张量差和重跑记录</a></p>
+      </section>
+      <section id="ablation">
+        <h2>发布权重上的开放式 KL 对照</h2>
+        <p>这次另起两条发布权重分支。两个分支从同一个固定 revision 启动，首组的记录摘要、奖励和 token 数一致，奖励均为 [1, 0, 0, 0]，每次共 484 个目标。复用这一组各做两次更新，其他设置固定，仅切换参考 KL 系数，0 对 0.001。每条回复上限为 128 个 token。</p>
+        <div class="table-wrap" tabindex="0">
+          <table class="grpo-ablation">
+            <caption>k3 KL 为第二次更新时采样目标上的代理量。</caption>
+            <thead><tr><th scope="col">KL 系数</th><th scope="col">更新数</th><th scope="col">k3 KL</th><th scope="col">留出正确数</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">0</th><td>2</td><td>未计算</td><td>3/6 → 2/6</td></tr>
+              <tr><th scope="row">0.001</th><td>2</td><td>0.01073</td><td>3/6 → 2/6</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>有参考的分支在第一步参数一致时，采样目标上的 k3 KL 代理量为零，第二步出现正值。两条分支的留出结果同样少答对一道，说明这个尺度的实测可以区分目标函数是否计入 KL，无法判断哪项设置更好。两条分支都是发布权重诊断，自训谱系的真实更新另见上一节。</p>
+        <p class="sources"><a href="evidence/blackwell-official-grpo-kl-ablation.json">匹配回复和实测指标</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L99-L108">KL 估计与裁剪损失</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="10-blackwell-fa4.html">随机初始化的百步基线</a></footer>
+</body>
+</html>
