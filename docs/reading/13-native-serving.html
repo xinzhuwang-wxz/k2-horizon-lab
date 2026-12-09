@@ -20,6 +20,7 @@
       <a href="#route">请求路径</a>
       <a href="#api">API 实测</a>
       <a href="#eval">固定样本评估</a>
+      <a href="#concurrency">并发与延迟</a>
     </nav>
     <article class="story">
       <header class="article-head">
@@ -124,6 +125,35 @@ correct_without_truncation = sum(
         </ol>
         <p>下一次若要测模型能力，应先对齐提示模板、生成参数和输出预算，再选正式基准。256 token 的结果只描述这次短生成验收。</p>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/run_eval360.py#L72-L94">Eval360 回执核查与计数源码</a></p>
+      </section>
+      <section id="concurrency">
+        <h2>并发让系统吐出更多 token，单个请求要等多久</h2>
+        <p>API 验收后，在同一份官方权重与同一 TorchNative 后端上，用 512 输入、32 输出 token 的合成请求，分别测并发 1 与 4。请求使用互不重叠的首 token 来避开相同提示前缀的缓存命中。每档三轮，分别完成 12 与 24 个请求，实测无请求失败。</p>
+        <figure class="diagram">
+          <div class="table-wrap" role="region" tabindex="0" aria-label="服务吞吐与延迟">
+            <table>
+              <caption>GPU1 loopback SSE 负载的实测读数</caption>
+              <thead><tr><th scope="col">并发</th><th scope="col">系统输出 token/s</th><th scope="col">首段文本 p50 / p95</th><th scope="col">端到端 p50 / p95</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">1</th><td>65.7</td><td>38 / 52 ms</td><td>486 / 491 ms</td></tr>
+                <tr><th scope="row">4</th><td>159.5</td><td>78 / 84 ms</td><td>802 / 806 ms</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>吞吐取三轮的中位数，延迟用该并发档的全部请求。首段时间测到首个非空 SSE 文本片段。</figcaption>
+        </figure>
+        <p>并发 4 在这组合成请求中约为并发 1 系统吞吐的 2.43 倍，首段和完整响应都变慢。两档的合成提示 ID 和每轮请求数不同，结论限于固定长度的服务负载。测试强制生成到 32 token，范围包括排队、解码、HTTP 和 SSE 接收，无法单独推断 kernel 时间或输出质量。</p>
+        <pre tabindex="0"><code>start = perf_counter()
+with ThreadPoolExecutor(max_workers=concurrency) as pool:
+    rows = list(pool.map(run_request, range(offset, offset + count)))
+wall = perf_counter() - start</code></pre>
+        <ol class="call-path" start="196">
+          <li>从提交整轮请求前开始计时。</li>
+          <li>线程池的上限就是这一轮允许同时发出的请求数。</li>
+          <li>并发发出指定范围的合成提示，并等待本轮所有响应读完。</li>
+          <li>用整轮墙钟时间算系统吞吐。每轮分子为请求数乘已校验的 32 个输出 token。</li>
+        </ol>
+        <p class="sources"><a href="evidence/blackwell-serving-native-bench.json">三轮逐请求时延和输出摘要</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/f6f5dc651acd0c06120441737d7108a3204a020b/scripts/blackwell-serving.sh#L141-L217">合成输入、SSE 计时和吞吐计算</a></p>
       </section>
     </article>
   </main>
