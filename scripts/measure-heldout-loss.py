@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Measure teacher-forced next-token loss over a fixed JSONL validation split."""
 import argparse
+from contextlib import redirect_stdout
 import hashlib
 import json
 from math import exp
 from pathlib import Path
+import sys
 
 import torch
 import torch.nn.functional as F
@@ -22,11 +24,12 @@ def main():
     if args.max_tokens < 2:
         parser.error("--max-tokens must be at least 2")
 
-    tokenizer = AutoTokenizer.from_pretrained(args.tokenizer, local_files_only=True, trust_remote_code=True)
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model, local_files_only=True, trust_remote_code=True,
-        dtype=torch.bfloat16, device_map="cuda:0", attn_implementation="eager",
-    ).eval()
+    with redirect_stdout(sys.stderr):
+        tokenizer = AutoTokenizer.from_pretrained(args.tokenizer, local_files_only=True, trust_remote_code=True)
+        model = AutoModelForCausalLM.from_pretrained(
+            args.model, local_files_only=True, trust_remote_code=True,
+            dtype=torch.bfloat16, device_map="cuda:0", attn_implementation="eager",
+        ).eval()
     content = args.validation.read_bytes()
     rows = []
     with torch.inference_mode():
