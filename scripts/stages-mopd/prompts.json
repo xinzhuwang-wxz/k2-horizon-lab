@@ -1,0 +1,18 @@
+{
+  "train": [
+    {"id":"math-train-01","domain":"math_code","prompt":"Compute 18 times 7 minus 13. Put the final integer on its own line."},
+    {"id":"if-train-01","domain":"instruction","prompt":"Return a single valid JSON object with exactly the two keys city and country. Set city to Kyoto and country to Japan."},
+    {"id":"stem-train-01","domain":"stem","prompt":"An object moves at a constant speed of 6 metres per second for 7 seconds. How far does it travel? Give the number and unit."},
+    {"id":"math-train-02","domain":"math_code","prompt":"Find x if 5x + 9 = 44. Put the final integer on its own line."},
+    {"id":"if-train-02","domain":"instruction","prompt":"Return only two lines. The first line must be exactly morning. The second must be exactly evening."},
+    {"id":"stem-train-02","domain":"stem","prompt":"A 3 kilogram block experiences a net force of 12 newtons. What is its acceleration? Give the number and unit."},
+    {"id":"math-train-03","domain":"math_code","prompt":"What is 35 percent of 80? Put the final integer on its own line."},
+    {"id":"if-train-03","domain":"instruction","prompt":"Write the words pear, apple, and plum in alphabetical order. Return a comma-separated list only."},
+    {"id":"stem-train-03","domain":"stem","prompt":"A tank contains 24 litres of water. Four equal buckets are filled from it and the tank becomes empty. Give the amount in one bucket, with units."}
+  ],
+  "heldout": [
+    {"id":"math-heldout-01","domain":"math_code","prompt":"Compute 23 times 6 minus 17. Put the final integer on its own line."},
+    {"id":"if-heldout-01","domain":"instruction","prompt":"Return a single valid JSON object with exactly the two keys planet and moons. Set planet to Mars and moons to 2."},
+    {"id":"stem-heldout-01","domain":"stem","prompt":"A 2 kilogram block experiences a net force of 18 newtons. What is its acceleration? Give the number and unit."}
+  ]
+}

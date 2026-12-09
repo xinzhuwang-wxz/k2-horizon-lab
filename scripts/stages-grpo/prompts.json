@@ -1,0 +1,338 @@
+{
+  "math": {
+    "train": [
+      {
+        "id": "math-train-01",
+        "prompt": "What is 27 × 16? End with a line in the form Final: n, where n is an integer.",
+        "expected": "432",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-02",
+        "prompt": "Compute 432 ÷ 18. End with a line in the form Final: n, where n is an integer.",
+        "expected": "24",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-03",
+        "prompt": "A jar has 17 blue beads and 24 orange beads. Nine beads are removed. How many remain? End with a line in the form Final: n, where n is an integer.",
+        "expected": "32",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-04",
+        "prompt": "Find the least common multiple of 18 and 24. End with a line in the form Final: n, where n is an integer.",
+        "expected": "72",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-05",
+        "prompt": "What is the remainder when 781 is divided by 29? End with a line in the form Final: n, where n is an integer.",
+        "expected": "27",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-06",
+        "prompt": "Solve 12x + 19 = 127 for x. End with a line in the form Final: n, where n is an integer.",
+        "expected": "9",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-07",
+        "prompt": "Compute the sum of all integers from 41 through 60 inclusive. End with a line in the form Final: n, where n is an integer.",
+        "expected": "1010",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-08",
+        "prompt": "A price of 240 is reduced by 15 percent. What is the resulting price? End with a line in the form Final: n, where n is an integer.",
+        "expected": "204",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-09",
+        "prompt": "How many unordered pairs can be selected from 13 objects? End with a line in the form Final: n, where n is an integer.",
+        "expected": "78",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-10",
+        "prompt": "Find the positive integer whose square is 625. End with a line in the form Final: n, where n is an integer.",
+        "expected": "25",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-11",
+        "prompt": "Compute 23 squared minus 17 squared. End with a line in the form Final: n, where n is an integer.",
+        "expected": "240",
+        "reward": "integer"
+      },
+      {
+        "id": "math-train-12",
+        "prompt": "A box has dimensions 7, 9, and 12. Compute its volume. End with a line in the form Final: n, where n is an integer.",
+        "expected": "756",
+        "reward": "integer"
+      }
+    ],
+    "heldout": [
+      {
+        "id": "math-heldout-01",
+        "prompt": "What is 34 × 17? End with a line in the form Final: n, where n is an integer.",
+        "expected": "578",
+        "reward": "integer"
+      },
+      {
+        "id": "math-heldout-02",
+        "prompt": "Find the greatest common divisor of 126 and 84. End with a line in the form Final: n, where n is an integer.",
+        "expected": "42",
+        "reward": "integer"
+      },
+      {
+        "id": "math-heldout-03",
+        "prompt": "Solve 9x - 14 = 67 for x. End with a line in the form Final: n, where n is an integer.",
+        "expected": "9",
+        "reward": "integer"
+      },
+      {
+        "id": "math-heldout-04",
+        "prompt": "Compute the sum of the first 18 positive even integers. End with a line in the form Final: n, where n is an integer.",
+        "expected": "342",
+        "reward": "integer"
+      },
+      {
+        "id": "math-heldout-05",
+        "prompt": "A price of 360 is increased by 25 percent. What is the resulting price? End with a line in the form Final: n, where n is an integer.",
+        "expected": "450",
+        "reward": "integer"
+      },
+      {
+        "id": "math-heldout-06",
+        "prompt": "How many unordered pairs can be selected from 19 objects? End with a line in the form Final: n, where n is an integer.",
+        "expected": "171",
+        "reward": "integer"
+      }
+    ]
+  },
+  "if": {
+    "train": [
+      {
+        "id": "if-train-01",
+        "prompt": "Answer with exactly the lowercase word cedar and no other text.",
+        "expected": "cedar",
+        "reward": "exact"
+      },
+      {
+        "id": "if-train-02",
+        "prompt": "Return only the uppercase form of the word plum.",
+        "expected": "PLUM",
+        "reward": "exact"
+      },
+      {
+        "id": "if-train-03",
+        "prompt": "Print these words separated by one comma and no spaces: moon and stone.",
+        "expected": "moon,stone",
+        "reward": "exact"
+      },
+      {
+        "id": "if-train-04",
+        "prompt": "Return exactly the text pond-7 including the hyphen. Use no punctuation at either end.",
+        "expected": "pond-7",
+        "reward": "exact"
+      },
+      {
+        "id": "if-train-05",
+        "prompt": "Write the numerals two, zero, and eight with one slash between each pair and nothing else.",
+        "expected": "2/0/8",
+        "reward": "exact"
+      },
+      {
+        "id": "if-train-06",
+        "prompt": "Return only the lowercase word lantern in square brackets.",
+        "expected": "[lantern]",
+        "reward": "exact"
+      },
+      {
+        "id": "if-train-07",
+        "prompt": "Write R then V, separated by a colon. Return only those three characters.",
+        "expected": "R:V",
+        "reward": "exact"
+      },
+      {
+        "id": "if-train-08",
+        "prompt": "Return the three-letter token zip twice, joined by exactly one underscore. No other text.",
+        "expected": "zip_zip",
+        "reward": "exact"
+      }
+    ],
+    "heldout": [
+      {
+        "id": "if-heldout-01",
+        "prompt": "Return the single uppercase word fog and nothing else.",
+        "expected": "FOG",
+        "reward": "exact"
+      },
+      {
+        "id": "if-heldout-02",
+        "prompt": "Place the lowercase word elm inside parentheses. Return only the result.",
+        "expected": "(elm)",
+        "reward": "exact"
+      },
+      {
+        "id": "if-heldout-03",
+        "prompt": "Return exactly the word grain, a colon, and the digit 4, without spaces.",
+        "expected": "grain:4",
+        "reward": "exact"
+      },
+      {
+        "id": "if-heldout-04",
+        "prompt": "Write C and T separated by one slash. Return only those three characters.",
+        "expected": "C/T",
+        "reward": "exact"
+      }
+    ]
+  },
+  "stem": {
+    "train": [
+      {
+        "id": "stem-train-01",
+        "prompt": "A cart travels at a constant speed of 7 metres per second for 12 seconds. What distance in metres does it travel? End with a line in the form Final: n, where n is an integer.",
+        "expected": "84",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-train-02",
+        "prompt": "A 6-kilogram object accelerates at 4 metres per second squared. What net force in newtons acts on it? End with a line in the form Final: n, where n is an integer.",
+        "expected": "24",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-train-03",
+        "prompt": "A constant force of 8 newtons moves a cart 9 metres in its direction. How much work in joules is done? End with a line in the form Final: n, where n is an integer.",
+        "expected": "72",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-train-04",
+        "prompt": "A wave moves at 40 metres per second and oscillates 8 times per second. What is its wavelength in metres? End with a line in the form Final: n, where n is an integer.",
+        "expected": "5",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-train-05",
+        "prompt": "A sample takes up 3 litres and has mass 2400 grams. What is its density in grams per litre? End with a line in the form Final: n, where n is an integer.",
+        "expected": "800",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-train-06",
+        "prompt": "An object of mass 4 kilograms moves at 5 metres per second. What is its kinetic energy in joules? End with a line in the form Final: n, where n is an integer.",
+        "expected": "50",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-train-07",
+        "prompt": "A pump delivers 15 litres each minute. How many litres are delivered in 9 minutes? End with a line in the form Final: n, where n is an integer.",
+        "expected": "135",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-train-08",
+        "prompt": "A runner travels 360 metres in 60 seconds. What is the average speed in metres per second? End with a line in the form Final: n, where n is an integer.",
+        "expected": "6",
+        "reward": "integer"
+      }
+    ],
+    "heldout": [
+      {
+        "id": "stem-heldout-01",
+        "prompt": "A cart travels at 9 metres per second for 16 seconds. How far in metres does it travel? End with a line in the form Final: n, where n is an integer.",
+        "expected": "144",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-heldout-02",
+        "prompt": "A 14-kilogram object accelerates uniformly at 3 metres per second squared. What is the net force in newtons? End with a line in the form Final: n, where n is an integer.",
+        "expected": "42",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-heldout-03",
+        "prompt": "A wave speed is 54 metres per second and its frequency is 6 hertz. What is the wavelength in metres? End with a line in the form Final: n, where n is an integer.",
+        "expected": "9",
+        "reward": "integer"
+      },
+      {
+        "id": "stem-heldout-04",
+        "prompt": "What is the kinetic energy in joules of a 6-kilogram object moving at 4 metres per second? End with a line in the form Final: n, where n is an integer.",
+        "expected": "48",
+        "reward": "integer"
+      }
+    ]
+  },
+  "code-format": {
+    "train": [
+      {
+        "id": "codefmt-train-01",
+        "prompt": "Return only a compact JSON object with key a and integer value 3.",
+        "expected": "{\"a\":3}",
+        "reward": "exact"
+      },
+      {
+        "id": "codefmt-train-02",
+        "prompt": "Return only the compact JSON array containing integers 1 and 4 in that order.",
+        "expected": "[1,4]",
+        "reward": "exact"
+      },
+      {
+        "id": "codefmt-train-03",
+        "prompt": "Return only a compact JSON object with key ready and Boolean value true.",
+        "expected": "{\"ready\":true}",
+        "reward": "exact"
+      },
+      {
+        "id": "codefmt-train-04",
+        "prompt": "Return only the compact JSON array containing integers 8, 1, 2 in that order.",
+        "expected": "[8,1,2]",
+        "reward": "exact"
+      },
+      {
+        "id": "codefmt-train-05",
+        "prompt": "Return only a compact JSON object with string key id and string value oak.",
+        "expected": "{\"id\":\"oak\"}",
+        "reward": "exact"
+      },
+      {
+        "id": "codefmt-train-06",
+        "prompt": "Return only the compact JSON array containing false and true in that order.",
+        "expected": "[false,true]",
+        "reward": "exact"
+      }
+    ],
+    "heldout": [
+      {
+        "id": "codefmt-heldout-01",
+        "prompt": "Return only a compact JSON object with key z and integer value 7.",
+        "expected": "{\"z\":7}",
+        "reward": "exact"
+      },
+      {
+        "id": "codefmt-heldout-02",
+        "prompt": "Return only the compact JSON array containing integers 3, 5, 9 in that order.",
+        "expected": "[3,5,9]",
+        "reward": "exact"
+      },
+      {
+        "id": "codefmt-heldout-03",
+        "prompt": "Return only a compact JSON object with string key color and string value red.",
+        "expected": "{\"color\":\"red\"}",
+        "reward": "exact"
+      },
+      {
+        "id": "codefmt-heldout-04",
+        "prompt": "Return only a compact JSON object with key active and Boolean value false.",
+        "expected": "{\"active\":false}",
+        "reward": "exact"
+      }
+    ]
+  }
+}
