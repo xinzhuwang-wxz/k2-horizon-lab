@@ -185,8 +185,47 @@ wall = perf_counter() - start</code></pre>
       <section id="long-eval">
         <h2>给推理留足空间，再记录完成情况</h2>
         <p>短评估的发布权重在 12 题中截断 10 次。于是另起一轮公开 AIME 2025 评估，用比赛 I 和 II 的 30 道题，输出上限 32,768 token。发布模型的服务上下文调到 40,960，为输入模板和输出同时留空间。Eval360 用数学验证评分器，聊天请求设置 <code>reasoning_effort=high</code>、<code>temperature=0.6</code> 和 <code>top_p=0.95</code>。</p>
-        <p>本轮用来观察长回复、终止原因和逐题评分。数据来源与采样次数属于本轮的公开替代协议。等 30 题的生成和评分都落盘后，再报告分数和截断计数。</p>
-        <p class="sources"><a href="evidence/blackwell-official-aime-native-protocol.json">运行配置与数据摘要</a> · <a href="https://huggingface.co/datasets/opencompass/AIME2025/tree/a6ad95f611d72cf628a80b58bd0432ef6638f958">使用的公开数据版本</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/README.md">发布模型的生成建议</a></p>
+        <p>整轮约 56 分钟，30 个题目 ID 都能在题集、生成和评分文件中一一对齐。Eval360 单次生成答对 11 题，pass@1 为 36.7%。20 题以 <code>stop</code> 结束，11 题答对。其余 10 题用满 32,768 token，以 <code>length</code> 结束，评分均未通过。</p>
+        <figure class="diagram">
+          <svg width="100%" viewBox="0 0 400 176" role="img" aria-labelledby="aime-length-title aime-length-desc">
+            <title id="aime-length-title">30 道题的输出长度与终止方式</title>
+            <desc id="aime-length-desc">最多 8192 token 正常结束 11 题，8193 至 16384 正常结束 6 题，16385 至 24576 正常结束 2 题，24577 至 32768 正常结束 1 题并有 10 题达到上限。</desc>
+            <g fill="currentColor" font-size="14">
+              <text x="1" y="20">≤ 8,192</text><text x="1" y="51">8,193–16,384</text>
+              <text x="1" y="82">16,385–24,576</text><text x="1" y="113">24,577–32,768</text>
+              <text x="340" y="20">11</text><text x="255" y="51">6</text>
+              <text x="187" y="82">2</text><text x="340" y="113">1 + 10</text>
+              <text x="28" y="157">stop 正常结束</text><text x="207" y="157">length 达到上限</text>
+            </g>
+            <g fill="#278168">
+              <rect x="145" y="7" width="187" height="17"></rect>
+              <rect x="145" y="38" width="102" height="17"></rect>
+              <rect x="145" y="69" width="34" height="17"></rect>
+              <rect x="145" y="100" width="17" height="17"></rect>
+              <rect x="8" y="145" width="14" height="14"></rect>
+            </g>
+            <g fill="#a85835">
+              <rect x="162" y="100" width="170" height="17"></rect>
+              <rect x="187" y="145" width="14" height="14"></rect>
+            </g>
+          </svg>
+          <figcaption>横条长度为题数。同一题只落入一个输出长度区间，按 API 返回的终止原因堆叠。</figcaption>
+        </figure>
+        <p>输出长度中位数为 12,257 token，累计输出 511,506 token。最短回复也用了 2,420 token，这些读数给竞赛题的输出预算定了量级。10 个截断样本在当前协议下均计为未答对，现有记录无法推断继续生成是否会得到正解。</p>
+        <pre tabindex="0"><code>correct = sum(row["correct"] for row in rows)
+pass_at_one = correct / size
+scorer = PASS_AT_ONE.search(files["scores"].read_text(encoding="utf-8"))
+if scorer is None or abs(float(scorer.group(1)) - pass_at_one) &gt; 1e-12:
+    raise ValueError("Eval360 pass@1 and per-sample accuracy disagree")</code></pre>
+        <ol class="call-path" start="86">
+          <li>题集与两份结果已按 ID 对齐，此时累计实际判对题数。</li>
+          <li>分母取冻结题集的 30 道题，包含达到长度上限的样本。</li>
+          <li>从评估器的分数文件读取对应的 pass@1。</li>
+          <li>要求两种计数在浮点舍入容差内一致。</li>
+          <li>缺字段或分数不一致时停止导出回执，继续追查原始逐题文件。</li>
+        </ol>
+        <p>模型卡报告 AIME 2025 为 41.7%。本轮使用公开题源、每题一次采样和独立的 Eval360 任务。原始样本模板、重复次数及聚合口径未能对齐，因此把 36.7% 作为这轮公开替代协议的实测读数。</p>
+        <p class="sources"><a href="evidence/blackwell-official-aime-native-results.json">30 题逐题判定、终止原因和长度</a> · <a href="evidence/blackwell-eval-archives.json">持久盘原始产物归档</a> · <a href="evidence/blackwell-official-aime-native-protocol.json">运行配置与数据摘要</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/e3785a26536074db091193304e58839c9cd8b32e/scripts/summarize-aime2025.py#L72-L90">题目对齐与分数校验源码</a> · <a href="https://huggingface.co/datasets/opencompass/AIME2025/tree/a6ad95f611d72cf628a80b58bd0432ef6638f958">公开题源</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/README.md#L45">模型卡分数</a></p>
       </section>
     </article>
   </main>

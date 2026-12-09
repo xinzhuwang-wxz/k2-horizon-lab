@@ -1,0 +1,267 @@
+{
+  "source_protocol": "blackwell-official-aime-native-protocol.json",
+  "published_model_card_aime_2025_percent": 41.7,
+  "scope": "Public alternative protocol. Template and aggregation equivalence to IFM were not verified.",
+  "expected": 30,
+  "graded": 30,
+  "eval360_correct": 11,
+  "eval360_pass_at_one": 0.36666666666666664,
+  "completed_and_correct": 11,
+  "finish_reasons": {
+    "length": 10,
+    "stop": 20
+  },
+  "completion_tokens": {
+    "min": 2420,
+    "median": 12257.0,
+    "max": 32768,
+    "total": 511506
+  },
+  "result_file_sha256": {
+    "aime-2025_generations.jsonl": "4b4e23a722c438cce01bf0a3ed6e7e0a320fcd688a0efb17c278e55fc35ea50c",
+    "aime-2025_grades.jsonl": "640337f8497445a80a9fc080cc08f251716601c5b00da5735ff9b9d0363aeef2",
+    "aime-2025_scores.yaml": "d1d9d936ed7eb823984abef1df9470a960e95cee2a6f66a34be36428b2416be4"
+  },
+  "rows": [
+    {
+      "id": "aime25-I-01",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 55,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-I-02",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 162,
+      "completion_tokens": 12448,
+      "reasoning_tokens": 11584
+    },
+    {
+      "id": "aime25-I-03",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 137,
+      "completion_tokens": 3160,
+      "reasoning_tokens": 2575
+    },
+    {
+      "id": "aime25-I-04",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 75,
+      "completion_tokens": 4648,
+      "reasoning_tokens": 3908
+    },
+    {
+      "id": "aime25-I-05",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 95,
+      "completion_tokens": 10194,
+      "reasoning_tokens": 9297
+    },
+    {
+      "id": "aime25-I-06",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 110,
+      "completion_tokens": 5220,
+      "reasoning_tokens": 4276
+    },
+    {
+      "id": "aime25-I-07",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 147,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-I-08",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 119,
+      "completion_tokens": 6108,
+      "reasoning_tokens": 5223
+    },
+    {
+      "id": "aime25-I-09",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 122,
+      "completion_tokens": 9076,
+      "reasoning_tokens": 8098
+    },
+    {
+      "id": "aime25-I-10",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 268,
+      "completion_tokens": 16664,
+      "reasoning_tokens": 16197
+    },
+    {
+      "id": "aime25-I-11",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 220,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-I-12",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 135,
+      "completion_tokens": 25359,
+      "reasoning_tokens": 25346
+    },
+    {
+      "id": "aime25-I-13",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 106,
+      "completion_tokens": 6202,
+      "reasoning_tokens": 5967
+    },
+    {
+      "id": "aime25-I-14",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 149,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-I-15",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 92,
+      "completion_tokens": 6710,
+      "reasoning_tokens": 6289
+    },
+    {
+      "id": "aime25-II-01",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 132,
+      "completion_tokens": 6055,
+      "reasoning_tokens": 5457
+    },
+    {
+      "id": "aime25-II-02",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 65,
+      "completion_tokens": 2420,
+      "reasoning_tokens": 2060
+    },
+    {
+      "id": "aime25-II-03",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 87,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-II-04",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 196,
+      "completion_tokens": 6982,
+      "reasoning_tokens": 6044
+    },
+    {
+      "id": "aime25-II-05",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 251,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-II-06",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 235,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-II-07",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 115,
+      "completion_tokens": 5406,
+      "reasoning_tokens": 4885
+    },
+    {
+      "id": "aime25-II-08",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 276,
+      "completion_tokens": 16435,
+      "reasoning_tokens": 16424
+    },
+    {
+      "id": "aime25-II-09",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 118,
+      "completion_tokens": 6651,
+      "reasoning_tokens": 5701
+    },
+    {
+      "id": "aime25-II-10",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 89,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-II-11",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 76,
+      "completion_tokens": 12066,
+      "reasoning_tokens": 11640
+    },
+    {
+      "id": "aime25-II-12",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 234,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    },
+    {
+      "id": "aime25-II-13",
+      "finish_reason": "stop",
+      "correct": false,
+      "prompt_tokens": 148,
+      "completion_tokens": 12852,
+      "reasoning_tokens": 12841
+    },
+    {
+      "id": "aime25-II-14",
+      "finish_reason": "stop",
+      "correct": true,
+      "prompt_tokens": 124,
+      "completion_tokens": 9170,
+      "reasoning_tokens": 7935
+    },
+    {
+      "id": "aime25-II-15",
+      "finish_reason": "length",
+      "correct": false,
+      "prompt_tokens": 106,
+      "completion_tokens": 32768,
+      "reasoning_tokens": 32768
+    }
+  ]
+}

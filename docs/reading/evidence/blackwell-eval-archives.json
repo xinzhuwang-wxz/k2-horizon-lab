@@ -15,7 +15,21 @@
         "native HTTP probes",
         "tool-call round trip"
       ],
-      "scope": "Completed native runs with raw generations, grades, configuration and run logs. Excludes the in-flight AIME run."
+      "scope": "Completed native short runs with raw generations, grades, configuration and run logs. The full-length AIME run is archived separately below."
+    },
+    {
+      "path": "eval/official-aime-native-32768.tar.gz",
+      "bytes": 1188578,
+      "files": 12,
+      "sha256": "bbf17b05a78a4cb561eb30e6e07d64819ee331f6d994c09a57ac43ea4dc8d57b",
+      "contents": [
+        "frozen public question fixture",
+        "actual run configuration",
+        "30 prompt generations",
+        "30 item grades",
+        "Eval360 score and logs"
+      ],
+      "scope": "Completed AIME run. The public result receipt contains counts and record hashes without prompt or generation bodies."
     }
   ]
 }

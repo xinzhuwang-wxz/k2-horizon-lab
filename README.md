@@ -21,6 +21,7 @@ Blackwell 单卡基线从随机初始化完成 100 步，并验证了断点续�
 | 发布专家的合并复算 | `models/merge-task-arithmetic-replay` | [32 份远端权重分片的制品清单](docs/reading/evidence/hf-artifact-manifest.json)与[发布合并的全量对照](docs/reading/evidence/blackwell-published-merge-bitwise.json) |
 | 三步 MOPD 的自建学生 | `runs/gpu0-mopd-official-experts/checkpoint` | [FP32 检查点](docs/reading/evidence/blackwell-mopd-three-teacher.json)与[原生 BF16 部署对照](docs/reading/evidence/blackwell-mopd-native-deployment.json) |
 | 原生服务与逐题评估归档 | `eval/native-eval-complete.tar.gz` | [持久盘路径、文件范围与摘要](docs/reading/evidence/blackwell-eval-archives.json) |
+| 发布模型的公开 AIME 2025 评估 | `eval/official-aime-native-32768.tar.gz` | [30 题结果](docs/reading/evidence/blackwell-official-aime-native-results.json)与[原始记录的摘要](docs/reading/evidence/blackwell-eval-archives.json) |
 
 按小时租用的实例保存了运行日志。费用以 AutoDL 账单为准，本项目的实验回执记录训练步骤和实测时长。
 
