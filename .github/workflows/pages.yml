@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/reading/**'
       - '.github/workflows/pages.yml'
+      - 'scripts/check-reading-site.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - run: python3 scripts/check-reading-site.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

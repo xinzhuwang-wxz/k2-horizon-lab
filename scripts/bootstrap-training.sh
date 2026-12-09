@@ -20,7 +20,8 @@ if [[ ! -x training-env/bin/python ]]; then
 fi
 py="$PWD/training-env/bin/python"
 "$py" -m pip install --no-cache-dir torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
-"$py" -m pip install --no-cache-dir -r src/xllm/requirements.txt setuptools wheel 'transformers[torch]' pyarrow huggingface_hub
+"$py" -m pip install --no-cache-dir --index-url https://pypi.org/simple \
+  -r src/xllm/requirements.txt setuptools wheel numpy 'transformers==5.15.0' huggingface_hub
 "$py" - <<'PY'
 import torch
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 lab_dir=${1:?Pass the remote lab directory}
-phase=${2:?Pass fresh or resume}
+phase=${2:?Pass pilot, fresh or resume}
 cd "$lab_dir"
 source_dir="$PWD/src/xllm"
 training_env="$PWD/training-env"
@@ -14,7 +14,18 @@ test "$(git -C "$source_dir" rev-parse HEAD)" = 023d5e09652f3d89b2801a8d2879ce55
 test -f "$tokenizer_dir/tokenizer.json"
 test -s "$data_dir/web.chunk0.jsonl"
 
+steps=100
+dump_freq=10
+warmup=10
 case "$phase" in
+  pilot)
+    output_dir="$PWD/runs/pretraining-pilot"
+    steps=5
+    dump_freq=5
+    warmup=2
+    mkdir -p "$PWD/runs"
+    mkdir "$output_dir"
+    ;;
   fresh)
     mkdir -p "$PWD/runs"
     mkdir "$output_dir"
@@ -28,7 +39,7 @@ case "$phase" in
     output_dir="$resume_dir"
     ;;
   *)
-    printf 'Expected fresh or resume, got %s\n' "$phase" >&2
+    printf 'Expected pilot, fresh or resume, got %s\n' "$phase" >&2
     exit 2
     ;;
 esac
@@ -47,7 +58,7 @@ exec "$training_env/bin/torchrun" --standalone --nproc_per_node=1 train.py \
   --tokenizer.type huggingface --tokenizer.path "$tokenizer_dir" \
   --dataloader.packing_type bestfit --dataloader.buffer_size 512 \
   --batch_size 1 --seq_len 2048 --dtype bf16 \
-  --seed 1 --steps 100 --optim.warmup 10 \
-  --log_freq 1 --dump_freq 10 --eval_freq -1 \
+  --seed 1 --steps "$steps" --optim.warmup "$warmup" \
+  --log_freq 1 --dump_freq "$dump_freq" --eval_freq -1 \
   --keep_eval_checkpoints false --keep_n_last_checkpoints 2 \
   --dump_dir "$output_dir"

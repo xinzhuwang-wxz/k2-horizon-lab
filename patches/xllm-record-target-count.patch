@@ -1,0 +1,11 @@
+diff --git a/train.py b/train.py
+--- a/train.py
++++ b/train.py
+@@ -557,6 +557,7 @@
+             "g_norm": grad_norm / state.scale,
+             "clip_cumulative": state.clip_cumulative,
+             "n_tokens": n_tokens,
++            "supervised_targets_global": int(num_tokens.item()),
+         })
+         if cfg.loss_rescaling:
+             optim_metrics.update({
