@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用完整 Code2、IF 和 STEM 权重复算合并，并验证三次多教师在策略蒸馏更新。">
+  <title>合并之后，如何验证教师信号 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#merge">整模合并</a>
+      <a href="#tokens">回复 token 对齐</a>
+      <a href="#objective">蒸馏目标与更新</a>
+      <a href="#result">固定前缀对照</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta">Blackwell · 完整权重合并与三步 MOPD</p>
+        <h1>合并之后，如何验证教师信号</h1>
+        <p class="lead">三份教师的参数可以在 CPU 上合成一份权重。它能否作为多教师蒸馏的起点，还要检查学生采到的 token 是否能让每个领域教师在相同位置打分，以及一次更新实际改动了什么。</p>
+      </header>
+      <section id="merge">
+        <h2>先构造完整学生，再检查蒸馏路径</h2>
+        <p>此前拿到部分发布分片时，只能在对应坐标确认 BF16 复算一致。Code2、IF、STEM 三份完整教师通过各自的 SHA-256 校验后，在新机器的 CPU 上运行 <code>merge360 task-arithmetic</code>。输入差分权重 1 与 0.5，归一化后乘回 scale 1.5，得到 Code2 + (IF − Code2) + 0.5 × (STEM − Code2)。输出单分片包含 2,156,571,648 字节的张量数据，<code>merge360 validate</code> 读取并验证了 255 个张量。该检查证明本地完整输出可以读取。与发布权重的整模型逐元素比较仍在单独核验。</p>
+        <figure class="diagram">
+          <p class="diagram-head">一次更新中，各权重的职责</p>
+          <ol class="flow">
+            <li><strong>三份发布专家</strong><span>Code2 为基底，叠加 IF 和 STEM 的任务差分。</span></li>
+            <li><strong>合并权重的两份实例</strong><span>学生参与生成和更新，初始参考冻结。</span></li>
+            <li><strong>按样本领域路由</strong><span>三题各自调用 Code2、IF 或 STEM，在学生采到的相同 token 上评分。</span></li>
+            <li><strong>累积梯度后更新</strong><span>三题各贡献三分之一，裁剪梯度后执行一次 AdamW。</span></li>
+          </ol>
+          <figcaption>数据流示意。教师和参考模型只参与评分，梯度更新进入学生。</figcaption>
+        </figure>
+        <p class="sources"><a href="07-merge-probe.html">任务向量公式与 BF16 坐标复算</a> · <a href="evidence/blackwell-full-merge-replay.json">整模合并、命令和摘要</a> · <a href="evidence/blackwell-merge-teacher-tokenizer-preflight.json">教师词表一致性检查</a></p>
+      </section>
+      <section id="tokens">
+        <h2>第一个回复 token 由哪个位置预测</h2>
+        <p>学生滚动生成回复。若提示有 <var>P</var> 个 token，回复有 <var>R</var> 个 token，评分时传入拼接序列，logits 为 <code>[1, P+R, V]</code>。第一个回复 token 在序列索引 <code>P</code>，预测它用索引 <code>P−1</code> 的 logits。实测首步数学题 <code>P=30</code>、<code>R=16</code>。从零开始计数，logits 索引 29 至 44 预测序列索引 30 至 45。最后一行预测拼接序列之后的 token，这次不纳入损失。</p>
+        <pre tabindex="0"><code>log_probs = F.log_softmax(logits[0, prompt_length - 1 : -1], dim=-1, dtype=torch.float32)
+response_ids = token_ids[0, prompt_length:]
+selected = log_probs.gather(dim=-1, index=response_ids.unsqueeze(-1)).squeeze(-1)
+return log_probs, selected</code></pre>
+        <ol class="call-path" start="25">
+          <li>取 <code>[R,V]</code> 的预测位置，在词表轴计算 FP32 对数概率。</li>
+          <li>取学生真实选中的 <code>[R]</code> 个 token ID，教师沿用这些 ID。</li>
+          <li>每行只取本次选中的一列，压掉末轴，得到 <code>[R]</code> 个标量。</li>
+          <li>整词表分布用于 KL，选中值用于抽样的蒸馏目标。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-run-mopd.py#L20-L45">token 对齐与教师前向源码</a></p>
+      </section>
+      <section id="objective">
+        <h2>为什么不同的采样 token 会得到相反的梯度方向</h2>
+        <p>记 <var>q</var> 为当前学生分布，<var>t</var> 为领域教师，<var>r</var> 为冻结参考。在某个固定生成前缀上，<code>KL(q ∥ t) = Σ q(a)[log q(a) − log t(a)]</code>。求导后，来自 <code>log q(a)</code> 的一项求和为 <code>Σ ∇q(a) = 0</code>。剩余项是学生下的期望，可用抽到的 <var>a</var> 估计。把 <code>u = log t(a) − log q(a)</code> 冻结，最小化 <code>−u log q(a)</code> 就保留所需的分数函数梯度。这个推导针对单个已固定的生成前缀。</p>
+        <pre tabindex="0"><code>reward = teacher_selected.detach() - student_selected.detach()
+return -(reward * student_selected).mean(), reward</code></pre>
+        <ol class="call-path" start="39">
+          <li>计算抽中 token 的对数概率差，两个来源都从梯度图分离。</li>
+          <li>只让梯度经过学生选中概率，按当前回复长度平均。</li>
+        </ol>
+        <p>首步数学题第一个抽中 token 的学生 logprob 为 −0.656，教师为 −3.459，差约 −2.804，蒸馏项倾向于把该 token 的概率压低。第三个位置的差为 +0.085，局部梯度方向相反。一次更新叠加所有 token、三个样本和参考约束。</p>
+        <pre tabindex="0"><code>opd, reward = sampled_opd(student_selected, teacher_selected)
+ref_kl = reverse_kl(student_log_probs, reference_log_probs)
+loss = 0.1 * opd + 0.01 * ref_kl
+if not torch.isfinite(loss).item():
+    raise RuntimeError(f"Non-finite loss in {row['id']} at step {step}")
+(loss / len(questions)).backward()</code></pre>
+        <ol class="call-path" start="155">
+          <li>由相同回复的两个 logprob 向量算出抽样蒸馏项。</li>
+          <li>在整词表上度量当前学生偏离初始化参考的程度。</li>
+          <li>按官方附录描述的两个系数组合本地诊断目标。</li>
+          <li>先检查标量是否有限，再允许反向传播。</li>
+          <li>异常时记录可定位的样本 ID 和步数。</li>
+          <li>把该题梯度按三题平均后累积。循环结束才裁剪到 1.0 并优化。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-run-mopd.py#L31-L40">本地目标实现</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-run-mopd.py#L138-L176">一次真实更新的循环</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/APPENDIX.md#L352-L356">官方附录</a></p>
+      </section>
+      <section id="result">
+        <h2>前缀固定以后，三个领域分别发生了什么</h2>
+        <p>若更新前后都由各自模型重采回复，前缀变化会混入 KL。这里让初始合并模型先为三个留出样本各生成一次。更新前后沿用相同的 seed、提示长度和回复 ID，每题比较相同的 24 个回复位置，三题共 72 个。</p>
+        <figure class="diagram">
+          <div class="table-wrap" role="region" aria-label="固定前缀上的教师 KL" tabindex="0">
+            <table>
+              <caption>三次更新前后对教师的反向 KL，以 nat 计，逐回复位置平均</caption>
+              <thead><tr><th scope="col">留出样本</th><th scope="col">更新前</th><th scope="col">更新后</th><th scope="col">变化</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">数学</th><td>0.146270</td><td>0.067163</td><td>−0.079107</td></tr>
+                <tr><th scope="row">指令遵循</th><td>0.000154</td><td>0.000178</td><td>+0.000023</td></tr>
+                <tr><th scope="row">STEM</th><td>0.071068</td><td>0.024483</td><td>−0.046585</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>变化用原始精度相减。每个领域只有一条留出前缀，读数描述局部教师分布的变化。</figcaption>
+        </figure>
+        <p>三步均实际更新。915,348,920 / 1,078,285,824 个 FP32 参数与初始权重有差异，最大差 3.58 × 10<sup>−7</sup>，CUDA 峰值已分配 38.89 GB。检查点重新在 GPU0 加载，最后一行 64,256 个 logits 全部有限。24 token 的生成探针问「6 乘 7 等于多少」，输出到 <samp>That's a simple multiplication: 6 *</samp> 时触达上限。这个探针验证权重可加载和解码，能力变化需要延长输出预算并用独立题集测量。</p>
+        <figure class="diagram">
+          <svg width="100%" viewBox="0 0 420 152" role="img" aria-labelledby="grad-title grad-desc">
+            <title id="grad-title">三步裁剪前梯度范数</title>
+            <desc id="grad-desc">第一步 9.011，第二步 0.954，第三步 2.045。裁剪阈值为 1.0。</desc>
+            <g fill="currentColor" font-size="14">
+              <text x="2" y="25">第 1 步</text><text x="2" y="61">第 2 步</text><text x="2" y="97">第 3 步</text>
+              <text x="348" y="25">9.011</text><text x="348" y="61">0.954</text><text x="348" y="97">2.045</text>
+              <text x="75" y="137">裁剪阈值 1.0</text>
+            </g>
+            <g fill="#278168">
+              <rect x="75" y="11" width="252.3" height="16"></rect>
+              <rect x="75" y="47" width="26.7" height="16"></rect>
+              <rect x="75" y="83" width="57.3" height="16"></rect>
+            </g>
+            <path d="M103 4V117" stroke="currentColor" stroke-dasharray="4 3"></path>
+          </svg>
+          <figcaption>裁剪前的全局梯度范数。第 1、3 步超过阈值，第二步低于阈值。横条共用同一线性尺度。</figcaption>
+        </figure>
+        <p class="sources"><a href="evidence/blackwell-mopd-three-teacher.json">配置、逐步日志、固定前缀、检查点摘要与重载证据</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/0dee38f73c00e2610c14a745ebe055845c214d90/scripts/stages-run-mopd.py#L109-L135">固定前缀评估源码</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="07-merge-probe.html">相关 · BF16 差分复算</a></footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "hardware": "AutoDL Blackwell host CPU",
+  "command": "merge360 task-arithmetic --weights 1 .5 --scale 1.5",
+  "merge_info": {
+    "method": "task-arithmetic",
+    "weights": [
+      0.6666666666666666,
+      0.3333333333333333
+    ],
+    "scale": 1.5,
+    "inputs": [
+      "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_code2",
+      "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_if",
+      "/root/autodl-tmp/k2-horizon-lab/models/merge-rl_stem"
+    ]
+  },
+  "teacher_sha256": {
+    "code2": "8a65edbc15a73420d9771bbb768f39a728f84e1966eb05635bcd01f3b99810cc",
+    "if": "c463bca5ebe2ad9fbe61c69c585a69627845a6a4e03fe4e4edeeee59669b5dc7",
+    "stem": "fea8dedb2b5a954210880d31a6620962f493ae48ef95465a575ee90f2bb4644b"
+  },
+  "verified_teacher_log_lines": [
+    "models/merge-rl_code2/model-00000-of-00001.safetensors: OK",
+    "models/merge-rl_if/model-00000-of-00001.safetensors: OK",
+    "models/merge-rl_stem/model-00000-of-00001.safetensors: OK"
+  ],
+  "validation": "validated 255 tensors in 1 shards (2156571648 bytes): /root/autodl-tmp/k2-horizon-lab/models/merge-task-arithmetic-replay",
+  "model_file": "models/merge-task-arithmetic-replay/model-00000-of-00001.safetensors",
+  "model_sha256": "8429b3b725a857e6d050d3c238ad797a09981aa325a0415413a1f820e0377a6b",
+  "scope": "Complete local combination and structural validation. Full published-weight tensor comparison has its own receipt."
+}

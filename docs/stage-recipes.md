@@ -15,9 +15,9 @@
 | Math1 | Midtraining 2 → Math1，679 步 | 本地 Mid2 开放式三组全零奖励，未更新。另在明确限制 A/B 动作的诊断中完成 2 次实测更新，留出正确数仍为 2/6。 [开放式探针](reading/evidence/blackwell-mid2-export-and-math-probe.json) · [二选一](reading/evidence/blackwell-mid2-grpo-two-choice.json) |
 | Code1 | Math1 → Code1，900 步 | 官方阶段谱系已核对，原作业数据、sandbox 与 flags 尚未锁定。 |
 | Math2a / Math2b | Code1 → Math2a 239 步，关闭参考 KL；Math2a → Math2b 281 步，系数 0.001 | 参考 KL 的 0 与 0.001 已做小规模配对更新，分别保留自训二选一、发布权重开放式两条谱系。 [自训权重](reading/evidence/blackwell-mid2-grpo-kl-ablation.json) · [发布权重](reading/evidence/blackwell-official-grpo-kl-ablation.json) |
-| Code2 / IF / STEM | Math2b → Code2 640 步；IF 与 STEM 同从 Code2 分叉，分别 1,500 / 500 步 | Code2 和 IF 完整发布权重已校验并重载，三个教师 token→ID 一致。STEM 权重跟随下载，待完整校验。 [Code2](reading/evidence/blackwell-code2-reference-chat.json) · [IF](reading/evidence/blackwell-if-reference-chat.json) · [词表](reading/evidence/blackwell-merge-teacher-tokenizer-preflight.json) |
-| Merge | Code2 + IF + STEM → merged | 复算已取得的 1,048,576 个位置和另外三个层内范围，通过 BF16 逐位比较。完整专家文件到齐后执行整模复算。 [CPU 回执](reading/evidence/merge-prefix-cli-replay.json) · [层内范围](reading/evidence/merge-layer-range-probe.json) |
-| MOPD | merged → 学生，由专家给出逐 token 信号，官方卡列 250 步 | 三教师诊断实现已通过 CPU 自检；真实更新等完整合并输出。 [MOPD](mopd-probe.md) |
+| Code2 / IF / STEM | Math2b → Code2 640 步；IF 与 STEM 同从 Code2 分叉，分别 1,500 / 500 步 | 三份完整发布权重通过摘要校验并加载，教师 token→ID 一致。此环节使用发布权重作为教师。 [Code2](reading/evidence/blackwell-code2-reference-chat.json) · [IF](reading/evidence/blackwell-if-reference-chat.json) · [词表](reading/evidence/blackwell-merge-teacher-tokenizer-preflight.json) |
+| Merge | Code2 + IF + STEM → merged | CPU 完整合并并验证 255 个张量。已经取得的发布权重坐标完成 BF16 逐位比较，发布全量分片对照另有验收。 [整模回执](reading/evidence/blackwell-full-merge-replay.json) · [前缀范围](reading/evidence/merge-prefix-cli-replay.json) · [层内范围](reading/evidence/merge-layer-range-probe.json) |
+| MOPD | merged → 学生，由专家给出逐 token 信号，官方卡列 250 步 | 三教师实测 3 步，逐 token 日志、固定前缀配对读数和 FP32 检查点重载已核验。 [实测](reading/evidence/blackwell-mopd-three-teacher.json) · [方法](mopd-probe.md) |
 | 原生部署和评估 | 分别验证自训导出与发布模型 | 两个权重都在 GPU1 通过 SGLang 原生 HTTP 生成和同一 12 题 Eval360。 [自训](reading/evidence/blackwell-fa4-native-api-eval360.json) · [发布](reading/evidence/blackwell-official-native-api-eval360.json) |
 
 [技术报告 §3.1.3](https://arxiv.org/html/2611.21003v1#S3.SS1.SSS3) · [官方模型卡阶段表](https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/README.md#L137) · [工件核对](reading/evidence/hf-artifact-findings.md)
