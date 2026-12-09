@@ -1,0 +1,31 @@
+{
+  "scope": "Public alternative AIME 2025 Eval360 protocol, once per prompt. This receipt is the launch configuration. Final readings are in a separate result receipt.",
+  "fixture": {
+    "source": "opencompass/AIME2025",
+    "revision": "a6ad95f611d72cf628a80b58bd0432ef6638f958",
+    "source_sha256": {
+      "original-I.jsonl": "b91b3c96f05d9635d2a0692b124ebe023c1ff59cb19c074275e6c4b349d0659e",
+      "original-II.jsonl": "16a2dcfbbf9db1b11f8a69a3ba5e4cac73e3641b19a37e2307e9c12240bbed5e"
+    },
+    "samples": 30,
+    "prepared_sha256": "647474a9d5b201c2fc6abba95d1e16220eca19c51da33d0ad16cb55c0a94b63b",
+    "scope": "Public 30-item alternate AIME-2025 Eval360 protocol; official IFM dataset/prompt equivalence was not established."
+  },
+  "checkpoint_revision": "6b4f28e81b8a77c8b44465a93a452eea198d4ceb",
+  "eval360_revision": "30e14ec1d4127dcaf8e07317968c7aee3d313601",
+  "task_config_sha256": "1f57afb0505896c626153444650e6e18fc679e682fc8c4fd467da8c06b11ac41",
+  "grading": "math-verify",
+  "context_length": 40960,
+  "parallelism": 4,
+  "request": {
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "max_tokens": 32768,
+    "extra_body": {
+      "chat_template_kwargs": {
+        "reasoning_effort": "high"
+      }
+    }
+  },
+  "runtime": "SGLang 1.0.0, Blackwell GPU1, BF16, torch_native, TP1"
+}

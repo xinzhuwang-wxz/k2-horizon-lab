@@ -21,6 +21,7 @@
       <a href="#api">API 实测</a>
       <a href="#eval">固定样本评估</a>
       <a href="#concurrency">并发与延迟</a>
+      <a href="#long-eval">扩展评估预算</a>
     </nav>
     <article class="story">
       <header class="article-head">
@@ -154,6 +155,12 @@ wall = perf_counter() - start</code></pre>
           <li>用整轮墙钟时间算系统吞吐。每轮分子为请求数乘已校验的 32 个输出 token。</li>
         </ol>
         <p class="sources"><a href="evidence/blackwell-serving-native-bench.json">三轮逐请求时延和输出摘要</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/f6f5dc651acd0c06120441737d7108a3204a020b/scripts/blackwell-serving.sh#L141-L217">合成输入、SSE 计时和吞吐计算</a></p>
+      </section>
+      <section id="long-eval">
+        <h2>给推理留足空间，再记录完成情况</h2>
+        <p>短评估的发布权重在 12 题中截断 10 次。于是另起一轮公开 AIME 2025 评估，用比赛 I 和 II 的 30 道题，输出上限 32,768 token。发布模型的服务上下文调到 40,960，为输入模板和输出同时留空间。Eval360 用数学验证评分器，聊天请求设置 <code>reasoning_effort=high</code>、<code>temperature=0.6</code> 和 <code>top_p=0.95</code>。</p>
+        <p>本轮用来观察长回复、终止原因和逐题评分。数据来源与采样次数属于本轮的公开替代协议。等 30 题的生成和评分都落盘后，再报告分数和截断计数。</p>
+        <p class="sources"><a href="evidence/blackwell-official-aime-native-protocol.json">运行配置与数据摘要</a> · <a href="https://huggingface.co/datasets/opencompass/AIME2025/tree/a6ad95f611d72cf628a80b58bd0432ef6638f958">使用的公开数据版本</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/README.md">发布模型的生成建议</a></p>
       </section>
     </article>
   </main>
