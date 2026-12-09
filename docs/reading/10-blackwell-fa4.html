@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="连接恢复后验收 Blackwell FlashAttention 4 试跑，并与同配置 Swift 更新逐步比较。">
+  <title>重连后，从检查点验收 FA4 · K2-Horizon 复现实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .story .call-path[start] { padding-inline-start: 3rem; }
+    .fa4-lanes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; margin-top: .8rem; }
+    .fa4-lanes > div { min-width: 0; padding: .65rem; border: 1px solid var(--line); border-top: 3px solid var(--accent); }
+    .fa4-shared { background: var(--accent-soft); padding: .65rem .8rem; }
+    .fa4-series { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; }
+    .fa4-series > div { min-width: 0; padding: .55rem; border: 1px solid var(--line); }
+    .fa4-series svg { display: block; width: 100%; height: auto; }
+    .fa4-series text { fill: var(--muted); font: 12px var(--sans); }
+    .fa4-series .gridline { stroke: var(--line); }
+    .fa4-series .swift { stroke: var(--accent); fill: none; stroke-width: 2.2; }
+    .fa4-series .flash { stroke: #a04b23; fill: none; stroke-width: 2.4; stroke-dasharray: 5 3; }
+    .fa4-series circle.swift, .fa4-series circle.flash { stroke-width: 1.5; fill: var(--surface); }
+    .fa4-readings td { font-variant-numeric: tabular-nums; }
+    @media (max-width: 680px) {
+      .fa4-lanes, .fa4-series { grid-template-columns: 1fr; }
+      .fa4-readings { min-width: 0; font-size: .76rem; }
+      .fa4-readings th, .fa4-readings td { padding: .38rem .2rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="masthead"><div class="shell nav">
+    <a class="brand" href="./">K2-Horizon 复现实验室</a>
+    <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
+  </div></header>
+  <main class="shell article-layout" id="main">
+    <nav class="toc" aria-label="文章目录">
+      <a href="#reconnect">重连与落盘</a>
+      <a href="#kernel">FA4 如何接入</a>
+      <a href="#comparison">同配置五步比较</a>
+      <a href="#baseline">100 步基线与导出</a>
+    </nav>
+    <article class="story">
+      <header class="article-head">
+        <p class="meta"><time datetime="2026-12-09">2026 年 12 月 9 日</time> · Blackwell FlashAttention 4</p>
+        <h1>重连后，从检查点验收 FA4</h1>
+        <p class="lead">SSH 中断只切断了观察。重连后用原有运行的日志和完整五步检查点验收，再把 FA4 和 Swift 的对应读数放到同一张图。</p>
+      </header>
+      <section id="reconnect">
+        <h2>先核对旧运行，再决定是否重新提交</h2>
+        <p>FA4 独立的分段前向和反向通过后，原先的五步作业已经提交，随后 SSH 连接被重置。当时缺的是终态观察。重新接入后，从原运行目录核对逐步日志，并检查第 5 步的分片、优化器和训练状态。三类文件完整，合计 12,940,187,731 字节，因此不再复制启动同一轮试跑。</p>
+        <figure class="diagram">
+          <p class="diagram-head">五步验收依次经过三项检查</p>
+          <ol class="flow">
+            <li><strong>连接中断</strong><span>观察停止，先把作业的状态留为待确认。</span></li>
+            <li><strong>核对原日志</strong><span>读回 1–5 步的更新记录及各步有效目标。</span></li>
+            <li><strong>核对原工件</strong><span>第 5 步的模型、优化器和训练状态齐全，确认本次终态。</span><br><a href="evidence/blackwell-training-fa4-pilot.json">实际检查点清单</a></li>
+          </ol>
+          <figcaption>从左到右、从上到下阅读。只有先确认当前运行是否完成，才能区分需要恢复、重跑或直接进入下一阶段。</figcaption>
+        </figure>
+      </section>
+      <section id="kernel">
+        <h2>先厘清 Python 入口，再测原生内核</h2>
+        <p>FlashAttention 4.0.0b42 在其专用环境可导入。最初只将该环境目录加到另一个 Python 的 <code>PYTHONPATH</code>，CuTe 所需的 <code>.pth</code> 没被处理。反过来把训练环境目录放到 <code>PYTHONPATH</code> 前面又碰到 <code>pathlib</code> 遮蔽标准库。于是改用实际的 attention 环境解释器，保留其 <code>.pth</code> 初始化，由一条普通的路径型 <code>.pth</code> 补训练依赖。</p>
+        <p>下面是实跑启动器的三行，省去上方的后端选择。宽代码可横向滚动。</p>
+        <pre tabindex="0"><code>training_python=&quot;$lab_dir/attention-env/bin/python&quot;
+printf &#x27;%s\n&#x27; &quot;$training_packages&quot; &gt;&quot;$lab_dir/attention-env/lib/python3.12/site-packages/zz_xllm_training.pth&quot;
+export PYTHONPATH=&quot;$source_dir${PYTHONPATH:+:$PYTHONPATH}&quot;</code></pre>
+        <ol class="call-path" start="85">
+          <li>使用 attention 环境自己的 Python，使该环境的包初始化路径生效。</li>
+          <li>把训练库目录记录成 <code>.pth</code> 的一条路径，由解释器按 site 初始化处理。没有把这个目录借 <code>PYTHONPATH</code> 提到标准库之前。</li>
+          <li>把固定的 xLLM 源码目录交给 Python，后续入口仍走原生训练代码。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c0c552004496ea0381f594d5e08f75b412d781ce/scripts/blackwell-training.sh#L73-L92">实际依赖与解释器选择</a></p>
+        <p>隔离后先测分段 BF16。Q 为 <code>[1,2048,32,64]</code>，K/V 各为 <code>[1,2048,8,64]</code>，两个 1,024 token 片段用 <code>[0,1024,2048]</code> 表示。固定 FA4 模式后，确认输出以及三个输入的梯度均为有限值。</p>
+        <pre tabindex="0"><code>assert FLASH_ATTN_4
+out = flash_attention(q, k, v, offsets, offsets, 1024, 1024, 0.125, 0.0, True, False, True)</code></pre>
+        <ol class="call-path" start="112">
+          <li>要求实际导入的是 FA4 分支，避免由于环境变化落入其他版本。</li>
+          <li>Q/K 都收到 int32 累计边界，每段最长 1,024。0.125 是头宽 64 的倒平方根，dropout 为零，使用因果遮罩。后续检查前向形状并反传。</li>
+        </ol>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c0c552004496ea0381f594d5e08f75b412d781ce/scripts/blackwell-training.sh#L101-L128">真实前后向探针</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/fused_ops/attention/softmax/flash.py#L142-L163">FA4 的可变长分派</a> · <a href="evidence/blackwell-training-fa4-pilot.json">探针及版本回执</a></p>
+      </section>
+      <section id="comparison">
+        <h2>把 Swift 与 FA4 的五步放在同一坐标上</h2>
+        <figure class="diagram">
+          <p class="diagram-head">共享输入和训练配置，分派不同算子</p>
+          <p class="fa4-shared">同一 SM120 GPU、0.9B 预置、seed 1、数据和 tokenizer 哈希、BestFit、BF16、序列长 2,048、batch 1、AdamW 和两步 warmup。两次各自从随机初始化开始。</p>
+          <div class="fa4-lanes">
+            <div><strong>Swift</strong><p>逐位置 int64 段编号。上游分支在送入算子前会重复 K/V 头。</p><a href="08-blackwell-swift.html#source">Swift 源码路径</a></div>
+            <div><strong>FA4</strong><p>int32 累计边界，直接传 32 个 Q 头和 8 个 K/V 头。走 CuTe 内核的变长路径。</p><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c0c552004496ea0381f594d5e08f75b412d781ce/scripts/blackwell-training.sh#L104-L122">FA4 探针与输入</a></div>
+          </div>
+          <figcaption>对照生效配置与支路日志，两边每一步的有效目标数、padding 比例和截断标记均一致，各计 10,217 个监督目标。一致的计数不能代替逐个样本和逐位可复验的数值检查。<a href="evidence/blackwell-training-fa4-pilot.json">配对回执</a> · <a href="evidence/blackwell-training-swift-pilot.json">Swift 原始指标</a></figcaption>
+        </figure>
+        <figure class="diagram">
+          <p class="diagram-head">同配置五步的 loss 和裁剪前梯度</p>
+          <div class="fa4-series">
+            <div><strong>每目标 loss</strong><svg viewBox="0 0 315 166" role="img" aria-label="每目标 loss，Swift 和 FA4 第 1 至 5 步"><line x1="40" y1="130.00" x2="308" y2="130.00" class="gridline"/><text x="34" y="134.00" text-anchor="end">10</text><line x1="40" y1="90.00" x2="308" y2="90.00" class="gridline"/><text x="34" y="94.00" text-anchor="end">12</text><line x1="40" y1="50.00" x2="308" y2="50.00" class="gridline"/><text x="34" y="54.00" text-anchor="end">14</text><polyline class="swift" points="48,99.68 110,98.57 172,50.71 234,123.28 296,40.94"/><circle class="swift" cx="48" cy="99.68" r="3.1"><title>Swift 第 1 步</title></circle><circle class="swift" cx="110" cy="98.57" r="3.1"><title>Swift 第 2 步</title></circle><circle class="swift" cx="172" cy="50.71" r="3.1"><title>Swift 第 3 步</title></circle><circle class="swift" cx="234" cy="123.28" r="3.1"><title>Swift 第 4 步</title></circle><circle class="swift" cx="296" cy="40.94" r="3.1"><title>Swift 第 5 步</title></circle><polyline class="flash" points="48,99.69 110,98.56 172,50.76 234,123.23 296,39.95"/><circle class="flash" cx="48" cy="99.69" r="3.1"><title>FA4 第 1 步</title></circle><circle class="flash" cx="110" cy="98.56" r="3.1"><title>FA4 第 2 步</title></circle><circle class="flash" cx="172" cy="50.76" r="3.1"><title>FA4 第 3 步</title></circle><circle class="flash" cx="234" cy="123.23" r="3.1"><title>FA4 第 4 步</title></circle><circle class="flash" cx="296" cy="39.95" r="3.1"><title>FA4 第 5 步</title></circle><text x="48" y="151" text-anchor="middle">1</text><text x="110" y="151" text-anchor="middle">2</text><text x="172" y="151" text-anchor="middle">3</text><text x="234" y="151" text-anchor="middle">4</text><text x="296" y="151" text-anchor="middle">5</text><text x="308" y="164" text-anchor="end">训练步</text></svg></div>
+            <div><strong>裁剪前梯度 L2（对数轴）</strong><svg viewBox="0 0 315 166" role="img" aria-label="裁剪前梯度 L2（对数轴），Swift 和 FA4 第 1 至 5 步"><line x1="40" y1="124.60" x2="308" y2="124.60" class="gridline"/><text x="34" y="128.60" text-anchor="end">10</text><line x1="40" y1="68.92" x2="308" y2="68.92" class="gridline"/><text x="34" y="72.92" text-anchor="end">100</text><polyline class="swift" points="48,109.70 110,104.61 172,36.71 234,110.82 296,112.02"/><circle class="swift" cx="48" cy="109.70" r="3.1"><title>Swift 第 1 步</title></circle><circle class="swift" cx="110" cy="104.61" r="3.1"><title>Swift 第 2 步</title></circle><circle class="swift" cx="172" cy="36.71" r="3.1"><title>Swift 第 3 步</title></circle><circle class="swift" cx="234" cy="110.82" r="3.1"><title>Swift 第 4 步</title></circle><circle class="swift" cx="296" cy="112.02" r="3.1"><title>Swift 第 5 步</title></circle><polyline class="flash" points="48,109.70 110,104.60 172,36.70 234,111.03 296,119.19"/><circle class="flash" cx="48" cy="109.70" r="3.1"><title>FA4 第 1 步</title></circle><circle class="flash" cx="110" cy="104.60" r="3.1"><title>FA4 第 2 步</title></circle><circle class="flash" cx="172" cy="36.70" r="3.1"><title>FA4 第 3 步</title></circle><circle class="flash" cx="234" cy="111.03" r="3.1"><title>FA4 第 4 步</title></circle><circle class="flash" cx="296" cy="119.19" r="3.1"><title>FA4 第 5 步</title></circle><text x="48" y="151" text-anchor="middle">1</text><text x="110" y="151" text-anchor="middle">2</text><text x="172" y="151" text-anchor="middle">3</text><text x="234" y="151" text-anchor="middle">4</text><text x="296" y="151" text-anchor="middle">5</text><text x="308" y="164" text-anchor="end">训练步</text></svg></div>
+          </div>
+          <figcaption>横轴为已完成的更新步数。绿色实线是 Swift，棕色虚线是 FA4。梯度采用对数轴。两条路径前几步非常接近，在同一尺度上会重叠。数值差见下表。<a href="evidence/blackwell-training-fa4-pilot.json">完整读数</a></figcaption>
+        </figure>
+        <div class="table-wrap" role="region" tabindex="0" aria-label="FA4 与 Swift 五步配对读数">
+          <table class="fa4-readings">
+            <caption>有效目标及两种后端逐步读数</caption>
+            <thead><tr><th scope="col">步</th><th scope="col">目标数</th><th scope="col">Swift loss</th><th scope="col">FA4 loss</th><th scope="col">Swift L2</th><th scope="col">FA4 L2</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1</th><td>2,039</td><td>11.5159</td><td>11.5156</td><td>18.52</td><td>18.52</td></tr>
+              <tr><th scope="row">2</th><td>2,046</td><td>11.5716</td><td>11.5719</td><td>22.86</td><td>22.87</td></tr>
+              <tr><th scope="row">3</th><td>2,036</td><td>13.9647</td><td>13.9622</td><td>378.81</td><td>379.08</td></tr>
+              <tr><th scope="row">4</th><td>2,048</td><td>10.3361</td><td>10.3383</td><td>17.68</td><td>17.53</td></tr>
+              <tr><th scope="row">5</th><td>2,048</td><td>14.4529</td><td>14.5025</td><td>16.82</td><td>12.51</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>第 3 步在两条路径上都出现梯度高值，说明单个后端的故障很难解释这条共同波动。第 5 步两边的 loss 差最大，绝对差约 0.0496。这种有限的配对观察足以确认两边都能更新，不能推断逐位相等或长期训练等价。本轮首步包含运行时启动，吞吐留给更长、同协议的独立测试。</p>
+      </section>
+      <section id="baseline">
+        <h2>五步通过后，另起 100 步基线</h2>
+        <p>100 步运行使用新的输出目录。五步检查点在启动脚本里作为前置门槛，基线训练并没有从它恢复。新运行完成第 100 步，原生完整检查点落盘，随后用该检查点做了独立的 CPU 导出。 整份运行累计 204,595 个有效监督目标。第 1 步和第 100 步的训练损失分别为 11.516 和 7.891，两步来自不同批次，留出集结果单独核对。 <a href="evidence/blackwell-training-fa4-baseline.json">100 步训练回执</a></p>
+        <p>100 步检查点导出为 28 个 BF16 safetensors 分片，并保留配置、索引、模型代码与 tokenizer。导出目录中的文件均通过本地 SHA-256 检查。落盘验证覆盖的是文件与父检查点的记录，恢复更新、留出评估和 SGLang API 要分别核对。</p>
+        <p>用同一份 BF16 导出权重实际生成了 32 个 token，返回了短数字和空格，回答质量还很弱。另用三组数学题探查奖励，组内奖励都没有差异，这一项只验证奖励探查流程。<a href="evidence/blackwell-fa4-baseline-completion.json">生成回执</a> · <a href="evidence/blackwell-fa4-grpo-reward-probe.json">奖励方差回执</a></p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c0c552004496ea0381f594d5e08f75b412d781ce/scripts/blackwell-training.sh#L175-L192">五步门槛与新基线目录</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c0c552004496ea0381f594d5e08f75b412d781ce/scripts/blackwell-training.sh#L214-L224">原生运行命令</a> · <a href="evidence/blackwell-fa4-baseline-export.json">第 100 步导出回执</a></p>
+      </section>
+    </article>
+  </main>
+  <footer class="shell footer"><a href="./">返回实验记录</a><a href="08-blackwell-swift.html">相关 · Blackwell 2K Swift 试跑</a></footer>
+</body>
+</html>
