@@ -74,3 +74,5 @@ python scripts/stages-analyze-merge.py "$BASE" "$EXPERT_IF" "$EXPERT_STEM" "$OFF
 依次向分析器传入四个原始 shard 文件路径，并添加 `--prefix-tensor lm_head.weight`，可复查第一个实验。此模式接受仍在下载的分片，仅校验实际读取的字节范围，完整模式则使用校验通过的四个目录。完整下载后由 [stages-run-merge.sh](../scripts/stages-run-merge.sh) 串联读取、merge360 和全量检查。它先将结果写在独立目录中，检测到同配置的中断产物时用上游 `--resume`。
 
 发布参照的全量读取和三位专家的全量合并可以分开执行。下载器用 `--only rl_code2 rl_if rl_stem` 先取三位专家，随后 `bash stages-run-merge.sh "$LAB" --experts-only` 验证完整输出结构。剩余的发布参照分片完成后，再以默认模式检查全部张量。每次网络中断都会读取服务端响应范围，先写临时文件，范围确认后才追加到已保存的前缀。
+
+另取三个层内字节范围检查输出头以外的张量。四种快照均用固定 commit 请求，核对 HTTP 206、Content-Range、长度和每段 SHA-256。第 10 层输入 RMSNorm 与第 11 层 post-attention RMSNorm 各取完整的 1,536 项，二者均未发生发布合并变化。第 12 层 Q 投影取前 2,048 项，含 363 个发布变化位置。有效系数 1 和 0.5 在这 5,120 个位置全部逐位一致。这一结果加强了跨张量证据，范围仍限于实际验证的字节。 [层内范围回执](reading/evidence/merge-layer-range-probe.json)

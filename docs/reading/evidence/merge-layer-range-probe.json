@@ -1,0 +1,210 @@
+{
+  "scope": "Three exact byte ranges from different layers, requested from four pinned HF revisions. Range positions were read from the corresponding safetensors headers. Resolution and Content-Range checked; not whole-payload SHA-256 verification.",
+  "comparison": "BF16(Code2 + 1*(IF-Code2) + 0.5*(STEM-Code2)), plus balanced and Code2-only controls",
+  "tensor_ranges": [
+    {
+      "name": "model.layers.10.input_layernorm.weight",
+      "inputs": [
+        {
+          "revision": "rl_code2",
+          "commit": "49b919a9e19f65b6638d600f855885b0d7f5968f",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 520659592,
+          "last_byte": 520662663,
+          "raw_sha256": "64d4068b3cf432166c73ed4ab71039279c427530a3c0335fdfa0b83b1ce1042a"
+        },
+        {
+          "revision": "rl_if",
+          "commit": "be908c0a4267e62a9fc42ea19c414b4f8f60b96d",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 520659592,
+          "last_byte": 520662663,
+          "raw_sha256": "64d4068b3cf432166c73ed4ab71039279c427530a3c0335fdfa0b83b1ce1042a"
+        },
+        {
+          "revision": "rl_stem",
+          "commit": "acd705e71fb8c088352ac92602da9ed8ad7c7179",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 520659592,
+          "last_byte": 520662663,
+          "raw_sha256": "64d4068b3cf432166c73ed4ab71039279c427530a3c0335fdfa0b83b1ce1042a"
+        },
+        {
+          "revision": "rl_rl-merged",
+          "commit": "80ff53c554af345e8d18930ad2b5b9413d13a8f7",
+          "shard": "model-00011-of-00028.safetensors",
+          "first_byte": 1184,
+          "last_byte": 4255,
+          "raw_sha256": "64d4068b3cf432166c73ed4ab71039279c427530a3c0335fdfa0b83b1ce1042a"
+        }
+      ],
+      "published_changes": 0,
+      "manifest_values": {
+        "coordinates": 1536,
+        "bf16_exact": 1536,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 0,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": null,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      },
+      "balanced": {
+        "coordinates": 1536,
+        "bf16_exact": 1536,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 0,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": null,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      },
+      "code2_only": {
+        "coordinates": 1536,
+        "bf16_exact": 1536,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 0,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": null,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      }
+    },
+    {
+      "name": "model.layers.11.post_attention_layernorm.weight",
+      "inputs": [
+        {
+          "revision": "rl_code2",
+          "commit": "49b919a9e19f65b6638d600f855885b0d7f5968f",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 630769288,
+          "last_byte": 630772359,
+          "raw_sha256": "e16364488b0a73415ca7f1e53a9752f629a305e529d0d6bc72e877cfdc6db393"
+        },
+        {
+          "revision": "rl_if",
+          "commit": "be908c0a4267e62a9fc42ea19c414b4f8f60b96d",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 630769288,
+          "last_byte": 630772359,
+          "raw_sha256": "e16364488b0a73415ca7f1e53a9752f629a305e529d0d6bc72e877cfdc6db393"
+        },
+        {
+          "revision": "rl_stem",
+          "commit": "acd705e71fb8c088352ac92602da9ed8ad7c7179",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 630769288,
+          "last_byte": 630772359,
+          "raw_sha256": "e16364488b0a73415ca7f1e53a9752f629a305e529d0d6bc72e877cfdc6db393"
+        },
+        {
+          "revision": "rl_rl-merged",
+          "commit": "80ff53c554af345e8d18930ad2b5b9413d13a8f7",
+          "shard": "model-00012-of-00028.safetensors",
+          "first_byte": 47190176,
+          "last_byte": 47193247,
+          "raw_sha256": "e16364488b0a73415ca7f1e53a9752f629a305e529d0d6bc72e877cfdc6db393"
+        }
+      ],
+      "published_changes": 0,
+      "manifest_values": {
+        "coordinates": 1536,
+        "bf16_exact": 1536,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 0,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": null,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      },
+      "balanced": {
+        "coordinates": 1536,
+        "bf16_exact": 1536,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 0,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": null,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      },
+      "code2_only": {
+        "coordinates": 1536,
+        "bf16_exact": 1536,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 0,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": null,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      }
+    },
+    {
+      "name": "model.layers.12.self_attn.q_proj.weight",
+      "inputs": [
+        {
+          "revision": "rl_code2",
+          "commit": "49b919a9e19f65b6638d600f855885b0d7f5968f",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 701557384,
+          "last_byte": 701561479,
+          "raw_sha256": "650a1f605289773c7f7190dce07ee6b0c7692dae82202b283675d752b1e3bdd5"
+        },
+        {
+          "revision": "rl_if",
+          "commit": "be908c0a4267e62a9fc42ea19c414b4f8f60b96d",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 701557384,
+          "last_byte": 701561479,
+          "raw_sha256": "1ae66f9af327baef9435bf0640b3f3786372e6ce7645474ab621943a17e68359"
+        },
+        {
+          "revision": "rl_stem",
+          "commit": "acd705e71fb8c088352ac92602da9ed8ad7c7179",
+          "shard": "model-00000-of-00001.safetensors",
+          "first_byte": 701557384,
+          "last_byte": 701561479,
+          "raw_sha256": "3f973eeecacd8d437a9e8bcbd21065dd5eeea6e5b431c3ca618babdf0c4d8e95"
+        },
+        {
+          "revision": "rl_rl-merged",
+          "commit": "80ff53c554af345e8d18930ad2b5b9413d13a8f7",
+          "shard": "model-00013-of-00028.safetensors",
+          "first_byte": 55057568,
+          "last_byte": 55061663,
+          "raw_sha256": "d6c07239cf75c3165416e652b9857e9b1a23982a2b348e6395d10e253817c6a3"
+        }
+      ],
+      "published_changes": 363,
+      "manifest_values": {
+        "coordinates": 2048,
+        "bf16_exact": 2048,
+        "bf16_exact_fraction": 1.0,
+        "published_changes_vs_base": 363,
+        "bf16_exact_on_published_changes": 363,
+        "bf16_exact_fraction_on_published_changes": 1.0,
+        "rmse_after_bf16_cast": 0.0,
+        "max_abs_error_after_bf16_cast": 0.0
+      },
+      "balanced": {
+        "coordinates": 2048,
+        "bf16_exact": 1943,
+        "bf16_exact_fraction": 0.94873046875,
+        "published_changes_vs_base": 363,
+        "bf16_exact_on_published_changes": 268,
+        "bf16_exact_fraction_on_published_changes": 0.7382920110192838,
+        "rmse_after_bf16_cast": 1.4775296895039302e-06,
+        "max_abs_error_after_bf16_cast": 1.52587890625e-05
+      },
+      "code2_only": {
+        "coordinates": 2048,
+        "bf16_exact": 1685,
+        "bf16_exact_fraction": 0.82275390625,
+        "published_changes_vs_base": 363,
+        "bf16_exact_on_published_changes": 0,
+        "bf16_exact_fraction_on_published_changes": 0.0,
+        "rmse_after_bf16_cast": 9.103188101741034e-06,
+        "max_abs_error_after_bf16_cast": 6.103515625e-05
+      }
+    }
+  ]
+}
