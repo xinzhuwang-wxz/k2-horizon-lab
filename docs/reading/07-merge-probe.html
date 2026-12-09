@@ -162,6 +162,12 @@ return result</code></pre>
         </figure>
         <p>这个测试件只能核验单个张量前缀的合并代码。完整分片仍在下载校验，全模型逐位重建还没有结论。上游的 MOPD 和能力评估需要单独的运行证据。</p>
       </section>
+      <section id="code2-reload">
+        <h2>第一个完整输入：Code2 重载</h2>
+        <p>Code2 的 2,156,600,968 字节权重分片下载后通过官方 SHA-256 校验，并在 Blackwell 上以 BF16 加载。用固定的法国首都问题检查聊天入口，Code2 输入 21 个 token，输出 71 个，最终回答 Paris。发布 main 权重在同一问题的记录是 22 个输入 token 和 48 个输出 token，也回答 Paris。两者各用随检查点发布的聊天模板。</p>
+        <p>这一步把「能读几段张量字节」推进到「完整 Code2 检查点可以生成」。合并还需要 IF 和 STEM 的完整文件。蒸馏前还要核对学生与教师的 token 到 ID 映射。</p>
+        <p class="sources"><a href="evidence/blackwell-code2-reference-chat.json">Code2 生成回执</a> · <a href="evidence/blackwell-official-reference-chat.json">发布权重的同问题回执</a> · <a href="evidence/hf-artifact-manifest.json">固定 revision 和分片哈希</a></p>
+      </section>
     </article>
   </main>
   <footer class="shell footer"><a href="./">返回实验记录</a><a href="06-blackwell-migration.html">上一篇 · Blackwell 双卡迁移</a></footer>
