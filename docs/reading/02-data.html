@@ -35,6 +35,7 @@
       <a href="#length">Token 长尾</a>
       <a href="#packing">BestFit 的窗口</a>
       <a href="#probe">真实批次探针</a>
+      <a href="#overlap">训练与评估重叠</a>
       <a href="#scope">实验证据边界</a>
     </nav>
     <article class="story">
@@ -181,11 +182,28 @@ if padding_count:
         <aside class="decision"><p><strong>一次断言失败怎样定位</strong>　起初的探针把最后一个有效目标也和下一输入比较，EOS 恰好落在下一输入已经切换到 padding 的位置。查看这几个真实 ID 后，将断言拆成两项。比较移位关系时只检查相邻的真实 token，再独立检查被掩码的目标是否为 <code>−100</code>。这次修正了探针的比较范围，BestFit 保持原样。</p></aside>
       </section>
 
+      <section id="overlap">
+        <h2>切分没有相同指纹之后，再查文字重叠</h2>
+        <p>冻结的训练 4,096 篇、验证 512 篇仍可能有标点、大小写或少量词语不同的副本。用 Unicode NFKC、大小写折叠和词序列再比较一次，保留数字。完全相同用归一化文档摘要，近重复用连续 5 词片段集合的 Jaccard 相似度，阈值为 0.8。</p>
+        <p>若验证文档含 <var>n</var> 个不同片段，Jaccard 达到 0.8 的训练文档至少命中 ⌈0.8<var>n</var>⌉ 个。它最多漏掉 <var>n</var> − ⌈0.8<var>n</var>⌉ 个，所以任取比这个差多一个的片段集合，至少有一个会命中。先用这部分建立倒排索引，再对候选计算完整交并集。</p>
+        <pre tabindex="0"><code>needed = (4 * len(document) + 4) // 5
+prefix_size = len(document) - needed + 1
+for shingle in sorted(document)[:prefix_size]:
+    postings[shingle].append(row)</code></pre>
+        <ol class="call-path" start="41">
+          <li>用整数运算求最少命中片段数，避免阈值浮点舍入。</li>
+          <li>把最多漏掉的片段数加一，得到必含命中的探测窗口。</li>
+          <li>固定字典序选片段，使多次运行挑选同一批索引键。</li>
+          <li>建立片段到验证文档行的映射，供训练文档预筛候选。</li>
+        </ol>
+        <p>实测跨训练与验证完全相同的文档数为 0，满足 Jaccard 阈值的文档对也为 0。另用原始公开 AIME 2025 题干查训练集，30 道题均未发现整段归一化包含。连续 8 词片段按去重后的片段数计算，分母取题干，分子只取同一篇训练文档命中的片段。跨题、跨文档取最大值得到 4.88%。该读数只覆盖本项目保留的单分片文本，无法判断全量官方语料或语义改写。</p>
+        <p class="sources"><a href="evidence/blackwell-data-overlap-audit.json">实际 split 摘要、阈值与 30 题逐项重叠回执</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/89d2573c98fb9308c5c619b6ace073c7b22b9fcf/scripts/audit-text-overlap.py#L34-L45">候选索引源码</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/89d2573c98fb9308c5c619b6ace073c7b22b9fcf/scripts/audit-text-overlap.py#L74-L97">交并集评分与题干覆盖源码</a></p>
+      </section>
       <section id="scope">
         <h2>哪些结论可以带到首轮训练</h2>
         <p>主分片只有文本和发布 token 数，无法直接统计训练集的语言、主题和质量类别。另取同版本 <code>web-high-medium</code> 分片的首个 row group 读取元数据，共 11,091 条。它有语言、主题、格式和质量字段，全部记录的质量类别为 <code>Medium-High</code>。这批记录仅用于比较字段。</p>
         <p class="sources"><a href="evidence/data-secondary-profile.json">相邻子集的元数据读数与范围校验</a></p>
-        <p>确定性切分隔离了该主分片内的精确归一化指纹。跨分片和近重复仍未检查，验证集只反映该来源。首轮对照固定文本、分词器和验证切分，另从运行日志核对有效训练目标数、padding 和截断标记。装箱前的 token 总量用于规划读入，实际消耗以训练记录为准。</p>
+        <p>训练与验证的近重复检查覆盖了保留的单分片文本。验证集只反映该来源。首轮对照固定文本、分词器和验证切分，另从运行日志核对有效训练目标数、padding 和截断标记。装箱前的 token 总量用于规划读入，实际消耗以训练记录为准。</p>
       </section>
     </article>
   </main>

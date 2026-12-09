@@ -1,0 +1,199 @@
+{
+  "normalization": "Unicode NFKC, casefold, Unicode alphanumeric words; digits retained",
+  "train_documents": 4096,
+  "validation_documents": 512,
+  "train_sha256": "0b02d92565fa849960e8020e88d90a5b25bd38cbee3635b60ab7e4848a1e4d87",
+  "validation_sha256": "9a07f6ec3ba47ee8b7df932c6f3acffad1c2cbf7ff4246bb5ee511fdf51e3fae",
+  "train_documents_with_exact_validation_match": 0,
+  "near_duplicate_min_jaccard": 0.8,
+  "near_duplicate_word_ngram": 5,
+  "near_duplicate_pairs": [],
+  "benchmark_question_files": {
+    "original-I.jsonl": "b91b3c96f05d9635d2a0692b124ebe023c1ff59cb19c074275e6c4b349d0659e",
+    "original-II.jsonl": "16a2dcfbbf9db1b11f8a69a3ba5e4cac73e3641b19a37e2307e9c12240bbed5e"
+  },
+  "benchmark_containment": [
+    {
+      "sample_id": "original-I-01",
+      "normalized_words": 19,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-02",
+      "normalized_words": 76,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-03",
+      "normalized_words": 90,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-04",
+      "normalized_words": 28,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-05",
+      "normalized_words": 44,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.02702702702702703
+    },
+    {
+      "sample_id": "original-I-06",
+      "normalized_words": 50,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-07",
+      "normalized_words": 89,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.04878048780487805
+    },
+    {
+      "sample_id": "original-I-08",
+      "normalized_words": 57,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-09",
+      "normalized_words": 58,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-10",
+      "normalized_words": 137,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-11",
+      "normalized_words": 122,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.008695652173913044
+    },
+    {
+      "sample_id": "original-I-12",
+      "normalized_words": 78,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-13",
+      "normalized_words": 65,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-14",
+      "normalized_words": 76,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-I-15",
+      "normalized_words": 43,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-01",
+      "normalized_words": 50,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-02",
+      "normalized_words": 21,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-03",
+      "normalized_words": 50,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-04",
+      "normalized_words": 77,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-05",
+      "normalized_words": 95,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-06",
+      "normalized_words": 115,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-07",
+      "normalized_words": 57,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-08",
+      "normalized_words": 184,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-09",
+      "normalized_words": 46,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-10",
+      "normalized_words": 50,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-11",
+      "normalized_words": 40,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-12",
+      "normalized_words": 105,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-13",
+      "normalized_words": 62,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-14",
+      "normalized_words": 52,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    },
+    {
+      "sample_id": "original-II-15",
+      "normalized_words": 50,
+      "exact_substring_hits": 0,
+      "max_distinct_8gram_coverage": 0.0
+    }
+  ],
+  "scope": "Retained split from one source shard. Surface overlap only; no semantic paraphrase search or claim about the full official corpus.",
+  "script_sha256": "c16b12e7e209f9444e5b583dea1d97adaabe1b77914d7da98cc1bea2eaed6ca5"
+}

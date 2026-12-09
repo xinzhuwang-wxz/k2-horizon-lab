@@ -19,6 +19,7 @@
       <a href="#rope">RoPE 配置兼容</a>
       <a href="#route">请求路径</a>
       <a href="#api">API 实测</a>
+      <a href="#tool-call">工具调用的两轮请求</a>
       <a href="#eval">固定样本评估</a>
       <a href="#concurrency">并发与延迟</a>
       <a href="#long-eval">扩展评估预算</a>
@@ -93,6 +94,31 @@ fi</code></pre>
           <li>官方发布权重以 <code>k2-official</code> 提供 chat completion。问法国首都时正文返回 <samp>The capital of France is Paris.</samp>。47 个输出 token 中计入 38 个推理 token，响应分开返回 <code>reasoning_content</code> 与 <code>content</code>，并以 <code>stop</code> 结束。</li>
         </ul>
         <p class="sources"><a href="evidence/blackwell-fa4-native-api-eval360.json">自训导出与 API 回执</a> · <a href="evidence/blackwell-official-native-api-eval360.json">官方发布权重与 API 回执</a></p>
+      </section>
+      <section id="tool-call">
+        <h2>工具返回后，上一轮的空推理字段也要回传</h2>
+        <p>单轮 chat 已能分开推理和正文。下一步用同一发布权重在 GPU0 单独启用 <code>--tool-call-parser k2_horizon</code>，验证客户端能否接住工具调用并把结果交回模型。探针提供一个本地书籍目录，<code>BK-17</code> 对应 <samp>The Paper Bridge</samp>。工具只做内存里的固定查找。</p>
+        <figure class="diagram">
+          <p class="diagram-head">工具调用往返的四段数据</p>
+          <ol class="flow">
+            <li><strong>提供函数声明</strong><span>客户端发书目 ID 和 JSON 参数约束，工具选择设为 auto。</span></li>
+            <li><strong>接收结构化调用</strong><span>模型返回 <code>lookup_book</code>、参数 <code>BK-17</code> 和调用 ID。</span></li>
+            <li><strong>客户端查表</strong><span>按调用 ID 加入 tool 消息，并保留原 assistant 消息的推理字段。</span></li>
+            <li><strong>模型读取结果</strong><span>下一轮设 <code>tool_choice=none</code>，正文返回书名。</span></li>
+          </ol>
+          <figcaption>原生 HTTP 和 SSE 都通过结构化参数校验。工具查找发生在本地客户端。</figcaption>
+        </figure>
+        <p>首轮以 <code>tool_calls</code> 结束，SSE 也输出了可重组的调用事件。第二轮客户端只回填正文和调用，服务却返回 HTTP 400。对照原始响应，缺失的字段是值为空字符串的 <code>reasoning_content</code>。只补工具名称仍返回 400，只补空推理字段则返回 HTTP 200，正文为 <samp>The Paper Bridge</samp>。</p>
+        <pre tabindex="0"><code>{%- elif message.reasoning_content is defined and message.reasoning_content is string -%}
+    {%- set thinking_content = message.reasoning_content -%}
+    {%- set think_tag = 'ifm|think' -%}</code></pre>
+        <ol class="call-path" start="972">
+          <li>模板按字段是否存在且为字符串分支。空字符串也满足条件。</li>
+          <li>保留客户端回传的推理值，供重建对话历史。</li>
+          <li>给历史助手的推理段加合法标记。所有候选字段都缺失时，后面的第 978–979 行抛出模板错误。</li>
+        </ol>
+        <p>SGLang 先从生成中分离推理，再把工具标记解析成 OpenAI 结构化字段。客户端保留字段后，模板才能重建此前的 assistant 调用和 tool 回复。此处验证了两轮协议与流式解析，工具选择能力需用更多函数、类别和多轮用例测量。</p>
+        <p class="sources"><a href="evidence/blackwell-official-tool-call.json">实际请求、400/200 对照和 SSE 事件</a> · <a href="https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/chat_template.jinja#L972-L979">固定模板的历史字段检查</a> · <a href="https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/entrypoints/openai/serving_chat.py#L3239-L3289">SGLang 的工具调用响应构造</a></p>
       </section>
       <section id="eval">
         <h2>评分与生成完成情况分别统计</h2>

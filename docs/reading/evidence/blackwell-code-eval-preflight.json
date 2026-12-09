@@ -1,0 +1,22 @@
+{
+  "instance": "new AutoDL Blackwell",
+  "shell_probes": [
+    "daytona_key_exported=no",
+    "unshare: unshare failed: Operation not permitted",
+    "unshare_exit=1"
+  ],
+  "isolation_programs_checked_in_path": [
+    "docker",
+    "podman",
+    "bwrap",
+    "nsjail"
+  ],
+  "eval360_revision": "30e14ec1d4127dcaf8e07317968c7aee3d313601",
+  "public_code_grader_configs": [
+    "data_zoo/humaneval_plus.yaml",
+    "data_zoo/mbpp_plus.yaml",
+    "data_zoo/lcbv6.yaml"
+  ],
+  "documented_runner": "Daytona isolated graders. The pinned local humaneval check_correctness raises NotImplementedError.",
+  "scope": "Isolation and dependency availability preflight. No generated code was executed. Original IFM Code1 recipe and data are distinct from these public graders."
+}

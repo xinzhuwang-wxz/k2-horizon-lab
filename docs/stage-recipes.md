@@ -13,12 +13,12 @@
 | Midtraining 1 | 短程扩窗 → 第一阶段，75,000 步，约 393B tokens。报告和导出配置为 40,960，模型卡阶段表为 32K | 4K 扩窗 → 8,192 × 16 步。 |
 | Midtraining 2 | Midtraining 1 → 第二阶段，47,684 步，200B tokens，131,072 上下文 | 8K 中训练 → 16,384 × 16 步。三段合计 425,707 个有效目标，末段 BF16 导出完成，从留出文档取真实 16K 输入并得到有限 logits。 [谱系](reading/evidence/blackwell-training-staged-context.json) · [导出前向](reading/evidence/blackwell-mid2-export-context-probe.json) |
 | Math1 | Midtraining 2 → Math1，679 步 | 本地 Mid2 开放式三组全零奖励，未更新。另在明确限制 A/B 动作的诊断中完成 2 次实测更新，留出正确数仍为 2/6。 [开放式探针](reading/evidence/blackwell-mid2-export-and-math-probe.json) · [二选一](reading/evidence/blackwell-mid2-grpo-two-choice.json) |
-| Code1 | Math1 → Code1，900 步 | 从自训 Math1 诊断权重做 4 组格式探针，16 条中 15 条达到 128 token，四组奖励均全零。官方代码执行评分所需的原始作业数据、sandbox 与 flags 尚未锁定。 [格式探针](reading/evidence/blackwell-stage-grpo-reward-probes.json) |
+| Code1 | Math1 → Code1，900 步 | 从自训 Math1 诊断权重做 4 组格式探针，16 条中 15 条达到 128 token，四组奖励均全零。原始作业数据和 flags 尚未锁定。公开 Daytona 评估路径需要可用的沙箱，当前实例预检未通过。 [格式探针](reading/evidence/blackwell-stage-grpo-reward-probes.json) · [隔离预检](reading/evidence/blackwell-code-eval-preflight.json) |
 | Math2a / Math2b | Code1 → Math2a 239 步，关闭参考 KL；Math2a → Math2b 281 步，系数 0.001 | 参考 KL 的 0 与 0.001 已做小规模配对更新，分别保留自训二选一、发布权重开放式两条谱系。 [自训权重](reading/evidence/blackwell-mid2-grpo-kl-ablation.json) · [发布权重](reading/evidence/blackwell-official-grpo-kl-ablation.json) |
 | Code2 / IF / STEM | Math2b → Code2 640 步；IF 与 STEM 同从 Code2 分叉，分别 1,500 / 500 步 | 三份完整发布权重通过摘要校验并加载，教师 token→ID 一致。由同一发布 Code2 启动的 128 token IF、STEM 探针均无奖励方差。512 token 下，IF 正文评分得到两组有效奖励，IF 与 STEM 在各自独立的短训练中均更新两次。 [短探针](reading/evidence/blackwell-stage-grpo-reward-probes.json) · [IF 评分对照](reading/evidence/blackwell-if-body-scoring-pair.json) · [IF 更新](reading/evidence/blackwell-if-body-grpo-update.json) · [STEM 更新](reading/evidence/blackwell-stem-body-grpo-update.json) |
 | Merge | Code2 + IF + STEM → merged | CPU 完整合并通过 255 张量校验，与 28 个已验 SHA-256 的发布分片逐位对照，全部 1,078,285,824 个 BF16 坐标相等。 [整模回执](reading/evidence/blackwell-full-merge-replay.json) · [逐位比较](reading/evidence/blackwell-published-merge-bitwise.json) |
 | MOPD | merged → 学生，由专家给出逐 token 信号，官方卡列 250 步 | 三教师实测 3 步，逐 token 日志、固定前缀配对读数和 FP32 检查点重载已核验。GPU0 上分别部署蒸馏前后权重为 BF16，12 题 Eval360 均完成。 [实测](reading/evidence/blackwell-mopd-three-teacher.json) · [配对部署](reading/evidence/blackwell-mopd-native-deployment.json) · [方法](mopd-probe.md) |
-| 原生部署和评估 | 分别验证自训导出与发布模型 | 两个权重都在 GPU1 通过 SGLang 原生 HTTP 生成和同一 12 题 Eval360。 [自训](reading/evidence/blackwell-fa4-native-api-eval360.json) · [发布](reading/evidence/blackwell-official-native-api-eval360.json) |
+| 原生部署和评估 | 分别验证自训导出与发布模型 | 两个权重都在 GPU1 通过 SGLang 原生 HTTP 生成和同一 12 题 Eval360。发布权重另在 GPU0 验证工具调用的 HTTP、SSE 和第二轮重放。 [自训](reading/evidence/blackwell-fa4-native-api-eval360.json) · [发布](reading/evidence/blackwell-official-native-api-eval360.json) · [工具调用](reading/evidence/blackwell-official-tool-call.json) |
 
 [技术报告 §3.1.3](https://arxiv.org/html/2611.21003v1#S3.SS1.SSS3) · [官方模型卡阶段表](https://huggingface.co/IFM/K2-Horizon-0.9B/blob/6b4f28e81b8a77c8b44465a93a452eea198d4ceb/README.md#L137) · [工件核对](reading/evidence/hf-artifact-findings.md)
 
@@ -46,6 +46,8 @@ RL360 发布入口 `coding-overfit32.sbatch` 采用 Slurm、Ray、Miles、SMG �
 3. 有真实 Math1 更新后依次运行 Code1、Math2a、Math2b、Code2。编码任务使用隔离的 benign oracle 与 verifier。正解与错解均通过评分验收后，再让模型生成。在同一 Code2 后分开 IF 和 STEM，检查父 checkpoint 哈希一致。
 4. MOPD 让合并模型生成片段，再请选定的领域教师重打分同一序列。核对学生和教师的 token 对齐、response mask、teacher hash、终止状态以及参数更新。对生成 token 定义 u = log p_teacher − log p_student，上游提供 u 和 u − expm1(u) 两种奖励。两模型概率相同时 u = 0，两种奖励均为 0。因为 exp(u) ≥ 1 + u，第二种奖励总是非正。公开 loss 可消费对齐后的 teacher_log_probs，完整教师路由及训练仍需验证。 [OPD 奖励公式](https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/components/miles/miles/utils/ppo_utils.py#L54-L73) · [损失中的响应长度对齐](https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/components/miles/miles/backends/training_utils/loss.py#L510-L527)
 
+锁定版 Eval360 的本地 HumanEval 执行入口直接抛出 `NotImplementedError`。公开的 HumanEval+、MBPP 和 LCBv6 配置走 Daytona 隔离。本次新实例缺少该凭据，`unshare` 的用户与网络命名空间组合也返回 `Operation not permitted`。因此 Code1 记录止于格式探针。接续时先验证获授权的隔离评分服务，并用固定正解和错解检验分数，再接模型 rollout。 [预检](reading/evidence/blackwell-code-eval-preflight.json) · [本地评分入口](https://github.com/ifm-ai/Eval360/blob/30e14ec1d4127dcaf8e07317968c7aee3d313601/scheduler/grader/humaneval.py#L182-L191) · [Daytona 隔离执行入口](https://github.com/ifm-ai/Eval360/blob/30e14ec1d4127dcaf8e07317968c7aee3d313601/scheduler/grader/daytona_base.py#L137-L173)
+
 ## 独立的官方权重合并复算
 
 发布合并 manifest 给出 Code2、IF、STEM 与 `alpha=1.0`、`beta=0.5`。设两列 X 为 IF 相对于 Code2 的变化以及 STEM 相对于 Code2 的变化，y 为发布合并相对于 Code2 的变化。对残差平方 ‖Xw−y‖² 求梯度得到 2Xᵀ(Xw−y)，从而求解 (XᵀX)w=Xᵀy。每个张量确定性抽样后，按张量保留四分之一用于验证。舍入后的 y 并非连续值，浮点估计只能用来提出有效系数，再用独立张量上的 BF16 位模式验证。 [发布合并 manifest](https://huggingface.co/IFM/K2-Horizon-0.9B/blob/80ff53c554af345e8d18930ad2b5b9413d13a8f7/merge_manifest.json) · [任务算术实现](https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/src/merge360/methods.py#L76-L90)
@@ -68,7 +70,7 @@ python scripts/stages-analyze-merge.py "$BASE" "$EXPERT_IF" "$EXPERT_STEM" "$OFF
 
 先截取四个固定下载流都已收到的 1,048,576 个输出头 BF16 位置。用其中 786,432 个位置估计 IF、STEM 系数约为 0.999558、0.498587。对另外 262,144 个位置，直接使用 1 和 0.5 的候选逐位一致，包括其中发布合并发生变化的 16,432 处。用 0.5 和 0.5 时，变化位置的一致率为 67.86%。这是同一张量内的位置留出，独立张量仍需验证。 [前缀探针](reading/evidence/merge-prefix-probe.json)
 
-再将收到的真实片段封装成一个单张量的测试夹具，运行锁定版本的 merge360 CPU 入口。相对权重与上面相同，验证器通过 1 个 BF16 张量。前缀 1,048,576 个位置逐位一致，包括 66,528 个变化位置，且重建与发布前缀的 SHA-256 相同。这些夹具只承载实际权值片段，无法当作模型使用。完整分片校验和全模型对照仍在单独推进。 [CPU 复算回执](reading/evidence/merge-prefix-cli-replay.json)
+再将收到的真实片段封装成一个单张量的测试夹具，运行锁定版本的 merge360 CPU 入口。相对权重与上面相同，验证器通过 1 个 BF16 张量。前缀 1,048,576 个位置逐位一致，包括 66,528 个变化位置，且重建与发布前缀的 SHA-256 相同。这些夹具只承载实际权值片段，无法当作模型使用。后续完成了 28 个发布分片的 SHA-256 校验和全模型逐位对照。 [CPU 前缀复算回执](reading/evidence/merge-prefix-cli-replay.json) · [全量对照](reading/evidence/blackwell-published-merge-bitwise.json)
 
 依次向分析器传入四个原始 shard 文件路径，并添加 `--prefix-tensor lm_head.weight`，可复查第一个实验。此模式接受仍在下载的分片，仅校验实际读取的字节范围，完整模式则使用校验通过的四个目录。完整下载后由 [stages-run-merge.sh](../scripts/stages-run-merge.sh) 串联读取、merge360 和全量检查。它先将结果写在独立目录中，检测到同配置的中断产物时用上游 `--resume`。
 

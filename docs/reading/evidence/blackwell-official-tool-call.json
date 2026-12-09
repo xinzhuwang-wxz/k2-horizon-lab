@@ -1,0 +1,523 @@
+{
+  "models": {
+    "object": "list",
+    "data": [
+      {
+        "id": "k2-official-tool-probe",
+        "object": "model",
+        "created": 1796794408,
+        "owned_by": "sglang",
+        "root": "k2-official-tool-probe",
+        "parent": null,
+        "max_model_len": 4096
+      }
+    ]
+  },
+  "turns": [
+    {
+      "request": {
+        "model": "k2-official-tool-probe",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Call lookup_book for catalog ID BK-17 to retrieve the title. Once the tool returns, respond using only the title."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_book",
+              "description": "Look up the title of a book by its catalog ID.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "catalog_id": {
+                    "type": "string",
+                    "description": "Book ID such as BK-17."
+                  }
+                },
+                "required": [
+                  "catalog_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        ],
+        "tool_choice": "auto",
+        "temperature": 0,
+        "max_tokens": 384,
+        "chat_template_kwargs": {
+          "reasoning_effort": "low"
+        }
+      },
+      "response": {
+        "id": "05123d0f2d294dd18a9ae73bb02920e4",
+        "object": "chat.completion",
+        "created": 1796794408,
+        "model": "k2-official-tool-probe",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "\n",
+              "reasoning_content": "",
+              "tool_calls": [
+                {
+                  "id": "call_eef40a5ea91046ffb13ede3e",
+                  "index": 0,
+                  "type": "function",
+                  "function": {
+                    "name": "lookup_book",
+                    "arguments": "{\"catalog_id\": \"BK-17\"}"
+                  }
+                }
+              ]
+            },
+            "logprobs": null,
+            "finish_reason": "tool_calls",
+            "matched_stop": null
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 219,
+          "total_tokens": 245,
+          "completion_tokens": 26,
+          "prompt_tokens_details": null,
+          "reasoning_tokens": 1,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1
+          }
+        },
+        "metadata": {
+          "weight_version": "default",
+          "weight_versions": [
+            {
+              "version": "default",
+              "start": 0,
+              "end": 26
+            }
+          ]
+        }
+      },
+      "http": 200
+    },
+    {
+      "request": {
+        "model": "k2-official-tool-probe",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Call lookup_book for catalog ID BK-17 to retrieve the title. Once the tool returns, respond using only the title."
+          },
+          {
+            "role": "assistant",
+            "content": "\n",
+            "tool_calls": [
+              {
+                "id": "call_eef40a5ea91046ffb13ede3e",
+                "index": 0,
+                "type": "function",
+                "function": {
+                  "name": "lookup_book",
+                  "arguments": "{\"catalog_id\": \"BK-17\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_eef40a5ea91046ffb13ede3e",
+            "content": "{\"catalog_id\": \"BK-17\", \"title\": \"The Paper Bridge\"}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_book",
+              "description": "Look up the title of a book by its catalog ID.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "catalog_id": {
+                    "type": "string",
+                    "description": "Book ID such as BK-17."
+                  }
+                },
+                "required": [
+                  "catalog_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        ],
+        "tool_choice": "none",
+        "temperature": 0,
+        "max_tokens": 384,
+        "chat_template_kwargs": {
+          "reasoning_effort": "low"
+        }
+      },
+      "response": {
+        "object": "error",
+        "message": "Assistant message is missing a thinking field. Provide one of: think, reasoning, reasoning_content, think_fast, think_faster.",
+        "type": "BadRequest",
+        "param": null,
+        "code": 400
+      },
+      "http": 400
+    },
+    {
+      "request": {
+        "model": "k2-official-tool-probe",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Call lookup_book for catalog ID BK-17 to retrieve the title. Once the tool returns, respond using only the title."
+          },
+          {
+            "role": "assistant",
+            "content": "\n",
+            "tool_calls": [
+              {
+                "id": "call_eef40a5ea91046ffb13ede3e",
+                "index": 0,
+                "type": "function",
+                "function": {
+                  "name": "lookup_book",
+                  "arguments": "{\"catalog_id\": \"BK-17\"}"
+                }
+              }
+            ],
+            "reasoning_content": ""
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_eef40a5ea91046ffb13ede3e",
+            "content": "{\"catalog_id\": \"BK-17\", \"title\": \"The Paper Bridge\"}",
+            "name": "lookup_book"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_book",
+              "description": "Look up the title of a book by its catalog ID.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "catalog_id": {
+                    "type": "string",
+                    "description": "Book ID such as BK-17."
+                  }
+                },
+                "required": [
+                  "catalog_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        ],
+        "tool_choice": "none",
+        "temperature": 0,
+        "max_tokens": 384,
+        "chat_template_kwargs": {
+          "reasoning_effort": "low"
+        }
+      },
+      "response": {
+        "id": "777f44adaee14a298c63ee9378038509",
+        "object": "chat.completion",
+        "created": 1796794427,
+        "model": "k2-official-tool-probe",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "\nThe Paper Bridge",
+              "reasoning_content": ""
+            },
+            "logprobs": null,
+            "finish_reason": "stop",
+            "matched_stop": 64019
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 92,
+          "total_tokens": 98,
+          "completion_tokens": 6,
+          "prompt_tokens_details": null,
+          "reasoning_tokens": 1,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1
+          }
+        },
+        "metadata": {
+          "weight_version": "default",
+          "weight_versions": [
+            {
+              "version": "default",
+              "start": 0,
+              "end": 6
+            }
+          ]
+        }
+      },
+      "http": 200
+    },
+    {
+      "case": "tool_name_only",
+      "request": {
+        "model": "k2-official-tool-probe",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Call lookup_book for catalog ID BK-17 to retrieve the title. Once the tool returns, respond using only the title."
+          },
+          {
+            "role": "assistant",
+            "content": "\n",
+            "tool_calls": [
+              {
+                "id": "call_eef40a5ea91046ffb13ede3e",
+                "index": 0,
+                "type": "function",
+                "function": {
+                  "name": "lookup_book",
+                  "arguments": "{\"catalog_id\": \"BK-17\"}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_eef40a5ea91046ffb13ede3e",
+            "content": "{\"catalog_id\": \"BK-17\", \"title\": \"The Paper Bridge\"}",
+            "name": "lookup_book"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_book",
+              "description": "Look up the title of a book by its catalog ID.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "catalog_id": {
+                    "type": "string",
+                    "description": "Book ID such as BK-17."
+                  }
+                },
+                "required": [
+                  "catalog_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        ],
+        "tool_choice": "none",
+        "temperature": 0,
+        "max_tokens": 384,
+        "chat_template_kwargs": {
+          "reasoning_effort": "low"
+        }
+      },
+      "http": 400,
+      "response": {
+        "object": "error",
+        "message": "Assistant message is missing a thinking field. Provide one of: think, reasoning, reasoning_content, think_fast, think_faster.",
+        "type": "BadRequest",
+        "param": null,
+        "code": 400
+      }
+    },
+    {
+      "case": "thinking_only",
+      "request": {
+        "model": "k2-official-tool-probe",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Call lookup_book for catalog ID BK-17 to retrieve the title. Once the tool returns, respond using only the title."
+          },
+          {
+            "role": "assistant",
+            "content": "\n",
+            "tool_calls": [
+              {
+                "id": "call_eef40a5ea91046ffb13ede3e",
+                "index": 0,
+                "type": "function",
+                "function": {
+                  "name": "lookup_book",
+                  "arguments": "{\"catalog_id\": \"BK-17\"}"
+                }
+              }
+            ],
+            "reasoning_content": ""
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_eef40a5ea91046ffb13ede3e",
+            "content": "{\"catalog_id\": \"BK-17\", \"title\": \"The Paper Bridge\"}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_book",
+              "description": "Look up the title of a book by its catalog ID.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "catalog_id": {
+                    "type": "string",
+                    "description": "Book ID such as BK-17."
+                  }
+                },
+                "required": [
+                  "catalog_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        ],
+        "tool_choice": "none",
+        "temperature": 0,
+        "max_tokens": 384,
+        "chat_template_kwargs": {
+          "reasoning_effort": "low"
+        }
+      },
+      "http": 200,
+      "response": {
+        "id": "5a24fd1859f24b9994a05acfee410f0c",
+        "object": "chat.completion",
+        "created": 1796794444,
+        "model": "k2-official-tool-probe",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "\nThe Paper Bridge",
+              "reasoning_content": ""
+            },
+            "logprobs": null,
+            "finish_reason": "stop",
+            "matched_stop": 64019
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 92,
+          "total_tokens": 98,
+          "completion_tokens": 6,
+          "prompt_tokens_details": null,
+          "reasoning_tokens": 1,
+          "completion_tokens_details": {
+            "reasoning_tokens": 1
+          }
+        },
+        "metadata": {
+          "weight_version": "default",
+          "weight_versions": [
+            {
+              "version": "default",
+              "start": 0,
+              "end": 6
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "fixture_lookup": {
+    "catalog_id": "BK-17",
+    "title": "The Paper Bridge"
+  },
+  "stream_tool_events": {
+    "http": 200,
+    "request": {
+      "model": "k2-official-tool-probe",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Call lookup_book for catalog ID BK-17 to retrieve the title. Once the tool returns, respond using only the title."
+        }
+      ],
+      "tools": [
+        {
+          "type": "function",
+          "function": {
+            "name": "lookup_book",
+            "description": "Look up the title of a book by its catalog ID.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "catalog_id": {
+                  "type": "string",
+                  "description": "Book ID such as BK-17."
+                }
+              },
+              "required": [
+                "catalog_id"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      ],
+      "tool_choice": "auto",
+      "temperature": 0,
+      "max_tokens": 384,
+      "chat_template_kwargs": {
+        "reasoning_effort": "low"
+      },
+      "stream": true
+    },
+    "events": [
+      {
+        "tool_calls": [
+          {
+            "id": "call_23a2fab3e70045c9b5545239",
+            "index": 0,
+            "type": "function",
+            "function": {
+              "name": "lookup_book",
+              "arguments": "{\"catalog_id\": \"BK-17\"}"
+            }
+          }
+        ],
+        "finish_reason": null
+      },
+      {
+        "tool_calls": null,
+        "finish_reason": "tool_calls"
+      },
+      "[DONE]"
+    ]
+  },
+  "device": "Blackwell GPU0",
+  "runtime": "SGLang 1.0.0, BF16, TP1, torch_native, 4096 context",
+  "checkpoint_revision": "6b4f28e81b8a77c8b44465a93a452eea198d4ceb",
+  "checkpoint_sha256": "6392cc67c8dcc7aef1575f94ecdf3c7113b7d0e8f4e7058c4c3c74d4d876c365",
+  "server_flags": [
+    "--reasoning-parser",
+    "k2_horizon",
+    "--tool-call-parser",
+    "k2_horizon"
+  ],
+  "scope": "Native nonstreaming round trip, isolated one-field controls, and SSE parse on a fixed synthetic catalog. The local client supplied the deterministic lookup result."
+}
