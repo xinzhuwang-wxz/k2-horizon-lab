@@ -59,7 +59,7 @@
             <div><h3>Swift · 逐位置段编号</h3><div class="segment-cells"><span>0 ··· 0</span><span>1 ··· 1</span></div><p>Q 和 K 都收到形状 <code>[1,2048]</code> 的 int64 段编号。独立探针按 Swift 实现把 8 个 K/V 头各复制 4 次，再输入算子。</p></div>
             <div><h3>FlashAttention · 累计边界</h3><div class="segment-cells"><span>[0, 1024)</span><span>[1024, 2048)</span></div><p>从相同的段边界形成 int32 <code>[0,1024,2048]</code>。FlashAttention 入口直接接收 32 头 Q、8 头 K/V。</p></div>
           </div>
-          <figcaption>两个表示都描述在位置 1,024 处切换到第二段。这里是注意力可见性的分段输入，和决定 loss 参与位置的目标掩码分属不同接口。实际通过的是 Swift，FlashAttention 仅作接口对照。<a href="evidence/blackwell-training-swift-pilot.json">实际形状与失败记录</a> · <a href="02-data.html#probe">目标掩码实例</a></figcaption>
+          <figcaption>两个表示都描述在位置 1,024 处切换到第二段。这里是注意力可见性的分段输入，和决定 loss 参与位置的目标掩码分属不同接口。这张图引用的运行回执覆盖 Swift。右侧给出 FlashAttention 的接口形式。<a href="evidence/blackwell-training-swift-pilot.json">实际形状与失败记录</a> · <a href="02-data.html#probe">目标掩码实例</a></figcaption>
         </figure>
         <p>实测 Q 与输出都是 <code>[1,2048,32,64]</code>，重复之前的 K/V 各是 <code>[1,2048,8,64]</code>。这验证了 GQA 宽度和分段接口在当前 Blackwell 上能共同进入前向与反向。尚不能用这次梯度检查判定 Swift 与 FA4 的数值一致性。</p>
       </section>
@@ -178,7 +178,7 @@ runpy.run_path(&quot;eval.py&quot;, run_name=&quot;__main__&quot;)</code></pre>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c0c552004496ea0381f594d5e08f75b412d781ce/scripts/blackwell-training.sh#L134-L158">实际 PPL 启动与批次上限</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/inference.py#L14-L27">原生 inference 装饰器</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/eval/execute.py#L40-L110">评估 no_grad 和汇总口径</a></p>
         <p>重跑完成了 16 个批次、32,768 个有效目标，PPL 为 <strong>23,438.64</strong>。源码以总负对数似然除以目标数再取指数。反过来取自然对数，推算这次平均每目标负对数似然约为 10.0621。这只验证短训练权重可在该固定预留片段上评分，验证集余下行和正式 benchmark 的结果仍待各自测量。</p>
         <p class="sources"><a href="evidence/blackwell-training-swift-ppl.json">实际 PPL、目标数及首次报错</a></p>
-        <aside class="decision"><p><strong>训练验收仍按后端分开。</strong>　FA4 的独立分段前后向探针已通过，五步试跑已启动。随后 SSH 观察连接被重置，暂时缺少确认训练终态的日志。这里实测的训练、导出和预留集评估均归 Swift 2K 诊断，Flash 100 步基线按它自己的运行回执验收。</p></aside>
+        <aside class="decision"><p><strong>训练验收仍按后端分开。</strong>　执行记录显示 FA4 的独立分段前后向探针通过，五步试跑已启动。随后 SSH 连接被重置，探针原始回执与训练终态仍待取回核验。这里实测的训练、导出和预留集评估均归 Swift 2K 诊断，Flash 100 步基线按它自己的运行回执验收。</p></aside>
       </section>
     </article>
   </main>
