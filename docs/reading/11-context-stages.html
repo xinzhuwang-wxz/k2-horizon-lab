@@ -18,6 +18,7 @@
       <a href="#lineage">三段的检查点谱系</a>
       <a href="#resume">续跑和留出评估</a>
       <a href="#forward">16K 导出前向</a>
+      <a href="#passkey">远距离线索诊断</a>
     </nav>
     <article class="story">
       <header class="article-head">
@@ -69,6 +70,52 @@
         </ol>
         <aside class="decision"><p><strong>先验收长度是否真的跑通。</strong>　这次写入了由真实留出文档提供的 16K 输入和有限输出证据。它不测跨段检索准确率，也不测长输出解码。</p></aside>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/22cca553cc82cbed098323d63070f121cb278c75/scripts/probe-export-context.py#L27-L58">全长前向脚本</a> · <a href="evidence/blackwell-mid2-export-context-probe.json">16K 前向回执</a> · <a href="evidence/blackwell-mid2-export-and-math-probe.json">导出哈希</a></p>
+      </section>
+      <section id="passkey">
+        <h2>16K 能算完以后，检查它看没看到远处的字母</h2>
+        <p>完整前向只说明运行时接受了长度。为了观察自训权重是否会使用早期线索，把一条虚构目录记录放在 2K、8K、16K 输入的 10%、50%、90% 位置。每个位置做一对提示，其中一条把键值设为 A，另一条改成 B。两条只有该 token 不同，同一批 token ID 分别送给自训 Mid2 和发布权重。</p>
+        <figure class="diagram">
+          <p class="diagram-head">把输入长度与线索深度分开</p>
+          <ol class="flow">
+            <li><strong>冻结填充与问题</strong><span>同一段重复的档案室文本填到准确长度，末尾问题保持一致。</span></li>
+            <li><strong>移动一条键值记录</strong><span>每个长度选三个深度。同一深度只替换键值 A 或 B。</span></li>
+            <li><strong>读末位置的分布</strong><span>在两个候选 ID 中取 logit 较大者。记录每一对是否两条都答对。</span></li>
+          </ol>
+          <figcaption>两条都答对比单看 3/6 更容易区分检索线索和固定的答案偏好。</figcaption>
+        </figure>
+        <pre tabindex="0"><code>logits = model(input_ids=inputs, use_cache=False, logits_to_keep=1).logits
+if list(logits.shape) != [1, 1, model_spec["vocab_size"]]:
+    raise RuntimeError("Expected one final-position logit vector")
+values = logits[0, 0].float()
+if not torch.isfinite(values).all().item():
+    raise RuntimeError("Nonfinite final-position logits")
+selected = values[[candidate_ids[label] for label in LABELS]]
+log_probability = values.log_softmax(dim=0)[[candidate_ids[label] for label in LABELS]]
+candidate_probability = selected.softmax(dim=0)</code></pre>
+        <ol class="call-path" start="133">
+          <li>读取全部输入，只计算一个位置的词表 logits，不做生成。</li>
+          <li>检查输出确实只含末位置。</li>
+          <li>形状不符时中止当前实验。</li>
+          <li>提取该位置完整词表的 FP32 读数。</li>
+          <li>检查数值有限后再计算概率。</li>
+          <li>非有限值视为运行失败。</li>
+          <li>取相同词表 ID 354 与 406，对应带空格的 A、B。</li>
+          <li>先对全词表归一化，保留两个候选原本的 logprob。</li>
+          <li>再在两个候选间归一化，单独显示二选一判据。</li>
+        </ol>
+        <div class="table-wrap" role="region" tabindex="0" aria-label="远距离线索诊断结果">
+          <table>
+            <caption>每个长度有三个位置和六次判定</caption>
+            <thead><tr><th scope="col">输入 token</th><th scope="col">自训答对</th><th scope="col">自训两条都对</th><th scope="col">发布答对</th><th scope="col">发布两条都对</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">2,048</th><td>3/6</td><td>0/3</td><td>4/6</td><td>1/3</td></tr>
+              <tr><th scope="row">8,192</th><td>3/6</td><td>0/3</td><td>4/6</td><td>1/3</td></tr>
+              <tr><th scope="row">16,384</th><td>3/6</td><td>0/3</td><td>5/6</td><td>2/3</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>自训模型在 2K 和 8K 都选 A，在 16K 都选 B。换长度时偏好发生变化，但九组中没有一组随线索换字母。发布模型在部分位置会随线索切换，两个候选相等时记作未答对。这是一种合成提示下的二选一读数。两份权重的训练规模与 RoPE 配置都有差异，结果无法单独归因于扩窗。</p>
+        <p class="sources"><a href="evidence/blackwell-context-passkey.json">配对输入摘要、距离和逐题 logits</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4bf995d7e68b9bcdd786ba997b1adde791c2de80/scripts/probe-context-passkey.py#L69-L113">固定输入长度和换标签</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4bf995d7e68b9bcdd786ba997b1adde791c2de80/scripts/probe-context-passkey.py#L130-L151">末位置二选一评分</a></p>
       </section>
     </article>
   </main>
