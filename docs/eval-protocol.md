@@ -20,6 +20,8 @@ python3 scripts/run_eval360.py \
 
 `--prepare-only` 保留输入和配置，便于在服务开跑前核对。结果目录包括 `protocol.json`、题目与配置、Eval360 的逐题 generations/grades、scores、scheduler 日志和复核样本数的 `summary.json`。汇总同时给出上游评分、截断数及排除截断后仍正确的题目数。对同一 checkpoint 使用相同参数可续跑。更换 checkpoint 或评估协议时使用独立目录。
 
+已结束的原生短评估和 HTTP 探针已归档到新 AutoDL 持久盘。需要重算时，先按回执核对压缩包 SHA-256，再读取对应运行目录中的逐题文件和评分结果。 [原始产物归档清单](reading/evidence/blackwell-eval-archives.json)
+
 ## 官方分数的复现条件
 
 0.9B 附录记录其 AIME、代码和指令遵循使用训练评估路径与 SGLang rollout，GPQA-Diamond 使用 Eval360-V2 的 `f5081bf`。本项目锁定的公开 Eval360 是 `30e14ec1d4127dcaf8e07317968c7aee3d313601`，公开数据模板中部分 URI 使用占位符。要回放官方分数，仍需核对原始样本、prompt、重复次数、截断处理、推理运行环境和评分脚本。 [0.9B 技术附录](https://huggingface.co/IFM/K2-Horizon-0.9B/blob/main/APPENDIX.md#evaluation) · [公开 AIME 模板](https://github.com/ifm-ai/Eval360/blob/30e14ec1d4127dcaf8e07317968c7aee3d313601/data_zoo/aime-2025.yaml)

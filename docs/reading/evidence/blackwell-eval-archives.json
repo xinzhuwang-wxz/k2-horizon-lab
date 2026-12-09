@@ -1,0 +1,21 @@
+{
+  "storage": "New AutoDL persistent project directory",
+  "project_root": "/root/autodl-tmp/k2-horizon-lab",
+  "archives": [
+    {
+      "path": "eval/native-eval-complete.tar.gz",
+      "bytes": 37644,
+      "files": 51,
+      "sha256": "15f81e748eeaa2a905e8d40fb3a8c2801d6fd24f11beb1434161e2ebb2f94c31",
+      "contents": [
+        "fa4-native-256",
+        "official-native-256",
+        "mopd-native-256",
+        "merge-native-256",
+        "native HTTP probes",
+        "tool-call round trip"
+      ],
+      "scope": "Completed native runs with raw generations, grades, configuration and run logs. Excludes the in-flight AIME run."
+    }
+  ]
+}
