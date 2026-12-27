@@ -4,78 +4,162 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="把真实批次接入 xLLM，从随机初始化完成原生训练、续跑和分段扩窗。">
-  <title>从随机初始化到 16K 检查点 · K2-Horizon 技术教程</title>
+  <title>用一个批次读懂从零训练 · K2-Horizon 技术报告</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .src-no::before { content: attr(data-line); display: inline-block; min-width: 3ch; margin-right: 1.4ch; text-align: right; color: #55685e; user-select: none; }
+    .story .train-math { overflow-wrap: anywhere; }
+    .story .train-path { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+    .train-path div { border-top: 2px solid var(--accent); padding: .7rem .3rem; }
+    .train-path strong, .train-path code { display: block; }
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="masthead"><div class="shell nav">
-    <a class="brand" href="./">K2-Horizon 技术教程</a>
+    <a class="brand" href="./">K2-Horizon 技术报告</a>
     <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
   </div></header>
   <main class="shell article-layout" id="main">
+
     <nav class="toc" aria-label="本章目录">
-      <a href="#model">先定模型与初始化</a>
-      <a href="#step">批次如何更新权重</a>
-      <a href="#baseline">从五步到百步</a>
-      <a href="#context">逐段打开上下文</a>
+      <a href="#batch">训练要预测什么</a>
+      <a href="#model">模型怎样读这个批次</a>
+      <a href="#init">从哪组参数开始</a>
+      <a href="#step">梯度怎样产生</a>
+      <a href="#pilot">第三步的异常</a>
+      <a href="#baseline">怎样读百步曲线</a>
+      <a href="#resume">恢复与留出验证</a>
+      <a href="#context">分段扩展上下文</a>
+      <a href="#retrieval">线索交换测试</a>
     </nav>
     <article class="story">
       <header class="article-head">
-        <p class="meta">预训练与中训练</p>
-        <h1>从随机初始化到 16K 检查点</h1>
-        <p class="lead">接上真实批次后，先让模型完整更新几次，检查梯度、损失和可续跑的状态。短窗口的链路稳定以后，再沿保存的权重扩大上下文。</p>
+        <p class="meta">第二章 · 模型、预训练与中训练</p>
+        <h1>用一个批次读懂从零训练</h1>
+        <p class="lead">百步训练的第一批有 2,048 个输入位置，只有 2,039 个目标参与计分。假如还没看到损失曲线，能预先判断哪些位置该产生梯度、第一步损失大致多少吗？先做这两个估算。等到第三步梯度突然抬高，才知道该查数据、实现，还是训练本身。</p>
       </header>
+      <section id="batch">
+        <h2>拆开窗口 209，检查模型学到的相邻关系</h2>
+        <p>上一章检查装箱时，有个窗口正好跨过两篇文档。把它单独拿出来，先盯住文档交界处的五个位置。这里用的是装箱探针按文件顺序发出的编号 209，训练时数据流会打乱，两者的序号各自独立。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="同一窗口里的文档结尾与下一篇开头"><table><caption>同一窗口里的文档结尾与下一篇开头</caption><thead><tr><th scope="col">位置（零起算）</th><th scope="col">输入 x</th><th scope="col">目标 y</th><th scope="col">计入损失</th></tr></thead><tbody><tr><th scope="row">2009</th><td>32460</td><td>2453</td><td>是</td></tr><tr><th scope="row">2010</th><td>2453</td><td>1</td><td>是</td></tr><tr><th scope="row">2011</th><td>1</td><td>-100</td><td>跳过</td></tr><tr><th scope="row">2012</th><td>3926</td><td>887</td><td>是</td></tr><tr><th scope="row">2013</th><td>887</td><td>1213</td><td>是</td></tr></tbody></table></div>
+        <p>位置 2010 读到 2453，正确答案是 EOS（ID 1）。我们希望模型学会何时结束这篇文章，所以这一项保留。位置 2011 已经读到 EOS，紧接着的 3926 来自另一篇文章，把它当作答案就会教给模型一条由装箱顺序制造的关系。这里把标签改成 −100，下一位置再从 3926 预测 887。</p>
+        <p>屏蔽一项损失只处理了这道题。位置 2012 以后还可能通过注意力看到上一篇文章。于是第二个检查落在模型内部，沿着 EOS 找出每段起点，把段边界交给注意力后端。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L87-L92"><code>xllm/models/transformer.py</code> · 023d5e0 · 第 87–92 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="87"></span>        if multi_segments:
+<span class="src-no" aria-hidden="true" data-line="88"></span>            assert cache is None
+<span class="src-no" aria-hidden="true" data-line="89"></span>            bos_mask = get_bos_mask(tokens, self.eos_id, use_eos=True)
+<span class="src-no" aria-hidden="true" data-line="90"></span>            segments = self.get_segment_arg(
+<span class="src-no" aria-hidden="true" data-line="91"></span>                bos_mask, self.causal_attn_backend, self.context_parallel_rank, self.context_parallel_size
+<span class="src-no" aria-hidden="true" data-line="92"></span>            )</code></pre>
+        <p>第 87–88 行进入多段训练路径并要求没有历史缓存。第 89 行沿 token 序列识别 EOS 分隔出的起点。第 90–92 行把起点掩码、当前注意力后端和上下文并行信息转换成分段参数，随后每一层都收到这份参数。损失掩码决定哪些答案计分，注意力分段决定每道题允许查阅的范围。</p>
+        <p>窗口里还有两个补位。于是参与计分的目标有 2,048 − 1 − 2 = 2,045 个。这个数字会一直跟到反向传播的分母。</p>
+        <p class="sources"><a href="evidence/packing-probe.json">窗口 209 的完整局部记录</a> · <a href="data.html#window">回看分词与装箱</a></p>
+      </section>
       <section id="model">
-        <h2>先根据预测任务确定模型形状</h2>
-        <p>批次中每个位置的任务是根据当前前缀预测下一 token。因果 decoder-only 模型可以沿同一条序列完成这项预测，因果掩码使当前位置看不见未来输入。这样训练和后续生成沿用同一个预测目标，前向也能一次计算一个训练窗口内的多处预测。</p>
-        <p>为了让训练器、导出和后续加载使用一致的权重结构，选择 xLLM 的 K2-Horizon 0.9B 预置。它有 28 层、残差宽度 1,536，并使用 32 个查询头和 8 组 K/V。基线从随机初始化开始，后续每段都有可核对的父权重。</p>
+        <h2>同一个前缀，训练时出题，生成时续写</h2>
+        <p>训练时整篇文本都在内存里，生成时只拿得到已经写出的前缀。为了让这两种输入遵守同一条规则，每个位置只能读取本段中自己和更早的位置。这样用一次因果解码器前向，就能同时给窗口里的两千多个前缀做下一词预测。将来换成生成，只要取最后一个位置的判断。</p>
+        <p>先把训练和交付的约束放在一起。单卡要容纳权重、梯度、优化器状态和激活，还要能把训练产物导出给推理服务。可以先做一个只有几层的玩具模型，但那样就绕开了真实模型的显存压力、切片布局和导出兼容性。更有用的办法是保留目标模型的层数和宽度，先缩短序列与训练步数。这样最早就能发现完整模型上的问题，代价是短程权重学到的语言规律很有限。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L226-L229"><code>xllm/models/transformer.py</code> · 023d5e0 · 第 226–229 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="226"></span>ConfStore["k2-horizon-0.9B"] = ModelConf(arch='transformer', num_layers=28, model_dim=1536,
+<span class="src-no" aria-hidden="true" data-line="227"></span>                                         num_heads=32, num_kv_heads=8, head_dim=64,
+<span class="src-no" aria-hidden="true" data-line="228"></span>                                         rope_base=500000, ffn_hidden_dim=5120, swiglu=True,
+<span class="src-no" aria-hidden="true" data-line="229"></span>                                         apply_rmsnorm=True, layernorm_num_groups=1, rmsnorm_eps=1e-6)</code></pre>
+        <p>沿用 xLLM 的 K2-Horizon 0.9B 预置，深度与宽度由目标模型的加载契约确定。这轮没有比较不同深宽组合。第 226 行把 28 个解码块串起来，块之间传递 1,536 维表示。第 227 行分别指定查询头数、键值头数和头宽。第 228 行设置旋转位置编码的频率基数，并启用 5,120 维的 SwiGLU 前馈层。第 229 行选择单组 RMSNorm，均方根归一化时在平方均值上加 10<sup>−6</sup>，避免接近零的分母放大噪声。</p>
         <figure class="diagram">
-          <ol class="flow">
-            <li><strong>输入与嵌入</strong><span><code>[1, 2048]</code> → <code>[1, 2048, 1536]</code></span></li>
-            <li><strong>拆分注意力头</strong><span>Q 为 <code>[1, 2048, 32, 64]</code>，K 和 V 均为 <code>[1, 2048, 8, 64]</code>。</span></li>
-            <li><strong>回到残差流</strong><span>注意力和前馈块保持残差宽度 1,536。输出头为每个位置提供 64,256 个词表分数。</span></li>
-          </ol>
-          <figcaption>以单卡、batch 1 和 2,048 个输入位置为例。四个 Q 头共享同一组 K/V，32 × 64 的投影宽度和 2,048 的序列长度位于不同张量轴。</figcaption>
+          <p class="diagram-head">一条序列怎样通过 28 层 · 单卡形状推算</p>
+          <div class="train-path">
+            <div><strong>输入与嵌入</strong><code>[1, 2048]</code>每个整数查一行词表，得到 <code>[1, 2048, 1536]</code></div>
+            <div><strong>注意力子层</strong><code>Q · 32 × 64</code><code>K、V · 各 8 × 64</code>在本段前缀内取值，投影回 1,536 维后加回输入。</div>
+            <div><strong>前馈子层</strong><code>1536 → 5120 → 1536</code>按位置做门控与投影，再加回注意力子层输出。</div>
+            <div><strong>最后一层之后</strong><code>1536 → 64256</code>对目标计算交叉熵，训练循环得到 <code>[1, 2048]</code> 的损失。</div>
+          </div>
+          <figcaption>中间两格在每层各执行一次。变的是通道和可读取的信息，位置索引始终对齐输入和目标。词表分数在训练输出头内部计算。</figcaption>
         </figure>
-        <pre tabindex="0"><code>xq = self.wq(x)
-xk = self.wk(x)
-xv = self.wv(x)</code></pre>
-        <ol class="call-path" start="322">
-          <li>从 1,536 维归一化残差流投影出 32 × 64 个查询分量，再按头宽拆分。</li>
-          <li>键只投影到 8 × 64 个分量，为每组查询提供共同的键。</li>
-          <li>值和键同宽，由另一套参数单独投影。三项随后进入因果注意力，输出经投影回到残差宽度。</li>
-        </ol>
-        <p class="sources"><a href="04-model-shapes.html#build">实际模型预置与词表覆盖</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/multihead_attention.py#L322-L324">Q、K、V 投影源码</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/causal_attention.py#L83-L120">拆头、RoPE 与因果注意力</a> · <a href="04-model-shapes.html#count">参数计数与权重形状核算</a></p>
+        <p>还要为后面的生成预留缓存空间。若让每个查询头独占一份历史键值，存储量会和查询头数一起增长。分组查询注意力（GQA）让几路查询共用一组键值，仍能保留不同的查询投影。先把实际投影宽度算清，才能估计要存多少。这里容易误算出 48 的头宽，因为 1,536 除以 32 等于 48。实际先做线性投影，查询的输出宽度由 32 × 64 决定，得到 2,048，恰好与这一轮序列长度相同。换成 8K 输入，查询投影宽度仍然是 2,048。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/multihead_attention.py#L322-L324"><code>xllm/modules/multihead_attention.py</code> · 023d5e0 · 第 322–324 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="322"></span>        xq = self.wq(x)
+<span class="src-no" aria-hidden="true" data-line="323"></span>        xk = self.wk(x)
+<span class="src-no" aria-hidden="true" data-line="324"></span>        xv = self.wv(x)</code></pre>
+        <p>第 322 行把归一化的残差流投影为查询，单卡张量拆头后为 <code>[1,2048,32,64]</code>。第 323、324 行分别产生键和值，拆头后都是 <code>[1,2048,8,64]</code>。32 个查询头分成 8 组，每 4 个共用一组键值。与每头独立保存键值相比，单位置 K 和 V 合计从 2 × 32 × 64 缩到 2 × 8 × 64 个元素。这个四分之一是键值的存储比例，查询头仍然逐头计算。</p>
+        <p>随后对查询和键使用 RoPE。直觉上，若一对通道按每个位置固定角度旋转，位置 <var>i</var> 和 <var>j</var> 各旋转一次后再做内积，左边向量转置会把旋转方向反过来。两个旋转相乘便只剩位置差 <var>j</var> − <var>i</var> 对应的角度。这样模型可以区分近处和远处的线索。每个查询只在允许读取的位置上计算相似度，用归一化后的权重对 V 求和，拼回各头，再投影回残差宽度。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/blocks/mha_ffn.py#L153-L159"><code>xllm/models/blocks/mha_ffn.py</code> · 023d5e0 · 第 153–159 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="153"></span>        y, cache = self.attention(
+<span class="src-no" aria-hidden="true" data-line="154"></span>            x, freqs_cis, bos_mask, segments, attn_stability_control, deterministic, cache
+<span class="src-no" aria-hidden="true" data-line="155"></span>        )
+<span class="src-no" aria-hidden="true" data-line="156"></span>        # FFN
+<span class="src-no" aria-hidden="true" data-line="157"></span>        out = self.nffn(y)
+<span class="src-no" aria-hidden="true" data-line="158"></span>
+<span class="src-no" aria-hidden="true" data-line="159"></span>        return out, None, cache</code></pre>
+        <p>第 153–155 行把位置频率、段边界和隐藏状态交给注意力模块，得到已带残差的 <code>y</code>。第 156–157 行进入前馈子层，两条投影分别产生门控和值，门控经过 SiLU 后逐元素调节值，再投影回 1,536 维。第 159 行把新表示传给下一层，中间的 <code>None</code> 留给辅助损失接口。这里每层走稠密路径，训练也不保存生成用的 KV 缓存。</p>
+        <p class="sources"><a href="04-model-shapes.html#count">核算主干与完整参数量</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/modules/causal_attention.py#L83-L116">拆头、RoPE 与缓存分支</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L115-L150">逐层调用与输出头</a></p>
+      </section>
+      <section id="init">
+        <h2>第一步之前，先排除旧权重悄悄接管训练</h2>
+        <p>要让损失曲线从随机参数开始，就要检查两件事。第一，权重构造器怎样抽样。第二，构造完后训练器还会不会从磁盘覆盖刚生成的参数。只读随机种子容易漏掉第二点。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L48-L51"><code>xllm/models/transformer.py</code> · 023d5e0 · 第 48–51 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="48"></span>        init_fn = get_init_fn('gaussian', dim=self.model_dim, std=cfg.init_embed_std)
+<span class="src-no" aria-hidden="true" data-line="49"></span>        embed = ParallelEmbedding(
+<span class="src-no" aria-hidden="true" data-line="50"></span>            self.vocab_size, self.model_dim, embed_multiplier=cfg.embed_multiplier, gather_output=False, init_method=init_fn
+<span class="src-no" aria-hidden="true" data-line="51"></span>        )</code></pre>
+        <p>第 48 行指定嵌入使用高斯初始化，并把残差宽度和可选标准差交给工厂。第 49–51 行创建词表矩阵，实际行数由训练入口从 tokenizer 回填，列数为 1,536，权重由刚才的初始化函数填充。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/utils.py#L112-L118"><code>xllm/utils.py</code> · 023d5e0 · 第 112–118 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="112"></span>    elif mode == 'gaussian':
+<span class="src-no" aria-hidden="true" data-line="113"></span>        assert (dim is not None) or (std is not None), 'dim or std need to be specified'
+<span class="src-no" aria-hidden="true" data-line="114"></span>        if std is None:
+<span class="src-no" aria-hidden="true" data-line="115"></span>            std = 1.0 / math.sqrt(dim)
+<span class="src-no" aria-hidden="true" data-line="116"></span>        a = -3 * std
+<span class="src-no" aria-hidden="true" data-line="117"></span>        b = 3 * std
+<span class="src-no" aria-hidden="true" data-line="118"></span>        init_fn = partial(nn.init.trunc_normal_, mean=0.0, std=std, a=a, b=b)</code></pre>
+        <p>第 112–113 行确认有维度或显式标准差可用。第 114–115 行在未指定标准差时取 1/√1,536，约为 0.0255。为什么尺度随宽度下降？用独立、均值为零、方差为 σ² 的 1,536 个分量做近似，向量平方长度的期望是 1,536σ²。令它约为 1 就得到这个尺度。第 116–118 行还将采样范围截在正负三倍标准差内，因此实际平方长度期望与上面的理想化推算略有差异。这个例子只描述嵌入的初始化分支。</p>
+        <p>数据切分用的种子是 42，训练种子为 1。前者固定哪些文档被保留，后者控制这次训练的随机过程。启动时 <code>train.py</code> 检查输出目录，再构造模型。如果目录里已有完整检查点，会先走恢复分支。另设 <code>base_model_dir</code> 则可能从父模型加载。百步任务使用新目录，启动参数里也没有父权重路径。</p>
+<p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c0c552004496ea0381f594d5e08f75b412d781ce/scripts/blackwell-training.sh#L187-L190"><code>scripts/blackwell-training.sh</code> · c0c5520 · 第 187–190 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="187"></span>  baseline)
+<span class="src-no" aria-hidden="true" data-line="188"></span>    test -s "$lab_dir/runs/gpu0-pilot/checkpoints/checkpoint_00000005/config.json"
+<span class="src-no" aria-hidden="true" data-line="189"></span>    mkdir "$output_dir"
+<span class="src-no" aria-hidden="true" data-line="190"></span>    ;;</code></pre>
+        <p>第 187 行选择百步分支。第 188 行仅检查五步试跑留下的配置文件是否非空。第 189 行使用普通 <code>mkdir</code> 创建独立目录，目录已存在就报错。第 190 行结束分支，后续命令把新路径传给 <code>--dump_dir</code>。五步权重只承担试跑检查，百步任务从头计数。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L233-L263">随机种子、数据加载、词表覆盖</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L327-L376">训练器恢复优先级</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c0c552004496ea0381f594d5e08f75b412d781ce/scripts/blackwell-training.sh#L174-L224">完整启动命令</a></p>
       </section>
       <section id="step">
-        <h2>沿一个批次走到优化器</h2>
-        <p>输出头内部将位置表示映射到词表，用上一章的移位目标计算交叉熵。训练循环拿到逐位置的损失，再根据实际有效位置做归一化。推理时输出头会返回用于选词的 logits。</p>
-        <figure class="diagram">
-          <ol class="flow">
-            <li><strong>输入与目标</strong><span>批次有固定长度，目标由同一 token 流移位而来。</span></li>
-            <li><strong>前向与 loss</strong><span>输出头内部计算词表 logits 和交叉熵。训练循环收到逐位置损失，掩码定义有效监督位置。</span></li>
-            <li><strong>反向与更新</strong><span>按有效 token 归一化，反向计算梯度，再由 AdamW 和调度器更新状态。</span></li>
-          </ol>
-          <figcaption>数据章的掩码在这里进入损失归一化。一个固定宽度的批次可以有不同数量的有效目标。</figcaption>
-        </figure>
-        <pre tabindex="0"><code>num_tokens = mask.to(torch.int64).sum()
-# reduce num tokens across data parallel ranks
-torch.distributed.all_reduce(num_tokens, group=get_data_parallel_group())
-num_tokens_per_rank = num_tokens / (cfg.data_parallel_size * cfg.context_parallel_size)
-train_loss = tok_loss.sum() / (num_tokens_per_rank + 1e-6).to(tok_loss)</code></pre>
-        <ol class="call-path" start="454">
-          <li>将布尔掩码转为整数求和，得到当前输入上的有效目标数。没有掩码时，上方分支直接用 loss 张量元素数。</li>
-          <li>按数据并行组汇总计数。单卡时汇总前后的计数相同。</li>
-          <li>按数据并行与上下文并行大小换算到每个 rank 的归一化分母。单卡配置下，这两个大小都为 1。</li>
-          <li>对逐 token 的损失求和，再除以分母。稍后的 <code>train_loss.backward()</code> 计算梯度，完成梯度处理后依次调用 <code>optimizer.step()</code>、<code>scheduler.step()</code>、<code>optimizer.zero_grad()</code>。</li>
-        </ol>
-        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/blocks/llm_head.py#L73-L88">输出头的交叉熵训练分支</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L146-L150">模型将损失交回训练循环</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L451-L470">有效目标归一化与反向</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L508-L520">优化器与调度步骤</a></p>
+        <h2>给第一步损失找一个可手算的参照</h2>
+        <p>取窗口 209 的位置 2010。它的正确目标是 ID 1。设输出头为每个候选给出分数 <var>z</var>，把分数取指数后除以所有指数的和，正确目标得到的概率就是 <code>exp(z₁) / Σⱼ exp(zⱼ)</code>。最大化正确目标的概率，等价于最小化负对数。取对数会把除法变成减法，所以这个位置的交叉熵是 <code>log Σⱼ exp(zⱼ) − z₁</code>。</p>
+        <p>如果 64,256 个候选完全等可能，每个概率是 1/64,256，损失应为 <code>ln(64,256) ≈ 11.071</code>。这是可验算的均匀分布参照。随机权重会让一些错误词得到偏高分数，因此首步高于它也很常见。实测百步任务的第一步为 11.516，量级与这项估算相符。判断训练能否继续，还要看梯度和后续批次。</p>
+        <aside class="decision"><p><strong>一个可以手算的梯度。</strong> 对上式的第 <var>k</var> 个分数求导，第一项导数是 <code>exp(zₖ) / Σⱼ exp(zⱼ) = pₖ</code>，第二项只在 <var>k</var> 是正确答案时减一。假设两个候选概率为 0.25 和 0.75，第一项是正确答案，梯度便是 −0.75 和 +0.75。沿负梯度移动会提高第一项分数。若这是被遮蔽的位置，乘上零权重以后就没有直接的目标梯度。</p></aside>
+        <p>训练内核把最终归一化后的隐藏状态、输出矩阵、目标和掩码一同传入融合的线性投影与交叉熵计算。它把逐位置损失交回训练循环，避免调用方长期保留整个窗口的词表分数。下面回到开头那 2,045 个有效位置。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L454-L458"><code>train.py</code> · 023d5e0 · 第 454–458 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="454"></span>            num_tokens = mask.to(torch.int64).sum()
+<span class="src-no" aria-hidden="true" data-line="455"></span>        # reduce num tokens across data parallel ranks
+<span class="src-no" aria-hidden="true" data-line="456"></span>        torch.distributed.all_reduce(num_tokens, group=get_data_parallel_group())
+<span class="src-no" aria-hidden="true" data-line="457"></span>        num_tokens_per_rank = num_tokens / (cfg.data_parallel_size * cfg.context_parallel_size)
+<span class="src-no" aria-hidden="true" data-line="458"></span>        train_loss = tok_loss.sum() / (num_tokens_per_rank + 1e-6).to(tok_loss)</code></pre>
+        <p>第 454 行把布尔掩码相加得到有效目标数。第 455–456 行按数据并行组汇总。第 457 行按并行布局换算每个 rank 的分母，这次两个并行大小都是 1。第 458 行把逐位置损失相加，除以有效目标数加上极小的保护量。若窗口 209 的每个有效位置损失恰为 2，分子便是 4,090。除以 2,045 得到约 2，若误除以窗口宽度就只有 1.997。大量补位时，误差会更明显。</p>
+        <p>再把这个算法带回第一章留下的真实首批。训练器打乱了文档顺序，这次有 2,039 个有效目标。日志给出每目标损失 11.51564，反推求和前后应满足 11.51564 × 2,039 ≈ 23,480.4。这个和是根据日志推算的，忽略了分母的微小保护量。比较两个批次时，先对齐各自的有效目标数，才知道曲线上的变化有多少来自预测本身。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L470-L470"><code>train.py</code> · 023d5e0 · 第 470–470 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="470"></span>        train_loss.backward()</code></pre><p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L478-L479"><code>train.py</code> · 023d5e0 · 第 478–479 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="478"></span>        clip_max_norm = cfg.optim.clip * state.scale
+<span class="src-no" aria-hidden="true" data-line="479"></span>        grad_norm = clip_grad_norm_(fsdp_module=model, max_norm=clip_max_norm)</code></pre><p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L517-L520"><code>train.py</code> · 023d5e0 · 第 517–520 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="517"></span>        rescale_grads(model, scale=state.scale)
+<span class="src-no" aria-hidden="true" data-line="518"></span>        optimizer.step()
+<span class="src-no" aria-hidden="true" data-line="519"></span>        scheduler.step()
+<span class="src-no" aria-hidden="true" data-line="520"></span>        optimizer.zero_grad()</code></pre>
+        <p>第 470 行通过计算图把目标梯度传回输出矩阵、各解码层和嵌入。第 478–479 行按当前缩放量确定裁剪阈值，并把全局梯度范数限制在阈值内。以阈值 1 和原始范数 4 为例，按同一系数把梯度缩到约四分之一，方向保持一致。日志记录裁剪前的强度。</p>
+        <p>第 517 行处理损失缩放。第 518 行由 AdamW 按当前学习率更新一阶与二阶矩及权重。第 519 行推进下一步学习率。第 520 行清梯度，防止下一批继续累加。这里的顺序对读日志尤其重要，回执的学习率字段写在调度器推进之后。</p>
+        <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/fused_blocks/transformer/transformer.py#L514-L551">融合输出头与反向所需状态</a> · <a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L439-L520">含溢出处理的完整优化循环</a></p>
+      </section>
+      <section id="pilot">
+        <h2>第三步梯度跳到 379，先查哪一层</h2>
+        <p>先用两段各 1,024 token 的人工边界检查 FA4 的前向与反向。Q 的实际形状为 <code>[1,2048,32,64]</code>，K 和 V 都为 <code>[1,2048,8,64]</code>，输出和梯度全部有限。这只覆盖一组内核输入。于是把真实装箱后的文本交给完整训练器，两次从随机初始化开始，保持种子、批次、分词器与两步预热相同，切换 Swift 和 FA4 后端。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="单卡五步对照 · 每个有效目标的损失及裁剪前 L2 范数"><table><caption>单卡五步对照 · 每个有效目标的损失及裁剪前 L2 范数</caption><thead><tr><th scope="col">步</th><th scope="col">有效目标</th><th scope="col">Swift 损失</th><th scope="col">FA4 损失</th><th scope="col">Swift 梯度范数</th><th scope="col">FA4 梯度范数</th></tr></thead><tbody><tr><th scope="row">1</th><td>2039</td><td>11.516</td><td>11.516</td><td>18.519</td><td>18.523</td></tr><tr><th scope="row">2</th><td>2046</td><td>11.572</td><td>11.572</td><td>22.860</td><td>22.869</td></tr><tr><th scope="row">3</th><td>2036</td><td>13.965</td><td>13.962</td><td>378.814</td><td>379.076</td></tr><tr><th scope="row">4</th><td>2048</td><td>10.336</td><td>10.338</td><td>17.685</td><td>17.529</td></tr><tr><th scope="row">5</th><td>2048</td><td>14.453</td><td>14.502</td><td>16.823</td><td>12.510</td></tr></tbody></table></div>
+        <p>前三步里，FA4 的裁剪前梯度范数从 18.523、22.869 跳到 379.076。只看这条曲线，很容易先去换内核。再看同一步的 Swift，范数也达到 378.814。两者第四步都回到 18 左右。这个共同变化降低了某一个后端单独出错的可能性。两个后端共有的数据、学习率和模型仍可能参与其中。</p>
+        <p>有一个便宜的排查顺序。先看本步有效目标还有多少，2,036 个说明分母没有塌缩。再看下一步是否仍有有限梯度与真实更新。最后才值得为这批数据单独保存逐层激活和梯度，定位是否某一层主导了总范数。现有回执只记录全局值，因此这轮把原因保留为待查，继续扩大观察窗口。</p>
+        <p>第五步的 FA4 损失甚至比第一步高。此时做长跑的理由是两种后端都完成了五次更新、数值有限并生成检查点。若用第五步损失来选模型或后端，就会把一个批次的偶然变化当成稳定趋势。</p>
+        <p class="sources"><a href="evidence/blackwell-training-fa4-pilot.json">五步逐项读数、输入形状与配对配置</a> · <a href="10-blackwell-fa4.html#kernel">变长注意力的分段实现</a></p>
       </section>
       <section id="baseline">
-        <h2>先验收五次更新，再另起百步训练</h2>
-        <p>窗口先用 2,048，batch 为 1，计算类型为 BF16。五步试跑逐步看损失是否有限、实际有多少目标、梯度和显存如何变化。通过这个门槛后，在新目录重新随机初始化跑 100 步，保留模型、优化器及可恢复的训练状态。百步训练消耗 204,595 个有效目标，第 1 步和第 100 步的每目标 loss 分别是 11.516 与 7.891。两步的数据不同，留出结果要单独测量。</p>
-        <figure class="diagram">
+        <h2>训练到一百步，怎么读一条不平滑的曲线</h2>
+        <p>百步训练固定序列长 2,048、batch 1、BF16、AdamW 和 FA4，预热改为 10 步，之后学习率保持 0.001。每 10 步保存一次。这轮预热与五步试跑不同，前五个点也要重新测。实际第一步有 2,039 个目标，百步共计 204,595 个，占 204,800 个输入位置约 99.90%。</p>
+<figure class="diagram">
           <svg width="100%" viewBox="0 0 560 204" role="img" aria-labelledby="train-curve-title train-curve-desc">
             <title id="train-curve-title">自训 100 步的每目标损失</title>
             <desc id="train-curve-desc">一条按 100 次实际更新绘制的折线，第一步 11.516，末步 7.891，中间有逐批波动。</desc>
@@ -89,31 +173,68 @@ train_loss = tok_loss.sum() / (num_tokens_per_rank + 1e-6).to(tok_loss)</code></
           </svg>
           <figcaption>横轴为更新步数，纵轴为该步每有效目标的训练 loss。绘制了 100 步原始读数。曲线伴随批次变化，留出集使用独立指标。</figcaption>
         </figure>
-        <p>从第 90 步的原生 checkpoint 启动续跑，逐步核对第 91–100 步的有效目标计数，两边各为 20,450 个。十步中最大的逐步 loss 差约为 0.00897。这给出了续跑能够继续更新的证据，位级一致性仍未从这组日志得到。固定的前 16 个留出批次覆盖 32,768 个有效目标，PPL 为 2,905.40。它对应这套短程数据和权重，规模更大的模型需要用适合自身的评估另测。</p>
-        <p class="sources"><a href="10-blackwell-fa4.html#baseline">五步门槛和百步训练</a> · <a href="evidence/blackwell-training-fa4-baseline.json">百步配置与逐步读数</a> · <a href="evidence/blackwell-training-fa4-resume.json">真实续跑对照</a> · <a href="evidence/blackwell-training-fa4-baseline-ppl.json">留出评估读数</a></p>
+        <p>第一眼看趋势，损失从 11.516 降至 7.891。再把第 67 和 68 步放在一起，两步都恰好有 2,048 个有效目标，损失却从 10.974 降到 7.622。分母变化解释不了这个峰。要判断模型是否持续进步，读数应覆盖多批文本。</p>
+        <p>把每一步的平均损失乘回该步有效目标数，就还原了这一步的损失总和。若把十步损失总和相加，再除以十步有效目标总数，就让每个目标拥有相同权重。用这个方法重算，第 1–10 步均值约 11.232，第 11–20 步约 9.308，第 91–100 步约 8.156。最后十步还略高于第 81–90 步的 8.100。前期下降清楚，后段的一个低点不足以用来挑检查点。</p>
+        <p>第 100 步的累计裁剪计数也达到 100。损失在下降，裁剪却贯穿整个过程。若后续要研究优化稳定性，可以固定输入顺序、初始化和预热，只改变裁剪阈值，同时看固定留出损失和更新前后的参数差。已有数据还没有进行这项对照。</p>
+        <p class="sources"><a href="evidence/blackwell-training-fa4-baseline.json">gpu0-baseline 百步配置、损失、梯度、学习率和显存</a></p>
+      </section>
+      <section id="resume">
+        <h2>拿第 90 步做恢复测试，再用留出文本检查预测</h2>
+        <p>第 100 步结束时，手里有了可验证恢复的参照。把第 90 步完整检查点放进独立运行目录，另起进程跑完 91–100 步。原任务一路跑到终点，它的最后十步恰好提供一份对照。若只复制模型，AdamW 的历史矩估计、调度进度和数据游标都可能从头开始。</p>
+<p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/train.py#L350-L353"><code>train.py</code> · 023d5e0 · 第 350–353 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="350"></span>        assert training_state_path is not None
+<span class="src-no" aria-hidden="true" data-line="351"></span>        logger.info(f"Reloading training state checkpoint from {training_state_path} ...")
+<span class="src-no" aria-hidden="true" data-line="352"></span>        reloaded_training_state_dict = torch.load(training_state_path, map_location="cpu", weights_only=False)
+<span class="src-no" aria-hidden="true" data-line="353"></span>        set_optim_state(scheduler, reloaded_training_state_dict, state, data_iterator, timings, cfg.optim)</code></pre>
+        <p>第 350 行确认存在训练状态文件。第 351 行记录读取路径。第 352 行先把保存的状态读到 CPU。第 353 行把它交给调度器、训练状态、数据迭代器和计时器。前面的第 328–348 行已经恢复模型分片和优化器，三类状态共同决定下一个训练步。百步终点的完整目录约 12.94 GB，其中约 8.63 GB 属于优化器文件。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="第 90 步恢复后 · 首两步、差异最大的一步与终点"><table><caption>第 90 步恢复后 · 首两步、差异最大的一步与终点</caption><thead><tr><th scope="col">步</th><th scope="col">有效目标</th><th scope="col">连续训练</th><th scope="col">重启后</th><th scope="col">损失绝对差</th></tr></thead><tbody><tr><th scope="row">91</th><td>2048</td><td>9.005524</td><td>9.005524</td><td>0.000000</td></tr><tr><th scope="row">92</th><td>2047</td><td>7.511261</td><td>7.511199</td><td>0.000062</td></tr><tr><th scope="row">96</th><td>2048</td><td>8.681541</td><td>8.672573</td><td>0.008968</td></tr><tr><th scope="row">100</th><td>2045</td><td>7.891479</td><td>7.897939</td><td>0.006461</td></tr></tbody></table></div>
+        <p>十步内两条运行的有效目标数逐步相同，各累计 20,450。第 91 步损失对齐，随后出现小差异，最大约 0.00897。若要证明权重逐位相同，还要对照训练后的张量。这里能确认的是恢复后继续更新、读数与原运行接近。目标数相同也无法独立证明每个 token ID 都相同。</p>
+        <p>最后用百步原始权重读取固定的前 16 个留出批次，共 32,768 个有效目标。每个位置分给正确词的概率记作 <var>pᵢ</var>。把所有概率相乘再取 <var>N</var> 次方根，得到几何平均概率。取倒数并转到对数域，便得到 <code>PPL = exp(−Σᵢ ln pᵢ / N)</code>。实测 PPL 约 2,905.40，取自然对数回到平均交叉熵约 7.974。此值与训练末步来自不同数据，二者只宜比较量级。比较下一种训练方案时，应固定这 16 批。</p>
+        <p class="sources"><a href="evidence/blackwell-training-fa4-resume.json">恢复运行逐步对照</a> · <a href="evidence/blackwell-training-fa4-baseline-ppl.json">固定验证集及评估适配说明</a></p>
       </section>
       <section id="context">
-        <h2>窗口变化时，逐段核对父检查点</h2>
-        <p>长序列会增加注意力的计算和激活开销。短窗口的训练与保存链路通过后，按 4K → 8K → 16K 打开窗口。每段都明确指定上一段检查点，并重建该段的优化器与调度。这样可以在下一段开始前核对实际加载的权重、目标数和新检查点。</p>
+        <h2>把读过的文档放回长窗口</h2>
+        <p>第一章里，4,096 篇训练文本中有 830 篇至少达到 2,048 token。切块让后半篇也能产生训练目标，但一个新窗口通常看不到已经离开窗口的前文。延长窗口值得尝试。代价可以先算一笔，单段长度为 <var>L</var> 时，第一行只能看自己，第二行能看两个位置，直到第 <var>L</var> 行。首尾相加，每对都是 <var>L</var>+1，因此总共是 <var>L</var>(<var>L</var>+1)/2 个可见位置对。单段从 2K 加到 16K，位置对约增至 64 倍。装箱里的多个独立段分别计算，真实耗时还受内核、重算和段长分布影响。</p>
+        <p>于是把一次跳跃拆成三个可单独检查的阶段。每一段先验证能载入上一个终点，再用较短的步数检查数值和显存。这里从已有模型继续适应新的训练条件，和刚才完全恢复第 90 步的目的不同。</p>
+<p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4285231e6840f7475eec6f94560e85ebea918b13/scripts/stages-run-midtraining.sh#L47-L51"><code>scripts/stages-run-midtraining.sh</code> · 4285231 · 第 47–51 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="47"></span>  --batch_size 1 --seq_len "$seq_len" --dtype bf16 --seed 1
+<span class="src-no" aria-hidden="true" data-line="48"></span>  --base_model_dir "$parent" --reload_base_optim_state false
+<span class="src-no" aria-hidden="true" data-line="49"></span>  --optim.optimizer adamw --optim.adamw.lr "$lr" --optim.adamw.weight_decay "$decay"
+<span class="src-no" aria-hidden="true" data-line="50"></span>  --optim.scheduler cosine
+<span class="src-no" aria-hidden="true" data-line="51"></span>  --optim.warmup 2 --optim.lr_end_ratio 0.01</code></pre>
+        <p>第 47 行改变窗口长度，保留 batch、精度和种子。第 48 行只继承父模型，重新构建本段优化器与数据流。第 49 行设置本段的 AdamW 峰值学习率与权重衰减。第 50–51 行选择余弦衰减，先预热两步，最后降到峰值的 1%。另外三段都启用逐层激活重算，用反向时重新计算前向结果来换取较低的激活存储量。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="单卡缩减阶段 · 三段累计 425,707 个有效目标"><table><caption>单卡缩减阶段 · 三段累计 425,707 个有效目标</caption><thead><tr><th scope="col">阶段</th><th scope="col">父权重</th><th scope="col">更新</th><th scope="col">有效目标</th><th scope="col">峰值学习率</th><th scope="col">最大显存采样</th></tr></thead><tbody><tr><th scope="row">4K 扩窗</th><td>2K 第 100 步</td><td>8</td><td>32,758</td><td>0.0002</td><td>23.4 GiB</td></tr><tr><th scope="row">8K 中训练</th><td>4K 第 8 步</td><td>16</td><td>130,981</td><td>0.0002</td><td>23.7 GiB</td></tr><tr><th scope="row">16K 中训练</th><td>8K 第 16 步</td><td>16</td><td>261,968</td><td>0.00005</td><td>25.8 GiB</td></tr></tbody></table></div>
+        <p>三阶段沿用同一固定语料子集，RoPE 基数设置为 1,000,000。16K 这段还把权重衰减从 0.10 改为 0.06。表里的显存是日志采样的最大值，窗口、调度和批次内容都发生了变化。想判断扩窗是否让模型更善于利用前文，直接给它一个必须依赖远处线索的任务会更有说服力。</p>
+        <p class="sources"><a href="evidence/blackwell-training-staged-context.json">每一段的父检查点和完整读数</a> · <a href="01-baseline.html">更长训练配方及 32K / 40K 配置差异</a></p>
+      </section>
+      <section id="retrieval">
+        <h2>换掉远处一个字母，答案跟着变吗</h2>
+        <p>先从固定留出集找到首篇足够长的文档，零起算行号 166，原长 33,779 token。将前 16,384 个位置送进中训练导出权重，末位置得到 <code>[1,1,64256]</code> 的有限 logits。这一步排除了长输入直接崩溃。即使模型只看末尾，也可能通过这道检查。</p>
         <figure class="diagram">
-          <ol class="flow">
-            <li><strong>4K 扩窗</strong><span>继承 2K 百步权重，更新 8 次，消费 32,758 个有效目标。</span></li>
-            <li><strong>8K 中训练</strong><span>继承 4K 第 8 步，更新 16 次，消费 130,981 个有效目标。</span></li>
-            <li><strong>16K 中训练</strong><span>继承 8K 第 16 步，更新 16 次，消费 261,968 个有效目标。</span></li>
-          </ol>
-          <figcaption>这是单卡预算内的三段扩窗，累计 425,707 个有效目标。三段沿用同一数据子集，学习率和步数随阶段变化。发布配方的完整上下文和步数另有记录。<a href="01-baseline.html">发布配方与规模</a></figcaption>
+          <p class="diagram-head">一组配对输入 · 2,048 个位置，键值在约 10% 深度</p>
+          <div class="train-path">
+            <div><strong>索引 204</strong>目录记录 <code>ORCHID-731 = A</code>第二遍只把 A 换成 B。</div>
+            <div><strong>其余输入固定</strong>键值之后到输入末尾还有 1,843 个 token，包含重复档案文字和末尾问题。</div>
+            <div><strong>索引 2,047</strong>读取下一个位置对带空格 A、B 的评分。两次都答对才记为成功一对。</div>
+          </div>
+          <figcaption>示意图省略了填充文字。真正输入按照 token 序列构造，两个模型逐题的输入哈希相同。</figcaption>
         </figure>
-        <pre tabindex="0"><code>--batch_size 1 --seq_len "$seq_len" --dtype bf16 --seed 1
---base_model_dir "$parent" --reload_base_optim_state false</code></pre>
-        <ol class="call-path" start="47">
-          <li>每段读取自己的序列长度，保持 batch、BF16 和种子口径一致。</li>
-          <li>从明确的父目录载入模型权重，关闭继承父优化器状态。本段使用自己的优化器、调度和数据游标。</li>
-        </ol>
-        <p>16K 导出后，真实留出文档的 16,384 个 token 得到了有限的末位置 logits。为区分长输入可运行和模型是否使用了线索，又做了 2K、8K、16K 的成对换标签测试。九对输入中，没有一对自训预测随线索翻转。这个结果把下一章要解决的问题落到了可检查的事实上：模型已经有可用的训练产物，具体任务能力还需要目标与反馈。</p>
-        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4285231e6840f7475eec6f94560e85ebea918b13/scripts/stages-run-midtraining.sh#L30-L53">分段训练命令及参数</a> · <a href="evidence/blackwell-training-staged-context.json">三个父子检查点的回执</a> · <a href="11-context-stages.html#forward">真实文档的 16K 前向</a> · <a href="11-context-stages.html#passkey">成对线索诊断</a></p>
+<p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4bf995d7e68b9bcdd786ba997b1adde791c2de80/scripts/probe-context-passkey.py#L139-L144"><code>scripts/probe-context-passkey.py</code> · 4bf995d · 第 139–144 行</a></p>
+<pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="139"></span>            selected = values[[candidate_ids[label] for label in LABELS]]
+<span class="src-no" aria-hidden="true" data-line="140"></span>            log_probability = values.log_softmax(dim=0)[[candidate_ids[label] for label in LABELS]]
+<span class="src-no" aria-hidden="true" data-line="141"></span>            candidate_probability = selected.softmax(dim=0)
+<span class="src-no" aria-hidden="true" data-line="142"></span>            a, b = selected.tolist()
+<span class="src-no" aria-hidden="true" data-line="143"></span>            guess = "A" if a &gt; b else "B" if b &gt; a else "tie"
+<span class="src-no" aria-hidden="true" data-line="144"></span>            target_delta = a - b if case["expected"] == "A" else b - a</code></pre>
+        <p>第 139 行只抽取带空格的 A、B 两列，实际 ID 为 354、406。第 140 行先用完整词表算对数概率，保留候选在全部词中的原始位置。第 141 行再对两个候选单独归一化，得到限定答案只能二选一时的概率。第 142–143 行比较两个分数，平局记作未答对。第 144 行用正确分数减另一分数，正值才意味着正确候选领先。</p>
+        <p>这组提示里，当键值为 A，自训模型给 A 和 B 的 logits 分别为 0.7422、0.4941。当键值改成 B，读数变为 0.7422、0.4922。两次都选 A，单题统计却已经有一半答对。把两条输入配成一对，才看得出它没有随关键字母改变判断。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="每个长度放在 10%、50%、90% 三处，各换一次标签"><table><caption>每个长度放在 10%、50%、90% 三处，各换一次标签</caption><thead><tr><th scope="col">输入长度</th><th scope="col">自训单题</th><th scope="col">自训两题都对</th><th scope="col">发布权重单题</th><th scope="col">发布权重两题都对</th></tr></thead><tbody><tr><th scope="row">2K</th><td>3/6</td><td>0/3</td><td>4/6</td><td>1/3</td></tr><tr><th scope="row">8K</th><td>3/6</td><td>0/3</td><td>4/6</td><td>1/3</td></tr><tr><th scope="row">16K</th><td>3/6</td><td>0/3</td><td>5/6</td><td>2/3</td></tr></tbody></table></div>
+        <p>自训权重在 2K 和 8K 全选 A，16K 全选 B。它对长度有反应，九组里却没有一次随答案线索翻转。用成熟的发布权重做独立参照，有四组能两条都对，说明这套探针至少可以测到一部分线索响应。参照模型的训练历史和位置编码设置都不同，这组读数无法把差距归因给其中一个变量。</p>
+        <aside class="decision"><p>这次训练跑到了 16K，也交出了能恢复、能加载的权重。真正欠缺的是目标任务上的稳定选择。下一章换一种反馈，先让模型为同一问题采样多条回答，再看奖励能否区分它们。哪怕这个问题非常简单，组内全同分时也必须先查评分和采样。</p></aside>
+        <p class="sources"><a href="evidence/blackwell-mid2-export-context-probe.json">真实长文前向</a> · <a href="evidence/blackwell-context-passkey.json">两组权重、36 次前向和逐题 logits</a> · <a href="11-context-stages.html#passkey">配对输入与完整探针</a></p>
       </section>
     </article>
   </main>
-  <footer class="shell footer"><a href="data.html">上一章 · 数据准备</a><a href="./">返回教程目录</a><a href="post-training.html">下一章 · 后训练与奖励</a></footer>
+  <footer class="shell footer"><a href="data.html">上一章 · 数据准备</a><a href="./">报告目录</a><a href="post-training.html">下一章 · 后训练与奖励</a></footer>
 </body>
 </html>

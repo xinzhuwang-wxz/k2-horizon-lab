@@ -3,47 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="K2-Horizon-0.9B 中文技术教程，沿数据准备、从零训练、后训练、推理部署和改进走完可复验的模型管线。">
-  <title>K2-Horizon-0.9B 技术教程</title>
+  <meta name="description" content="K2-Horizon-0.9B 中文工程技术报告，沿数据准备、从零训练、后训练、推理部署和改进走完可复验的模型管线。">
+  <title>从一批文本到一个语言模型 · K2-Horizon 技术报告</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="masthead"><div class="shell nav">
-    <a class="brand" href="./" aria-current="page">K2-Horizon 技术教程</a>
+    <a class="brand" href="./" aria-current="page">K2-Horizon 技术报告</a>
     <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
   </div></header>
   <main class="shell course" id="main">
-    <header class="hero course-head">
-      <h1>K2-Horizon-0.9B</h1>
-      <p class="lead">怎样从文本做出一个能续训、能生成、能部署的语言模型？先确定需要哪些数据，再把数据变成模型能学习的信号。等第一轮训练和服务跑通，再沿着实测结果找可以改动的地方。</p>
-      <a class="course-start" href="data.html">从数据准备开始 <span aria-hidden="true">→</span></a>
+    <header class="report-intro">
+      <p class="eyebrow">K2-Horizon-0.9B　／　工程技术报告</p>
+      <h1>从一批文本到一个语言模型</h1>
+      <p class="lead">先给训练分配一张卡，目标是让模型读完上文，自己写出下一句，最终接进一个能回答问题的服务。第一版要做到什么程度，才值得继续往下做？</p>
+      <a class="course-start" href="data.html">从第一批文本开始 →</a>
     </header>
+    <section class="opening" aria-labelledby="question">
+      <div>
+        <h2 id="question">把第一版做得足够小，才能查清每个错误</h2>
+        <p>最容易低估的成本是返工。假如训练了几天才发现文档拼接处的标签错了一格，曲线再漂亮也得回头重查。第一版先保留完整的模型和训练步骤，把规模压在能逐批核对、随时重启的范围内。这样至少能追踪一篇文章怎样变成一次更新，再看更新后的权重写出了什么。</p>
+        <p>百步之后就遇到了这样的难题。每个有效目标的平均损失从 11.516 降到 7.891，给模型半句英语，它却只续写了一个词、重复的数字和一长串空格。究竟是模型还没学会，还是推理时把它读错了？</p>
+        <p>先固定五个输入 token，关掉采样，用两份权重各续写 32 个 token。成熟模型能沿同一个入口写出 Paris。接下来，最值得核对的是两份权重各自经历了什么，尤其是短训练里的每个预测位置到底在教模型什么。</p>
+      </div>
+      <figure class="request-example">
+        <figcaption>同一条输入，两次真实续写</figcaption>
+        <div><strong>输入</strong><samp lang="en">The capital of France is</samp></div>
+        <div><strong>随机初始化，训练 100 步</strong><samp lang="en"> the 1111<span class="spaces" aria-label="26 个空格">                          </span></samp></div>
+        <div><strong>发布权重</strong><samp lang="en"> the capital of France.
+* The capital of France is Paris.
+* The capital of France is not Berlin.
+* The capital of France is not Rome.</samp></div>
+        <p class="sources">阴影标出自训输出末尾的空格。两次均为 BF16 贪心续写。<br><a href="evidence/blackwell-fa4-baseline-completion.json">百步输出</a> · <a href="evidence/blackwell-official-reference-completion.json">发布输出</a> · <a href="evidence/blackwell-training-fa4-baseline.json">训练读数</a></p>
+      </figure>
+    </section>
+    <section class="report-body">
+      <h2>怎样把一次失败追到训练起点</h2>
+      <p>先把时间拨回到训练开始前。假设目标是训练一个能接着上文写下去的模型。最先要确定的，是它每读一个位置，究竟应该预测什么。如果两篇文档碰巧装进同一批，模型该用上一篇的末句预测下一篇的开头吗？这个看似很小的决定，最后会改变损失的分母、曲线的读法，以及对训练进度的判断。</p>
+      <p>从这里开始，每一步都给下一步留一个可以检查的东西。准备语料时留下原文和切分位置，训练时留下目标数和梯度，导出时留下权重清单，评估时留下每道题的终止原因。等某个数字突然变化，就能沿着这些记录追到最先出现差异的一步。</p>
+    </section>
+    <section class="report-body" aria-labelledby="inspect">
+      <h2 id="inspect">遇到一次损失尖峰，先改学习率吗？</h2>
+      <p>把百步记录放大到第 67 步。损失突然跳回 10.974，几乎回到起跑时的水平。此时有两种很不同的解释。学习率可能过高，已经把参数推离了稳定区域。也可能恰好读到一批很难预测的文本。下一步该查哪一项？</p>
+      <figure class="diagram" hidden data-steps="evidence/blackwell-training-fa4-baseline.json">
+        <svg viewBox="0 0 460 176" width="100%" role="img" aria-label="百步训练的逐步损失，竖线标出下方滑块选中的更新">
+          <path d="M42 18H438M42 50H438M42 82H438M42 114H438M42 146H438" stroke="#d5d2c5"/>
+          <g fill="currentColor" font-size="13"><text x="9" y="23">14</text><text x="9" y="55">12</text><text x="9" y="87">10</text><text x="16" y="119">8</text><text x="16" y="151">6</text><text x="39" y="167">1</text><text x="230" y="167">50</text><text x="398" y="167">100 步</text></g>
+          <polyline fill="none" stroke="#24654e" stroke-width="1.8"/>
+          <line data-cursor y1="10" y2="146" stroke="#a85835" stroke-width="2"/>
+        </svg>
+        <label for="step">选择更新步，比较相邻批次</label>
+        <input type="range" min="1" max="100" value="67" id="step" style="width:100%;accent-color:var(--accent)">
+        <output for="step" style="display:block;font-variant-numeric:tabular-nums"></output>
+        <figcaption>每一步的纵坐标是该批次有效目标上的平均损失。梯度范数取自裁剪前，学习率读取于调度器更新后。</figcaption>
+      </figure>
+      <p>先看相邻三步。第 66、67、68 步的损失分别为 9.627、10.974、7.622，记录的学习率都为 0.001。第 67 步梯度范数从 3.879 降到 3.657，下一批损失也回落了。单看这段曲线，找不到支持立刻降低学习率的持续恶化迹象。要区分批次难度和参数变化，还得把不同检查点放回同一批留出文本上比较。</p>
+      <p class="sources"><a href="evidence/blackwell-training-fa4-baseline.json">逐步训练数据</a> · <a href="training.html">训练与留出验证的完整推导</a></p>
+    </section>
     <section class="course-route" aria-labelledby="entries">
-      <h2 id="entries">阅读顺序</h2>
+      <h2 id="entries">报告目录</h2>
       <ol class="chapter-route">
-        <li>
-          <h3><a href="data.html">数据准备</a></h3>
-          <p>确定语料和留出题各自要回答的问题，检查文本样本与长度分布，再用 Tokenizer 和 BestFit 生成训练批次。</p>
-        </li>
-        <li>
-          <h3><a href="training.html">从零训练与扩窗</a></h3>
-          <p>从训练批次确定模型的输入和预测目标。检验随机初始化、损失与更新，确认检查点可续跑，再逐段扩展上下文。</p>
-        </li>
-        <li>
-          <h3><a href="post-training.html">后训练与奖励</a></h3>
-          <p>从模型能生成但得不到有效奖励的问题出发，追踪采样、评分、优势与 GRPO 更新之间的关系。</p>
-        </li>
-        <li>
-          <h3><a href="inference.html">推理、评估与部署</a></h3>
-          <p>把检查点导出为可推理权重，验证生成、服务与工具调用，再按固定协议解释逐题得分和截断。</p>
-        </li>
-        <li>
-          <h3><a href="improvements.html">从基线发现问题，再验证改进</a></h3>
-          <p>回到训练和服务中留下的具体问题。一次只改一个变量，再用配对读数检验合并、蒸馏和部署后的变化。</p>
-        </li>
+        <li><h3><a href="data.html">一篇文档占多少训练位置？</a></h3><p>从两条短问句追到整篇原文。换用模型的分词器之后，长度中位数变了，随之而来的是切分、装箱和边界处理。</p></li>
+        <li><h3><a href="training.html">损失在下降，模型学到了什么？</a></h3><p>把一批输入送过 28 层网络，追踪一次更新。再从断点继续训练，把窗口放大到 16K，用只差一个字母的输入检验模型。</p></li>
+        <li><h3><a href="post-training.html">四条回答全错，梯度从哪里来？</a></h3><p>拿一组真实采样手算优势，检查奖励、动作空间和输出头，辨认模型没有学会与测量方法失灵的区别。</p></li>
+        <li><h3><a href="inference.html">一个答案怎样变成一条可核对的评分？</a></h3><p>从导出分片和词表开始，跟踪服务怎样生成、解析、停止，再看 30 道竞赛题里哪些回答耗尽了输出预算。</p></li>
+        <li><h3><a href="improvements.html">什么证据足以保留一次改动？</a></h3><p>重新检查奖励和时延，比较训练约束，跟踪专家差分如何写入学生。最后回到服务，确认小幅更新经过精度转换后还剩多少。</p></li>
       </ol>
     </section>
+    <p class="sources">本文依据已保存的训练记录、代码和评估结果，按工程问题重建决策过程。设计取舍以具体实现为例，实测比较列出各自的条件和样本量。短程自训使用单卡，另有独立的发布权重参照和多教师实验。</p>
     <details class="course-reference" id="status">
       <summary>源码验算、运行回执与排障附录</summary>
       <ul>
@@ -56,5 +84,6 @@
     </details>
   </main>
   <footer class="shell footer"><a href="https://huggingface.co/IFM/K2-Horizon-0.9B">模型卡</a><a href="https://arxiv.org/html/2611.21003v1">技术报告</a><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/main/docs/stage-recipes.md">阶段完成矩阵</a></footer>
+  <script src="step-inspector.js"></script>
 </body>
 </html>

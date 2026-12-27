@@ -26,14 +26,12 @@ p { margin: .7rem 0 1rem; }
 .masthead { border-bottom: 1px solid var(--line); }
 .nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 4.25rem; font-size: .9rem; }
 .brand { color: var(--ink); font-weight: 700; letter-spacing: .025em; text-decoration: none; }
-.hero { padding: clamp(3rem, 8vw, 7rem) 0 clamp(2.5rem, 6vw, 5rem); border-bottom: 1px solid var(--line); }
 .eyebrow, .meta { color: var(--accent); font-weight: 650; font-size: .88rem; letter-spacing: .04em; }
 h1 { font-size: clamp(2.55rem, 6.8vw, 5.25rem); letter-spacing: -.044em; overflow-wrap: anywhere; }
 .lead { max-width: 44rem; font-size: clamp(1.08rem, 2.1vw, 1.34rem); color: var(--muted); margin-top: 1.15rem; }
 h2 { font-size: clamp(1.55rem, 3.2vw, 2.22rem); }
 h3 { font-size: 1.25rem; }
 .course { max-width: 72rem; }
-.course-head { padding-block: clamp(2.7rem, 6vw, 5.4rem) clamp(2rem, 4vw, 3.5rem); }
 .course-start { display: inline-flex; align-items: center; gap: .8rem; margin-top: .5rem; padding: .55rem .95rem; background: var(--accent); color: white; font-weight: 650; text-decoration: none; }
 .course-start:hover { text-decoration: underline; }
 .course-route { padding-block: clamp(1.8rem, 4vw, 3rem); }
@@ -100,4 +98,38 @@ summary { width: fit-content; color: var(--accent); cursor: pointer; }
   .diagram { padding: .8rem; }
   .flow { gap: .5rem; }
   .flow > li { padding: .45rem .55rem; }
+}
+
+/* Keep prose, diagrams and source excerpts on the same reading axis. */
+.report-intro { padding-block: clamp(2.5rem, 5vw, 4.75rem) 2rem; }
+.report-intro h1 { font-size: clamp(2.1rem, 5vw, 4.5rem); letter-spacing: -.035em; text-wrap: balance; }
+.report-intro .lead { max-width: 48em; }
+.opening { display: grid; grid-template-columns: 1.15fr 1fr; gap: 4vw; align-items: start; border-block: 1px solid var(--line); padding-block: 2.25rem; }
+.opening > * { min-width: 0; }
+.request-example { margin: 0; padding: 1.3rem; background: var(--surface); border: 1px solid var(--line); }
+.request-example figcaption { font-weight: 700; }
+.request-example div { margin-top: .9rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+.request-example strong { font-size: .84rem; color: var(--accent); }
+.request-example samp { display: block; font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.request-example .spaces { background: #e8ddc6; white-space: break-spaces; }
+.request-example p { margin-bottom: 0; }
+.report-body { max-width: 49rem; padding-top: 2.5rem; }
+.report-body p, .opening > div p { font-size: 1.08rem; line-height: 1.95; }
+.article-layout { max-width: 82rem; }
+.story { overflow-wrap: anywhere; }
+.story section > p:not(.sources) { font-size: 1.075rem; line-height: 1.95; max-width: 48em; }
+.story section > h3 { margin-top: 1.7rem; }
+.story h1, .story h2 { text-wrap: balance; }
+.story .diagram svg { display: block; max-width: 100%; height: auto; }
+.story .diagram > svg { margin-inline: auto; max-width: min(100%, 50rem); }
+.toc { max-height: calc(100vh - 4rem); overflow-y: auto; padding-inline: .25rem; }
+.toc a { text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.story pre { font-size: .92rem; line-height: 1.65; tab-size: 4; }
+@media (max-width: 760px) {
+  .opening { grid-template-columns: 1fr; padding-block: 1.5rem; }
+  .request-example { padding: 1rem; }
+  .toc { max-height: none; }
+  .story section > p:not(.sources), .opening > div p, .report-body p { font-size: 1rem; }
+  .story h1 { font-size: clamp(1.95rem, 7vw, 2.6rem); }
 }

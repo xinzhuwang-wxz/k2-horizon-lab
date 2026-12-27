@@ -3,75 +3,199 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="接续自训检查点，用真实采样、奖励方差和参数差分检验后训练更新。">
-  <title>让评分真正驱动一次更新 · K2-Horizon 技术教程</title>
+  <meta name="description" content="从一道折扣题追踪 GRPO 的采样、评分、优势、梯度和权重，再用独立留出集检验结果。">
+  <title>四个回答都得零分，模型还能学到什么 · K2-Horizon 技术报告</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    .rl-source span::before { content: attr(data-line); user-select: none; display: inline-block; width: 3.5em; color: #536d60; }
+    .rl-result { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .35rem; margin: .8rem 0; }
+    .rl-result div { padding: .7rem .2rem; text-align: center; background: var(--accent-soft); }
+    .rl-result .negative { background: #f5e4d7; }
+    .rl-result strong, .rl-result span { display: block; }
+    .rl-result span { font-size: .87rem; }
+    .rl-source { line-height: 1.7; }
+    .story .rl-question { margin: 1.1rem 0; border-left: 3px solid var(--accent); padding: .65rem 1rem; background: var(--surface); }
+    @media (max-width: 420px) { .rl-result span {font-size: .76rem;} }
+  </style>
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
   <header class="masthead"><div class="shell nav">
-    <a class="brand" href="./">K2-Horizon 技术教程</a>
+    <a class="brand" href="./">K2-Horizon 技术报告</a>
     <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab">项目仓库</a>
   </div></header>
   <main class="shell article-layout" id="main">
     <nav class="toc" aria-label="本章目录">
-      <a href="#signal">先检查反馈信号</a>
-      <a href="#update">让采样与更新对齐</a>
-      <a href="#verify">确认权重实际变化</a>
+      <a href="#signal">一道折扣题</a>
+      <a href="#variance">全零奖励的含义</a>
+      <a href="#update">把回复缩成一步</a>
+      <a href="#gradient">损失接近零，梯度却很大</a>
+      <a href="#verify">找回消失的参数变化</a>
+      <a href="#next">何时换任务</a>
     </nav>
     <article class="story">
       <header class="article-head">
-        <p class="meta">后训练</p>
-        <h1>让评分真正驱动一次更新</h1>
-        <p class="lead">有了自训 Mid2 权重，下一步是让任务反馈进入训练。先看模型采到了什么，再检查评分器能否区分回复，最后追踪一组奖励怎样变成参数更新。</p>
+        <p class="meta">第三章 · 后训练</p>
+        <h1>四个回答都得零分，模型还能学到什么？</h1>
+        <p class="lead">上一章把训练窗口放到了 16K。把线索中的 A 换成 B，模型九次都没有跟着改选。同一份权重已经能读完输入，怎样把「回答应随题意改变」变成一次有效的参数更新？从一道有确切答案的算术题开始。</p>
       </header>
       <section id="signal">
-        <h2>先抽样，看奖励有没有差异</h2>
-        <p>后训练开始时，用从自训 16K 检查点导出的权重采样三道训练算术题。每题四条开放式回复，最多生成 32 个 token。选择算术作为起点，因为可以先用真值做可解释的评分，排查全零奖励究竟发生在哪一步。三组实测奖励均为零。</p>
-        <p>GRPO 的组内优势来自同一问题的相对表现。若四个奖励都等于 <var>c</var>，组均值也等于 <var>c</var>，相减后四项都是 0。分母做数值保护后，结果仍然全是 0。此时要先调整生成或检查评分器，再决定能否收集用于更新的组。</p>
-        <pre tabindex="0"><code>def group_advantages(rewards, epsilon=1e-8):
-    centered = rewards - rewards.mean()
-    spread = rewards.std(unbiased=False)
-    return centered / spread.clamp_min(epsilon), spread</code></pre>
-        <ol class="call-path" start="48">
-          <li>输入一题的采样奖励向量，用小正数保护标准化的分母。</li>
-          <li>从每个奖励中减去本组均值，得到相对表现。</li>
-          <li>计算总体标准差。当一组奖励完全相同，标准差为零。</li>
-          <li>标准化中心化奖励，并将标准差交回调用者用于判断组内信号。</li>
+        <h2>先找一道能独立打分的题</h2>
+        <p>在预训练里，下一个 token 的真值随原文一起到来。现在希望模型自己尝试几种回答，依据结果调整它下次选择这些回答的概率。这样做多了一项工程责任。每次给分都要能追溯到一段生成文本和一条明确的判分规则。</p>
+        <p>如果直接拿长文问答做第一轮，回答错了，很难区分线索没读到、答案没有组织好、输出被截断和评分器读错。先选短算术题，把正确答案和算式都固定下来。自拟的算术题有 12 道训练题、6 道留出题。下面这道是训练脚本打乱后第一组抽到的 <code>math-train-08</code>。</p>
+        <blockquote class="rl-question" lang="en">A price of 240 is reduced by 15 percent. What is the resulting price? End with a line in the form Final: n, where n is an integer.</blockquote>
+        <p>折扣额是 240 × 0.15 = 36，剩余 204。给模型的提示中写了答案格式，数字 204 由评分器单独持有。先手算一次，接下来才好检查评分器究竟在奖励什么。</p>
+        <figure class="diagram">
+          <p class="diagram-head">同一道题，三种可能的输出</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="折扣题评分示例">
+            <table>
+              <thead><tr><th scope="col">手工构造的回复</th><th scope="col">识别结果</th><th scope="col">奖励</th></tr></thead>
+              <tbody>
+                <tr><td><samp>Final: 204</samp></td><td>最终整数与真值相同</td><td>1</td></tr>
+                <tr><td><samp>I think the result is 204</samp></td><td>文字中有数字，缺少可识别的答案格式</td><td>0</td></tr>
+                <tr><td><samp>Final: 204<br>Final: 205</samp></td><td>最后一个有效答案是 205</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>按下方代码推演的单元例子。第二行和第三行的奖励相同，失败原因却不同。原始探针的汇总只保留了每组统计量。</figcaption>
+        </figure>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L38-L45">scripts/stages-run-grpo.py · 第 38–45 行 · cc4eea4</a></p>
+        <pre class="rl-source" tabindex="0"><code><span data-line="38">    candidates = [</span>
+<span data-line="39">        (match.start(), int(match.group(1)))</span>
+<span data-line="40">        for pattern in (FINAL_INTEGER, BOXED_INTEGER)</span>
+<span data-line="41">        for match in pattern.finditer(text)</span>
+<span data-line="42">    ]</span>
+<span data-line="43">    if not candidates and re.fullmatch(r&quot;\s*[+-]?\d+\s*[.!]?\s*&quot;, text):</span>
+<span data-line="44">        candidates = [(0, int(re.search(r&quot;[+-]?\d+&quot;, text).group()))]</span>
+<span data-line="45">    return float(bool(candidates) and max(candidates)[1] == int(case.expected))</span></code></pre>
+        <ol class="call-path">
+          <li>第 38–42 行遍历独立的 <code>Final: 整数</code> 行和 <code>\boxed{整数}</code> 两种格式，收集各次匹配在回复中的起点与整数。收集位置后，才能比较两种格式谁出现得更晚。</li>
+          <li>第 43–44 行处理另一种常见回复。整段只有一个整数和可选标点时，直接读出数字。</li>
+          <li>第 45 行先要求候选非空，再取位置最靠后的候选比对真值，最终返回浮点数 0 或 1。</li>
         </ol>
-        <p class="sources"><a href="evidence/blackwell-mid2-export-and-math-probe.json">开放式采样回执</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L48-L51">组内优势源码</a></p>
+        <p>接下来把自训 Mid2 第 16 步导出的权重固定住。每道题独立采四条开放回复，每条最多 32 个新 token。先只运行采样与评分，这样一旦发现奖励异常，下一次排查可以从相同的权重开始。三道题的组均值和标准差都为 0。按二值奖励计算，这意味着 12 条回复里没有一条被判对。</p>
+        <p>这条结果把排查范围缩小了一步。要找出某一条为什么得零分，还得看它最后停在哪里。现有这三组统计没有保留逐条正文，无法分摊算错、格式和截断各占多少。眼下可以直接从数学上判断的是，拿这一批训练，策略还能获得多大的相对奖励信号。</p>
+        <p class="sources"><a href="11-context-stages.html#passkey">上一章的成对线索测量</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-grpo/prompts.json#L47-L50">原题与答案</a> · <a href="evidence/blackwell-mid2-export-and-math-probe.json">Mid2 导出与三组采样统计</a></p>
+      </section>
+      <section id="variance">
+        <h2>先问组内能否排出高下</h2>
+        <p>同一题四个回复共享一个输入。给每条回复的奖励减去本组平均奖励，就知道它比这道题上当前策略的平均表现高多少。这个差再除以组内标准差，得到训练使用的相对优势。所有回复同分时，减均值就已经消掉了整组信号。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L48-L51">scripts/stages-run-grpo.py · 第 48–51 行 · cc4eea4</a></p>
+        <pre class="rl-source" tabindex="0"><code><span data-line="48">def group_advantages(rewards, epsilon=1e-8):</span>
+<span data-line="49">    centered = rewards - rewards.mean()</span>
+<span data-line="50">    spread = rewards.std(unbiased=False)</span>
+<span data-line="51">    return centered / spread.clamp_min(epsilon), spread</span></code></pre>
+        <ol class="call-path" start="48">
+          <li>传入这一题四个标量组成的张量，形状是 <code>[4]</code>。小常数只负责保护分母。</li>
+          <li>奖励逐项减均值，差值之和等于零。</li>
+          <li>用总体标准差，四个平方差的和除以 4，再开方。</li>
+          <li>取标准差与 10<sup>−8</sup> 中较大的一个做分母，另把原标准差交给训练循环判定本组是否有信息。</li>
+        </ol>
+        <p>换一个极端情况也能看清这个条件。如果四条回复都给出 204，奖励全为 1，减均值后仍是四个零。两个极端的题目正确率分别为 0% 和 100%，送进策略目标的相对优势却完全一样。因而在每题采四条的设置下，先统计有几组同时包含正确与错误回复，比只盯着总正确率更能解释训练有没有机会启动。</p>
+        <p>本地训练循环要求标准差大于零，且已关闭仅采样模式，才调用 <code>update_group</code>。第一轮刻意只探测奖励，即使打开优化器，现有三组也都会被跳过。调高学习率只作用在已有梯度上，无法给这些回复重新排出高下。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L363-L387">训练循环如何决定是否更新</a></p>
       </section>
       <section id="update">
-        <h2>把动作缩到能检验更新的程度</h2>
-        <p>沿用算术真值和训练、留出划分，把诊断动作收窄到一个 A/B token。这样能控制输出空间，较容易得到同一题有对有错的一组。实际首组奖励是 [1, 0, 1, 1]，均值为 0.75。三个正确动作的中心化奖励都是 0.25，错误动作是 −0.75。四项平方取平均得到 0.1875，开方约为 0.433，归一化后的优势分别约为 0.577 和 −1.732。</p>
-        <p>缩小动作空间会改变计算概率时的分母。采样、旧策略、当前策略和可选参考策略都应在同样两个 token 上归一化，这样相减得到的 logprob 差才对应同一个动作事件。</p>
-        <pre tabindex="0"><code>def action_log_dist(logits, choice_token_ids):
-    if choice_token_ids is not None:
-        logits = logits[..., choice_token_ids]
-    return F.log_softmax(logits.float(), dim=-1)</code></pre>
+        <h2>把答案压缩成一个动作，先验证学习路径</h2>
+        <p>此时有两个值得做的实验。放宽输出预算能让更长的回答写完，但依然需要处理题意、运算和格式。要单独查清组内相对策略优化（GRPO）能否把奖励传到参数，先把答案缩短到一个可检查的 token。</p>
+        <p>拿前面的折扣题，用真值和真值加一构造两个选项。为了避免总把答案放在第一位，脚本取题目 ID 的 SHA-256 首字节对 2 取余。这道题的首字节为 177，余数 1，所以正确答案放在索引 1，也就是第二个选项。</p>
+        <blockquote class="rl-question" lang="en">A price of 240 is reduced by 15 percent. What is the resulting price?<br>A. 205<br>B. 204<br>Select A or B.<br>Answer:</blockquote>
+        <p>在这里固定选项的代价也很具体。模型可以靠选择较小的数字得分，甚至在单个样本上靠随机猜测得分。保留这个人为简化的任务，是为了知道哪一个动作的概率应当被推高。开放回答的数学能力要单独评估。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L78-L81">scripts/stages-run-grpo.py · 第 78–81 行 · cc4eea4</a></p>
+        <pre class="rl-source" tabindex="0"><code><span data-line="78">def action_log_dist(logits, choice_token_ids):</span>
+<span data-line="79">    if choice_token_ids is not None:</span>
+<span data-line="80">        logits = logits[..., choice_token_ids]</span>
+<span data-line="81">    return F.log_softmax(logits.float(), dim=-1)</span></code></pre>
         <ol class="call-path" start="78">
-          <li>接收最后一维为词表的 logits，并传入允许的 token ID。</li>
-          <li>有动作约束时只取允许的列，实际 A/B 对应 ID 34、35。</li>
-          <li>将保留的分数转为 FP32 后沿最后一维做 log-softmax，得到二选一的条件分布。</li>
+          <li>输入模型的词表分数和可选的动作 ID 列表。</li>
+          <li>有约束时进入两项选择分支。开放生成走完整词表。</li>
+          <li>从最后一维的 64,256 个词表位置中抽出 ID 34 和 35，即裸字母 A、B。上一章的长文探针用了带前导空格的字母，两个任务的 token ID 不能混用。</li>
+          <li>转为 FP32，沿最后一维做 log-softmax。抽样前先取指数还原到条件概率，训练时保留对数概率供后续相减。</li>
         </ol>
+        <p>为什么重算概率时还要再走这段？设模型在全词表上给 A、B 的概率分别是 0.002 和 0.003。只允许这两个动作时，可用概率质量是 0.005，按比例分配后 A 为 0.4，B 为 0.6。若采样用 0.6，而更新时把 B 记成 0.003，同一份权重算出的概率比就只剩 0.005，连更新前比值应为 1 的检查都过不了。</p>
         <figure class="diagram">
-          <ol class="flow">
-            <li><strong>采样</strong><span>同一题在受限空间得到四个动作。</span></li>
-            <li><strong>评分</strong><span>算术真值给出 1、0、1、1，产生可检查的正负优势。</span></li>
-            <li><strong>更新</strong><span>重算选中动作的概率，根据概率比与裁剪后的目标求梯度。</span></li>
-          </ol>
-          <figcaption>这是本地 GRPO 诊断。限制动作会改变提示与策略的支持集，结论覆盖这条受限更新路径。</figcaption>
+          <p class="diagram-head">实测首组 · math-train-08 · 同题有放回抽样四次</p>
+          <div class="rl-result">
+            <div><strong>B</strong><span>奖励 1</span><span>+0.577</span></div>
+            <div class="negative"><strong>A</strong><span>奖励 0</span><span>−1.732</span></div>
+            <div><strong>B</strong><span>奖励 1</span><span>+0.577</span></div>
+            <div><strong>B</strong><span>奖励 1</span><span>+0.577</span></div>
+          </div>
+          <figcaption>每列是一条真实采样，底行是根据奖励算出的优势。四条回复只来自一道题，训练组的 3/4 不能与六道独立留出题的得分相提并论。</figcaption>
         </figure>
-        <p class="sources"><a href="12-grpo-ablation.html#support">算例与支持集的完整解释</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L78-L95">动作概率与目标坐标</a> · <a href="evidence/blackwell-mid2-grpo-two-choice.json">真实采样与更新回执</a></p>
+        <p>均值为 3/4。三个 B 各高出 1/4，唯一的 A 低了 3/4。总体方差为 [3 × (1/4)² + (−3/4)²] ÷ 4 = 3/16，标准差为 √3/4。逐项相除就得到图中的 +1/√3 和 −√3。沿着这个例子，还能解释下一处看似异常的日志。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L54-L75">构造选项与检查 tokenizer</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L167-L179">有放回采样与打分</a> · <a href="evidence/blackwell-mid2-grpo-kl-ablation.json">样本顺序与实测奖励</a></p>
+      </section>
+      <section id="gradient">
+        <h2>第一次损失几乎是零，为什么梯度范数有 23？</h2>
+        <p>第一次更新前，损失均值只有 2.98 × 10<sup>−8</sup>，裁剪前的梯度范数却有 23.37。解释这组读数，需要把生成时的概率和更新时的概率分开。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L99-L105">scripts/stages-run-grpo.py · 第 99–105 行 · cc4eea4</a></p>
+        <pre class="rl-source" tabindex="0"><code><span data-line="99">def grpo_terms(current, old, advantage, eps, reference=None, beta=0.0):</span>
+<span data-line="100">    ratio = (current - old).exp()</span>
+<span data-line="101">    unclipped = ratio * advantage</span>
+<span data-line="102">    clipped = ratio.clamp(1.0 - eps, 1.0 + eps) * advantage</span>
+<span data-line="103">    policy_loss = -torch.minimum(unclipped, clipped)</span>
+<span data-line="104">    if reference is None:</span>
+<span data-line="105">        return policy_loss, torch.zeros_like(policy_loss)</span></code></pre>
+        <ol class="call-path" start="99">
+          <li>每条回复传入当前和采样时的动作对数概率，以及上一步算出的标量优势。本轮先关掉参考模型项。</li>
+          <li>对数差取指数，得到概率比 ρ = 当前概率 ÷ 旧概率。旧概率已在无梯度区域保存。</li>
+          <li>把概率比乘以优势，得到未裁剪的目标。</li>
+          <li>将比值限制到 1 − ε 和 1 + ε 之间，再乘同一个优势。</li>
+          <li>取两个目标中较小的一个并取负，交给最小化损失的优化器。</li>
+          <li>检查是否有冻结参考模型。</li>
+          <li>关闭参考项时返回策略损失与同形状的零张量。可选 KL 约束在第五章单独检验。</li>
+        </ol>
+        <p>以 ε = 0.2 为例。若 B 的概率比增至 1.4，优势为正，则 1.4 和 1.2 各乘优势后，取较小的一项，这条样本继续推高 B 的激励被截住。若 A 的概率比跌到 0.6，优势为负，0.8 乘负数反而更小，于是继续压低 A 的激励也被截住。这个限制作用于每条样本的目标，整个模型的梯度范数另有一道裁剪。</p>
+        <p>第一步的特殊之处在于，当前策略与旧策略数值相同，所以 ρ = 1，裁剪还没介入。四个优势相加恰好为零，平均损失应当接近零。但分母的旧概率已经冻结，求导时只有分子随参数移动。</p>
+        <p>把 B 的当前概率写作 <var>p</var>，旧概率写作 <var>p₀</var>，那么 A 的当前概率就是 1 − <var>p</var>。代入刚才三个 B 和一个 A 的优势，局部损失为</p>
+        <p><code>L(p) = −√3/4 × [p/p₀ − (1−p)/(1−p₀)]</code>。</p>
+        <p>在 <var>p</var> = <var>p₀</var> 时两项相消。对 <var>p</var> 求导却得到 <code>−√3/4 × [1/p₀ + 1/(1−p₀)]</code>。只要 0 &lt; <var>p₀</var> &lt; 1，导数就小于零。做梯度下降时，单看这个二动作目标会推动 B 概率上升。零附近的损失和非零梯度完全可以同时出现。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L245-L265">保存旧概率、按回复 token 数归一化并反传</a> · <a href="evidence/blackwell-mid2-grpo-two-choice.json">两步损失与梯度记录</a></p>
       </section>
       <section id="verify">
-        <h2>更新有日志，还要核对写进了哪里</h2>
-        <p>第一次探针在输出头开头读取若干行，结果看起来没有变化。动作空间已经固定成两个实际词表 ID，因此改为核对 <code>lm_head.weight</code> 第 34、35 行。在两次更新中读到了约 5 × 10<sup>−6</sup> 的最大权重改变量，独立前后比较也确认两行各 1,536 个位置发生变化。六道留出题仍答对两题，这组证据说明评分能进入一次真实优化。</p>
-        <p>正式后训练会继续扩展到数学、代码、指令遵循和科学推理。本次自训权重的代码格式探针没有获得有效奖励，官方代码执行评分所需的隔离条件尚未验通。开放式算术和受限二选一的奖励差异留下了一个值得追问的问题：评分器拿到的是完整答案，还是预算用尽前的一段文本？下一章先在服务中核对生成与终止原因，以便后面再单独比较评分策略。</p>
-        <p class="sources"><a href="12-grpo-ablation.html#update">输出头更新探针及其修正</a> · <a href="evidence/blackwell-code-eval-preflight.json">执行隔离预检</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/main/docs/stage-recipes.md">后训练阶段与父检查点矩阵</a></p>
+        <h2>优化器走了两步，监控却报零变化</h2>
+        <p>有了梯度，下一件事是确认权重真的写回。最初的运行记录显示，优化器执行了两步，监控到非零参数变化的次数却是零。若此时直接放大学习率，最容易遗漏的可能性是测量位置选错了。</p>
+        <p>先比较训练前后的输出头，就能判断探针有没有看对位置。计算损失时只选了 A 和 B 两列。回到输出头权重，它们对应两行。查原始文件中这些行的逐元素差，再与探针最初读到的开头两行对比。</p>
+        <figure class="diagram">
+          <div class="table-wrap" role="region" aria-label="输出头逐行核对" tabindex="0">
+            <table>
+              <caption>首次训练前后，输出头同一行中数值改变的坐标数</caption>
+              <thead><tr><th scope="col">词表行</th><th scope="col">对应动作</th><th scope="col">改变的坐标</th><th scope="col">最大绝对差</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">0、1</th><td>探针原先读取的区域</td><td>各 0 / 1,536</td><td>0</td></tr>
+                <tr><th scope="row">34</th><td>A</td><td>1,536 / 1,536</td><td>约 1.00 × 10<sup>−5</sup></td></tr>
+                <tr><th scope="row">35</th><td>B</td><td>1,536 / 1,536</td><td>约 1.00 × 10<sup>−5</sup></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption>保存后的权重回答两次更新累积了多少变化。在线探针还要回答每一次更新究竟有没有写入。</figcaption>
+        </figure>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L267-L271">scripts/stages-run-grpo.py · 第 267–271 行 · cc4eea4</a></p>
+        <pre class="rl-source" tabindex="0"><code><span data-line="267">        grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip, error_if_nonfinite=True)</span>
+<span data-line="268">        name, probe = weight_probe(model, args.choice_token_ids)</span>
+<span data-line="269">        before = probe.detach().clone()</span>
+<span data-line="270">        optimizer.step()</span>
+<span data-line="271">        delta = (probe.detach() - before).abs().max().item()</span></code></pre>
+        <ol class="call-path" start="267">
+          <li>记录裁剪前的梯度范数，并对整组累计梯度执行范数裁剪。</li>
+          <li>按允许动作定位到可训练的输出头。修正后的监测点是第 34 行。</li>
+          <li>先断开计算图，再克隆一份数值快照。只用 <code>detach()</code> 会共享原存储，原地更新后可能把前后两次读数一起改掉。</li>
+          <li>AdamW 根据累计梯度与自身状态更新参数。</li>
+          <li>探针视图指向更新后的参数，与刚才的快照逐元素相减并取最大绝对差。</li>
+        </ol>
+        <p>改完探针，以相同训练组重跑。两步各自读到 5.0003 × 10<sup>−6</sup> 和 5.0068 × 10<sup>−6</sup> 的最大变化。再把权重交给六道留出题，更新前后均答对两道。到这里可以确定奖励经过了梯度和写回，留出成绩没有显示改善。若要判断参考约束能否帮忙，后面要从同一父权重分出两组，只改参考系数。</p>
+        <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L231-L242">实际监测行的选择</a> · <a href="evidence/blackwell-mid2-grpo-two-choice.json">探针修正前后、独立权重比较与留出成绩</a></p>
+      </section>
+      <section id="next">
+        <h2>把问题带到下一项任务</h2>
+        <p>换到格式题，评分条件也变了。现在要输出能精确匹配的 JSON 等字符串。沿用刚才更新过的自训检查点，给四道题各采四条，16 条里有 15 条用满 128 个 token，所有奖励仍为零。训练循环没有在这一段写出新的策略检查点。</p>
+        <p>代码专家还需要可隔离执行的正确性测试。锁定版 Eval360 的本地 HumanEval 执行入口停用，当前运行记录也没有可用的 Daytona 执行环境。格式题只验证字符串评分。Math1 之后原计划依次训练 Code1、Math2a、Math2b，再到 Code2。目前自训权重停在代码格式诊断。后续有关指令与 STEM 的两组更新使用公开 Code2 作为共同起点，合并和蒸馏也有各自明确的输入。</p>
+        <p>由此留下两个问题。一次请求是自己停止，还是碰到长度上限？评分时拿到的内容里，有没有把推理段一起算进去？要回答它们，下一章先从保存好的检查点生成一条真实回复，再把同一份权重接入推理服务，沿返回字段追到逐题评分。</p>
+        <p class="sources"><a href="evidence/blackwell-stage-grpo-reward-probes.json">格式题与领域任务采样</a> · <a href="evidence/blackwell-code-eval-preflight.json">代码执行环境预检</a> · <a href="12-grpo-ablation.html#reward-boundary">正文评分与后续分支的配对读数</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/b9adf7bfff0a12ba880024cbff430082e24cb122/docs/stage-recipes.md">各阶段的父检查点</a></p>
       </section>
     </article>
   </main>
-  <footer class="shell footer"><a href="training.html">上一章 · 从零训练与扩窗</a><a href="./">返回教程目录</a><a href="inference.html">下一章 · 推理、评估与部署</a></footer>
+  <footer class="shell footer"><a href="training.html">上一章 · 从零训练与扩窗</a><a href="./">返回报告目录</a><a href="inference.html">下一章 · 推理、评估与部署</a></footer>
 </body>
 </html>

@@ -1,8 +1,8 @@
-# K2-Horizon-0.9B 技术教程与单卡复现
+# K2-Horizon-0.9B 工程技术报告
 
-[在线技术教程](https://xinzhuwang-wxz.github.io/k2-horizon-lab/) · [从数据准备开始](https://xinzhuwang-wxz.github.io/k2-horizon-lab/data.html)
+[在线技术报告](https://xinzhuwang-wxz.github.io/k2-horizon-lab/) · [从数据准备开始](https://xinzhuwang-wxz.github.io/k2-horizon-lab/data.html)
 
-教程沿数据准备、从零训练与扩窗、后训练、推理部署、对照与改进依次展开。每章从上一阶段的实际产物和读数出发，解释下一步如何决定，并给出源码和证据。
+百步训练后，损失下降，模型却只给出重复数字和空格。报告从这条输出追到训练前的数据选择，再沿分词、模型、预训练、后训练、推理与评估逐步排查，最后检验哪些改动改变了实际输出。正文依据已有源码、配置和实测记录重建工程判断。
 
 ## 已验证的路径
 
