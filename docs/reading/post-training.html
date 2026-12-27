@@ -37,10 +37,11 @@
       <header class="article-head">
         <p class="meta">第三章 · 后训练</p>
         <h1>四个回答都得零分，模型还能学到什么？</h1>
-        <p class="lead">上一章把训练窗口放到了 16K。把线索中的 A 换成 B，模型九次都没有跟着改选。同一份权重已经能读完输入，怎样把「回答应随题意改变」变成一次有效的参数更新？从一道有确切答案的算术题开始。</p>
+        <p class="lead">在长文里把 A 改成 B，模型照旧选原来的字母。九对都这样。要是连最简单的选择也不会跟着题意变化，继续加长窗口能解决什么？我决定把问题缩到一道短题，先弄清怎样让一次正确回答影响下一次选择。</p>
       </header>
       <section id="signal">
         <h2>先找一道能独立打分的题</h2>
+        <p>我需要一道自己能判对错的题，最好还能把每条回复的得分重新算一遍。先用折扣题，算错、写错格式和没写完，都能逐一分辨。</p>
         <p>在预训练里，下一个 token 的真值随原文一起到来。现在希望模型自己尝试几种回答，依据结果调整它下次选择这些回答的概率。这样做多了一项工程责任。每次给分都要能追溯到一段生成文本和一条明确的判分规则。</p>
         <p>如果直接拿长文问答做第一轮，回答错了，很难区分线索没读到、答案没有组织好、输出被截断和评分器读错。先选短算术题，把正确答案和算式都固定下来。自拟的算术题有 12 道训练题、6 道留出题。下面这道是训练脚本打乱后第一组抽到的 <code>math-train-08</code>。</p>
         <blockquote class="rl-question" lang="en">A price of 240 is reduced by 15 percent. What is the resulting price? End with a line in the form Final: n, where n is an integer.</blockquote>
@@ -79,6 +80,7 @@
       </section>
       <section id="variance">
         <h2>先问组内能否排出高下</h2>
+        <p>如果给每条错答都打零分，训练器会知道该避开哪一条吗？先把四个分数写在纸上，照训练器的顺序算一遍。</p>
         <p>同一题四个回复共享一个输入。给每条回复的奖励减去本组平均奖励，就知道它比这道题上当前策略的平均表现高多少。这个差再除以组内标准差，得到训练使用的相对优势。所有回复同分时，减均值就已经消掉了整组信号。</p>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L48-L51">scripts/stages-run-grpo.py · 第 48–51 行 · cc4eea4</a></p>
         <pre class="rl-source" tabindex="0"><code><span data-line="48">def group_advantages(rewards, epsilon=1e-8):</span>
@@ -128,6 +130,7 @@
       </section>
       <section id="gradient">
         <h2>第一次损失几乎是零，为什么梯度范数有 23？</h2>
+        <p>到这里我给自己留了一个检查点。既然好坏动作已经能分开，第一次策略损失应该明显偏离零吗？把记录里的数字代进去，直觉很容易出错。</p>
         <p>第一次更新前，损失均值只有 2.98 × 10<sup>−8</sup>，裁剪前的梯度范数却有 23.37。解释这组读数，需要把生成时的概率和更新时的概率分开。</p>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/cc4eea445e592cf2711e2bae30288e0c1a71bb30/scripts/stages-run-grpo.py#L99-L105">scripts/stages-run-grpo.py · 第 99–105 行 · cc4eea4</a></p>
         <pre class="rl-source" tabindex="0"><code><span data-line="99">def grpo_terms(current, old, advantage, eps, reference=None, beta=0.0):</span>
@@ -155,6 +158,7 @@
       </section>
       <section id="verify">
         <h2>优化器走了两步，监控却报零变化</h2>
+        <p>要证明模型真的动了，我还想看到同一块权重在更新前后的差。恰恰是这项检查，第一次给出了和梯度读数相反的信号。</p>
         <p>有了梯度，下一件事是确认权重真的写回。最初的运行记录显示，优化器执行了两步，监控到非零参数变化的次数却是零。若此时直接放大学习率，最容易遗漏的可能性是测量位置选错了。</p>
         <p>先比较训练前后的输出头，就能判断探针有没有看对位置。计算损失时只选了 A 和 B 两列。回到输出头权重，它们对应两行。查原始文件中这些行的逐元素差，再与探针最初读到的开头两行对比。</p>
         <figure class="diagram">

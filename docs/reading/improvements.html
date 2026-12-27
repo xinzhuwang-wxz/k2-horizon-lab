@@ -39,11 +39,12 @@
       <header class="article-head">
         <p class="meta">第五章 · 对照、消融与多教师蒸馏</p>
         <h1>多答对一道题，究竟改进了什么？</h1>
-        <p class="lead">一盒里有 18 颗蓝色弹珠和 27 颗红色弹珠。模型已经写出 45，评分器判对，服务却说回复被截断了。这三个事实可以同时成立。它们决定了下一轮实验要从哪里下手。</p>
+        <p class="lead">回到那盒弹珠。模型已经写出 45，评分器判对，服务却说回复被截断了。假如现在给我一笔额外的计算预算，我该拿去多训练几步，还是先让这一句话写完？</p>
       </header>
       <section id="budget">
         <h2>先找出 45 出现在回复的什么位置</h2>
-        <p>把上一章的汇总表摊开到单题，先看最简单的 <code>arith-01</code>。在发布模型的参考服务上，输出上限设为 128 时，回复中途已经出现了 <samp>18 + 27 = 45</samp> 和带框的答案。随后模型又开始解释题意。预算耗尽时，服务返回 <code>length</code>。如果下游只要一个可提取的整数，已经可以给分。如果用户想读一条完整的回复，服务还没做完这件事。</p>
+        <p>我先选了成本最低的改动。保持权重不动，把同一道题在两个输出上限下的回复并排放好。先约定怎样算改善，除了评分通过，还要单独数有多少条能自己停下来。</p>
+        <p>把上一章的汇总表摊开到单题，先看最简单的 <code>arith-01</code>。在参照模型的参考服务上，输出上限设为 128 时，回复中途已经出现了 <samp>18 + 27 = 45</samp> 和带框的答案。随后模型又开始解释题意。预算耗尽时，服务返回 <code>length</code>。如果下游只要一个可提取的整数，已经可以给分。如果用户想读一条完整的回复，服务还没做完这件事。</p>
         <p>这让我们有了一个比重训便宜得多的检验。冻结权重、题目、模板和评分器，把上限加倍。把评分器认出的答案、因长度停止的回复、既答对又自然结束的回复分别计数。最后一项仍除以全体 12 题。只在自然结束的题里计算正确率，会把最容易超时的题从分母里筛掉。</p>
         <figure class="diagram">
           <p class="diagram-head">在同一服务上，只改变输出上限</p>
@@ -58,7 +59,7 @@
               <text x="122" y="134">0</text><text x="161" y="152">2</text><text x="135" y="186">128 token</text><text x="278" y="186">256 token</text>
             </g>
           </svg>
-          <figcaption>每格长度代表一道题。两组均在 RTX 4090 的 Transformers 5.15.0 参考服务上运行，使用同一发布权重、BF16 eager、串行请求与相同的 12 个样本 ID。答对与截断会重叠。</figcaption>
+          <figcaption>每格长度代表一道题。两组均在 RTX 4090 的 Transformers 5.15.0 参考服务上运行，使用同一参照权重、BF16 eager、串行请求与相同的 12 个样本 ID。答对与截断会重叠。</figcaption>
         </figure>
         <p>增加预算后，评分器多认出 4 个正确答案。逐题核对却发现，真正完整结束的两题是 01 和 03，它们在短预算下就已经得分。新增的四个得分来自 02、06、08、10，这四条在 256 处依然被截断。两项指标增长的原因落在了不同样本上。</p>
         <aside class="decision"><p>于是后面的模型对照把输出上限固定下来，并给每题保存终止原因。只要一组的上限或解析器变了，就要重新解释得分变化。上一章给 AIME 预留 32,768 token，仍有 10/30 道触顶。题集换了，不能把这两批分数接成一条预算曲线。</p></aside>
@@ -67,7 +68,7 @@
       <section id="serving">
         <h2>给模型更多时间，服务还能接住多少请求？</h2>
         <p>每多生成一个 token，运行时就要再推进一次解码。评估整批题时，关心的是固定时间内处理多少输出。交互时，读者先感受到的是等多久才出现第一个字。若只报每秒 token 数，这两个目标容易被混在一起。</p>
-        <p>为隔离回复长短带来的波动，用 Blackwell 上的同一份发布权重和 SGLang TorchNative 后端，给每条请求 512 个输入位置，强制解码 32 个位置。先用独立请求预热，再交替做三轮单并发与四并发。提示的第一个 token 各不相同，降低共享前缀缓存带来的捷径。取客户端收到第一段非空文本的时间作为首段延迟。</p>
+        <p>为隔离回复长短带来的波动，用 Blackwell 上的同一份参照权重和 SGLang TorchNative 后端，给每条请求 512 个输入位置，强制解码 32 个位置。先用独立请求预热，再交替做三轮单并发与四并发。提示的第一个 token 各不相同，降低共享前缀缓存带来的捷径。取客户端收到第一段非空文本的时间作为首段延迟。</p>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/f6f5dc651acd0c06120441737d7108a3204a020b/scripts/blackwell-serving.sh#L196-L199">scripts/blackwell-serving.sh · f6f5dc6 · 第 196–199 行</a></p>
         <pre class="excerpt" tabindex="0"><code><span data-line="196">    start = perf_counter()</span><span data-line="197">    with ThreadPoolExecutor(max_workers=concurrency) as pool:</span><span data-line="198">        rows = list(pool.map(run_request, range(offset, offset + count)))</span><span data-line="199">    wall = perf_counter() - start</span></code></pre>
         <ol class="call-path" start="196">
@@ -106,6 +107,7 @@
       </section>
       <section id="kl">
         <h2>奖励有了差异，参考模型能约束多少更新？</h2>
+        <p>评分器能识别正确动作后，我才关心策略会不会在几个样本上走得太远。让它留在起点附近有代价，约束过强也会压住本来想要的改变。用同一次采样起跑，才能看清约束究竟做了什么。</p>
         <p>回到自训 Mid2 上的二选一实验。只有一个有区分度的组时，朝一次采样给出的方向反复更新，可能把偶然性也学进去。一个可检验的做法是冻住初始策略，把偏离它的程度加进损失。两次运行都从同一个 Mid2 启动，首组均采到 B、A、B、B，奖励依次为 1、0、1、1。每次复用这一组更新两步，只切换系数 β。</p>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/41871da2f0bad70988861899bde9f4e15f9f6758/scripts/stages-run-grpo.py#L105-L109">scripts/stages-run-grpo.py · 41871da · 第 105–109 行</a></p>
         <pre class="excerpt" tabindex="0"><code><span data-line="105">    if reference is None:</span><span data-line="106">        return policy_loss, torch.zeros_like(policy_loss)</span><span data-line="107">    delta = reference - current</span><span data-line="108">    kl = torch.expm1(delta) - delta</span><span data-line="109">    return policy_loss + beta * kl, kl</span></code></pre>
@@ -125,22 +127,23 @@
             <tr><th scope="row">0.001</th><td>0</td><td>0.00003023</td><td>2/6 → 2/6</td></tr></tbody>
           </table>
         </div>
-        <p>第二步实际加进损失的平均项约为 0.001 × 0.00003023，即 3.02 × 10<sup>−8</sup>。这个量可以验证接线。要判断哪组更好，六题中至少要有题目跨过决策边界，或另外报告更细的概率变化。另一份发布模型上的开放式对照里，两条分支都从 3/6 降到 2/6。两组数据都不足以支持把 β 的某一档定为默认赢家。</p>
-        <p class="sources"><a href="evidence/blackwell-mid2-grpo-kl-ablation.json">二选一的逐步读数</a> · <a href="evidence/blackwell-official-grpo-kl-ablation.json">发布权重开放式对照</a></p>
+        <p>第二步实际加进损失的平均项约为 0.001 × 0.00003023，即 3.02 × 10<sup>−8</sup>。这个量可以验证接线。要判断哪组更好，六题中至少要有题目跨过决策边界，或另外报告更细的概率变化。另一份参照模型上的开放式对照里，两条分支都从 3/6 降到 2/6。两组数据都不足以支持把 β 的某一档定为默认赢家。</p>
+        <p class="sources"><a href="evidence/blackwell-mid2-grpo-kl-ablation.json">二选一的逐步读数</a> · <a href="evidence/blackwell-official-grpo-kl-ablation.json">参照权重开放式对照</a></p>
       </section>
       <section id="merge">
         <h2>一个看似很高的一致率，为什么仍然值得怀疑？</h2>
-        <p>指令遵循与科学题各有自己的反馈，得到多个专家以后，部署时能否只装一份权重？参数空间里有一种可直接验算的候选方案。前提是专家从共同基底出发，同名张量的坐标保持可比。这里单独取三份已发布的完整检查点，Code2 作为共同基底，另两份为从它分出的 IF 和 STEM。自训 Mid2 上的二选一更新、前面两个短程分支都没有写进这三份输入。</p>
+        <p>如果每学会一个领域都要单独维护一个服务，使用时得先判断请求属于哪个领域。能否把选择提前到部署之前，把几份模型已经学到的变化写进同一份权重？</p>
+        <p>要让这个想法成立，前提是专家从共同基底出发，同名张量的坐标保持可比。这里单独取三份已有的完整专家检查点，Code2 作为共同基底，另两份为从它分出的 IF 和 STEM。自训 Mid2 上的二选一更新、前面两个短程分支都没有写进这三份输入。</p>
         <figure class="diagram">
-          <p class="diagram-head">发布专家怎样进入一份合并权重</p>
+          <p class="diagram-head">领域专家怎样进入一份合并权重</p>
           <ol class="flow">
             <li><strong>取共同坐标</strong><span>按参数名、形状和精度对齐 C、I、S，检查 64,256 个词表 ID。</span></li>
             <li><strong>提取两个增量</strong><span>保留 IF 的 I − C 与 STEM 的 S − C，减法都相对初始基底。</span></li>
-            <li><strong>合成学生</strong><span>用 C 加两个带权增量，舍入成 BF16，再单独对照发布分片。</span></li>
+            <li><strong>合成学生</strong><span>用 C 加两个带权增量，舍入成 BF16，再与独立保存的合并检查点逐项比较。</span></li>
           </ol>
           <figcaption>C、I、S 分别表示 Code2、IF、STEM 的同名张量。图中的操作对每个浮点张量独立进行。</figcaption>
         </figure>
-        <p>以发布清单的参数作为候选。命令行相对权重为 1 与 0.5，归一化分母为 1.5，得到 2/3、1/3。再乘全局尺度 1.5，有效系数回到 1、0.5。这样 M = C + (I − C) + 0.5(S − C)。推算单个坐标，若 C = 1、I = 1.125、S = 0.75，两个增量的贡献恰好是 +0.125 和 −0.125，合并后仍为 1。这个例子提示我们，原值相同可能来自相互抵消。</p>
+        <p>先把指令专家的变化完整保留，再试着把科学专家的增量减半。这个选择给了我们一个能逐坐标验算的候选。命令行相对权重为 1 与 0.5，归一化分母为 1.5，得到 2/3、1/3。再乘全局尺度 1.5，有效系数回到 1、0.5。这样 M = C + (I − C) + 0.5(S − C)。推算单个坐标，若 C = 1、I = 1.125、S = 0.75，两个增量的贡献恰好是 +0.125 和 −0.125，合并后仍为 1。这个例子提示我们，原值相同可能来自相互抵消。</p>
         <p class="sources"><a href="https://github.com/ifm-ai/RL360/blob/72fb16a335f20a811c3a3067eb5f578b1bb59388/src/merge360/methods.py#L83-L89">src/merge360/methods.py · 72fb16a · 第 83–89 行</a></p>
         <pre class="excerpt" tabindex="0"><code><span data-line="83">    if not torch.is_floating_point(base):</span><span data-line="84">        return require_equal_non_float([base, *experts])</span><span data-line="85">    reference = base_for_deltas(base, experts)</span><span data-line="86">    result = reference.clone()</span><span data-line="87">    for weight, expert in zip(weights, experts):</span><span data-line="88">        result.add_(expert.float() - reference, alpha=scale * weight)</span><span data-line="89">    return result</span></code></pre>
         <ol class="call-path" start="83">
@@ -152,7 +155,7 @@
           <li>每个专家都减同一份参考，乘总尺度与相对权重的积，原地加进结果。</li>
           <li>交给写盘路径按目标精度保存。最后一步的舍入也纳入验证。</li>
         </ol>
-        <p>先看一个故意保守的对照。直接把 Code2 当成合并输出，会有 924,812,862 个坐标与发布值逐位相等，整体一致率就有 85.77%。原因马上能从分母看出来。总计 1,078,285,824 个坐标，只有 153,472,962 个相对基底发生了变化。若把统计范围收窄到这些真正变化的位置，直接用基底的命中率立即变成零。</p>
+        <p>先看一个故意保守的对照。直接把 Code2 当成合并输出，会有 924,812,862 个坐标与参照值逐位相等，整体一致率就有 85.77%。原因马上能从分母看出来。总计 1,078,285,824 个坐标，只有 153,472,962 个相对基底发生了变化。若把统计范围收窄到这些真正变化的位置，直接用基底的命中率立即变成零。</p>
         <div class="table-wrap" role="region" aria-label="全量合并候选与变化坐标比较" tabindex="0">
           <table><caption>每个候选都和同一份已验摘要的发布合并逐位比较，百分比按原始计数取整到两位小数。</caption>
             <thead><tr><th scope="col">候选</th><th scope="col">全坐标命中</th><th scope="col">仅发布变化处命中</th></tr></thead>
@@ -164,12 +167,13 @@
             </tbody>
           </table>
         </div>
-        <p>连续拟合在 191 个张量里抽了 369,152 个坐标。对每个位置，令两列输入分别为 I − C 和 S − C，目标为发布权重减 C。把这些行堆成 X、y，求使残差平方和最小的系数 w。展开 (Xw − y)ᵀ(Xw − y)，得到 wᵀXᵀXw − 2wᵀXᵀy + yᵀy。对 w 求导并令其为零，得到 XᵀXw = Xᵀy。实测两列独立，解约为 1.00184 和 0.49530。发布目标已经舍入到 BF16，用连续解带回去，靠近舍入边界的位置仍会分到另一侧。</p>
+        <p>连续拟合在 191 个张量里抽了 369,152 个坐标。对每个位置，令两列输入分别为 I − C 和 S − C，目标为独立保存的合并权重减 C。把这些行堆成 X、y，求使残差平方和最小的系数 w。展开 (Xw − y)ᵀ(Xw − y)，得到 wᵀXᵀXw − 2wᵀXᵀy + yᵀy。对 w 求导并令其为零，得到 XᵀXw = Xᵀy。实测两列独立，解约为 1.00184 和 0.49530。发布目标已经舍入到 BF16，用连续解带回去，靠近舍入边界的位置仍会分到另一侧。</p>
         <p>最终把本地输出的单分片与发布的 28 个分片按张量名重排。全部 255 个张量的每个 BF16 位置都匹配，64 个留出张量也单独通过。这一步固定了蒸馏起点。若下游发生变化，已经可以把“合并实现错了”从首批排查对象里移开。</p>
         <p class="sources"><a href="evidence/blackwell-merge-teacher-tokenizer-preflight.json">教师词表核对</a> · <a href="evidence/blackwell-full-merge-replay.json">合并输入与尺度</a> · <a href="evidence/blackwell-published-merge-bitwise.json">分片摘要与每种候选的逐位比较</a> · <a href="07-merge-probe.html#source">从前缀验证到整模的计算方法</a></p>
       </section>
       <section id="mopd">
         <h2>学生先作答，再由对应领域的教师打分</h2>
+        <p>刚才核对的是每个参数。用户看到的却是许多层计算之后选出的下一个词。我想把检查的位置移到词表上，找出合并后的模型和领域专家从哪个词开始意见不同。</p>
         <p>权重加法能精确重建参数，经过多层非线性运算后的输出却没有同样的加法保证。假如两个领域的增量在关键位置上互相抵消，学生可能偏离其中一位教师。要观察偏离发生在哪里，先让学生自己生成，再把它走到的每个前缀交给对应教师。这样两边都在评价同一个动作。</p>
         <p>从合并文件载入两份模型，一份学生可求导，另一份冻结，作为更新前的参考。数学题由 Code2 打分，指令题交给 IF，科学题交给 STEM。每步三个领域各一题，各自从同一版学生采样，温度为 1，回复最多 24 token。每题先在实际回复位置取平均，再把三道题等权累积，一起做一次 AdamW 更新。这样 24 个位置的样本和 16 个位置的样本各占三分之一。</p>
         <figure class="diagram">
@@ -201,6 +205,7 @@
       </section>
       <section id="outcome">
         <h2>把变化追到最终用户收到的回复</h2>
+        <p>现在可以再问一次，刚才这几次更新究竟改进了什么？我先固定一段上下文，检查模型内部的概率，再把前后两份权重交给同一套服务，看用户收到的答案。</p>
         <p>学生更新后会生成新的前缀。若每轮都重新采样，KL 变化会同时混入“模型变了”和“它走到了另一个上下文”。为把两者分开，用冻结的初始模型在每个领域各采一条留出轨迹，保存回复 ID。让更新前后的学生沿同一条轨迹前向，在每个位置比较完整词表分布。三题各 24 个位置，总共 72 个。</p>
         <div class="table-wrap" role="region" aria-label="同前缀下各领域更新前后的教师距离" tabindex="0">
           <table><caption>每行仅一条留出轨迹。按回复位置平均的 KL，单位为 nat，越小越接近对应教师。</caption>

@@ -31,10 +31,11 @@
       <header class="article-head">
         <p class="meta">第一章 · 数据与分词</p>
         <h1>一份文本怎样变成有效监督</h1>
-        <p class="lead">假设第一步训练损失很高。该先改学习率，还是回头检查数据？在碰优化器之前，先试着回答一个更具体的问题。送进去 2,048 个位置，模型究竟应该在哪些位置学会预测下一个词？</p>
+        <p class="lead">我要找的第一批数据，得让我随时抽出其中一行，指出模型读到哪里、下一个答案藏在哪里。这个要求听起来很低，直到我看到两条几乎一样短的问句。</p>
       </header>
       <section id="split">
         <h2>两句差不多长的问题，背后差了二十倍</h2>
+        <p>最省事的做法是从一道道题目开始。问题和答案都有了，训练和评估似乎也一起解决了。可把一道题摊开，真正告诉模型怎样从条件走到结论的文字有多少？我想先把这部分找回来。</p>
         <p>目标是训练一个能接着上文写下去的模型。每篇连续文本都能提供监督，只要把前面的词交给模型，把紧跟其后的词留作答案。这里的“词”最终由分词器定义。收集时先保留文档边界，才能在训练后查明模型究竟读过哪些上下文。</p>
         <p>假如只收集题目和最后的整数答案，核分很方便，可是大部分位置都在描述问题，解释条件、展开论证和形成结论的文字很少。第一轮需要的是大量相邻预测，因此优先找保留段落的网页正文。带问题的网页还有一个好处，读者可以从问句追到周围的解释，检查抽取过程究竟留下了什么。等到要让模型按指定格式回答时，再单独准备标准答案。</p>
         <p>语料还要能按文档取出，有明确版本与使用许可，并且能在当前预算内完整扫描。只看文件开头几百行，很难判断观察到的结构能否延伸到文件末尾。按这些条件检索，TxT360-v2 的 <code>web-high-nltk-qa</code> 目录在固定版本下返回 756 项。按声明字节数找出最小文件，实际取得 464,023,567 字节。先对齐摘要，再把它的 20 个行组全部扫描一遍。能负担完整扫描是选它的理由，后面所有分布的适用范围也由此定在这一个分片。</p>
@@ -56,13 +57,14 @@
             <tr><th scope="row">模型能学到连续文本的规律吗？</th><td>TxT360-v2 · web-high-nltk-qa</td><td>取 4,096 篇更新权重，另留 512 篇检验损失。</td></tr>
             <tr><th scope="row">还缺哪些分类字段？</th><td>web-high-medium 的一个行组，另有 txt360-qa 的目录记录</td><td>前者只看元数据，后者只做来源盘点。</td></tr>
             <tr><th scope="row">生成回复能产生学习信号吗？</th><td>自编数学、指令遵循、STEM 和格式题</td><td>后训练分别准备训练题和独立留出题，按答案评分。</td></tr>
-            <tr><th scope="row">接口和评分器如何处理长回复？</th><td>12 道算术题、公开 AIME 2025 两场共 30 题</td><td>算术题验证接口，竞赛题测发布权重。两组都与训练输入分开管理。</td></tr>
+            <tr><th scope="row">接口和评分器如何处理长回复？</th><td>12 道算术题、公开 AIME 2025 两场共 30 题</td><td>算术题验证接口，竞赛题测参照权重。两组都与训练输入分开管理。</td></tr>
           </tbody>
         </table></div>
         <p class="sources"><a href="evidence/data-source.json">来源目录与分片选择</a> · <a href="evidence/data-secondary-profile.json">相邻行组字段与统计</a> · <a href="evidence/blackwell-stage-grpo-reward-probes.json">后训练题组</a> · <a href="evidence/blackwell-official-aime-native-protocol.json">竞赛题版本</a></p>
       </section>
       <section id="selection">
         <h2>先划出模型看不到的文本</h2>
+        <p>读完样例，我得先决定哪些文字永远不进训练器。等模型学过以后再从这批文字里挑考题，最难回答的反而是成绩为什么好。</p>
         <p>如果只在刚学过的文字上看损失，模型背得更熟和它更擅长预测新文本都会让数值下降。要区分这两种解释，必须在训练前留下独立文档。先去重再切分，避免格式稍有变化的同一篇文字同时出现在两边。</p>
         <figure class="diagram">
           <ol class="flow">
@@ -93,11 +95,12 @@
 <pre tabindex="0"><code><span class="ln" aria-hidden="true" data-n="135"></span>            rank = int.from_bytes(hashlib.sha256(f"{seed}:".encode() + fingerprint).digest(), "big")</code></pre>
         <p>第 135 行把种子和文档指纹合成一个稳定的整数。后续用负的排名值维护容量 4,608 的小顶堆。假设只保留两篇，已有排名 3 和 9，堆顶存的是 −9。读到排名 5，因 5 小于 9 就替换堆顶，留下 3 和 5。由此一次扫描即可保留最小的若干排名。候选正文的内存随抽样量变化，前面的查重集合仍随不同文档数增长。</p>
         <p>两次独立生成的训练和验证 JSONL 摘要完全相同。若后面出现 loss 差异，就能先排除静态文件变化，再核对训练流是否打乱、恢复时游标是否一致。</p>
-        <aside class="decision"><p><strong>再问一次，近似重复会不会漏过去？</strong> 字符串指纹遇到一个改写的词就会变化。对保留的两个划分，把文本拆成连续 5 词的片段集合，计算交集大小除以并集大小。若两组片段分别有 9、10 项，其中 8 项相同，则并集是 9 + 10 − 8 = 11，相似度为 8/11，约 0.73，低于这里的 0.8 阈值。实际跨划分达到阈值的文档对为 0。</p><p>随后用 30 道 AIME 题干复查训练文本，归一化后没有整题命中。取每题不同的连续 8 词片段，单篇训练文档能覆盖的最高比例为 4.88%。这只检查本项目抽到的文本表面重合，发布权重训练时见过什么仍要另查。</p></aside>
+        <aside class="decision"><p><strong>再问一次，近似重复会不会漏过去？</strong> 字符串指纹遇到一个改写的词就会变化。对保留的两个划分，把文本拆成连续 5 词的片段集合，计算交集大小除以并集大小。若两组片段分别有 9、10 项，其中 8 项相同，则并集是 9 + 10 − 8 = 11，相似度为 8/11，约 0.73，低于这里的 0.8 阈值。实际跨划分达到阈值的文档对为 0。</p><p>随后用 30 道 AIME 题干复查训练文本，归一化后没有整题命中。取每题不同的连续 8 词片段，单篇训练文档能覆盖的最高比例为 4.88%。这只检查本项目抽到的文本表面重合，参照权重训练时见过什么仍要另查。</p></aside>
         <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/c657ae09789ba78ea41b0494cc0eadb7b06c220b/scripts/prepare_data.py#L135-L150">堆的更新与最终排序</a> · <a href="evidence/data-reproduction-receipt.json">两次重建的文件摘要</a> · <a href="evidence/blackwell-data-overlap-audit.json">重叠测量</a> · <a href="02-data.html#overlap">候选索引为何不会漏掉阈值内的文档</a></p>
       </section>
       <section id="window">
         <h2>同一批文本，为什么要再数一次 token？</h2>
+        <p>划分已经固定，接下来要算一笔账。每步只读一个窗口，这批文字够跑多少步？最顺手的做法，是把文件自带的长度列相加。我先把它当作待验证的估算。</p>
         <p>主文件已经附带 token 数。如果直接用它预算训练量，4,096 篇共有 5,375,943 个 token。训练时，真正索引嵌入表的却是 K2 词表里的整数。分词器如何切英文、数字、标点，是否在文末添加特殊符号，都会改变预算。要定训练窗口，先沿训练入口确认实际编码规则。</p>
         <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/data/dataset_streamer/feature_builder/feature_builder.py#L59-L62"><code>xllm/data/dataset_streamer/feature_builder/feature_builder.py</code> · L59–62</a></p>
 <pre tabindex="0"><code><span class="ln" aria-hidden="true" data-n="59"></span>        text = self.templator.render(instance.raw_data)
@@ -140,6 +143,7 @@
       </section>
       <section id="packing">
         <h2>长文要多读一个位置，短文要少算一个目标</h2>
+        <p>如果每篇只取开头，长网页后半段的解释最先被丢掉。要尽量留下它们，又不让每篇短文都占满一个窗口，我得同时处理两种接缝。一个在同一篇文档中间，另一个在两篇文档之间。</p>
         <p>把训练窗口缩成四个位置做一次手算。给定原文 token <code>a b c d e f g</code>，第一块输入 <code>a b c d</code>，目标是 <code>b c d e</code>。第二块要从 <code>e</code> 开始，才能继续学习 <code>e → f</code>。一般地，长度为 L 的预测窗口要读 L+1 个 token，下一块起点却只移动 L。这个重叠让每一对相邻预测恰好出现一次，第二块仍会失去第一块较早的上下文。</p>
         <figure class="diagram">
           <p class="diagram-head">推算示例 · 每个窗口四个预测位置</p>
@@ -190,6 +194,7 @@
       </section>
       <section id="batch">
         <h2>真正的错误出在检查程序里</h2>
+        <p>纸上画出的移位关系很整齐。我想让真实数据来推翻它。先把打乱关掉，让每个失败的位置都能沿着固定顺序找回来。</p>
         <p>从训练 JSONL 顺序取前 512 篇，关闭训练流的打乱，把这批文档单独交给 BestFit。它们属于训练集，和恰好也有 512 篇的验证集分开。现在可以检查刚才的推理，最直接的断言是“有效的目标应等于下一个输入”。在文档内部这很有用，但遇到下面一组数据就失败了。</p>
         <figure class="diagram">
           <div class="table-wrap" tabindex="0"><table>

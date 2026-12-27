@@ -29,6 +29,7 @@
       <a href="#step">梯度怎样产生</a>
       <a href="#pilot">第三步的异常</a>
       <a href="#baseline">怎样读百步曲线</a>
+      <a href="#inspect">放大第 67 步</a>
       <a href="#resume">恢复与留出验证</a>
       <a href="#context">分段扩展上下文</a>
       <a href="#retrieval">线索交换测试</a>
@@ -37,7 +38,7 @@
       <header class="article-head">
         <p class="meta">第二章 · 模型、预训练与中训练</p>
         <h1>用一个批次读懂从零训练</h1>
-        <p class="lead">百步训练的第一批有 2,048 个输入位置，只有 2,039 个目标参与计分。假如还没看到损失曲线，能预先判断哪些位置该产生梯度、第一步损失大致多少吗？先做这两个估算。等到第三步梯度突然抬高，才知道该查数据、实现，还是训练本身。</p>
+        <p class="lead">现在手上有了输入、目标和掩码。先别急着把训练时间拉长。我想在看到第一个损失值之前就知道，它大致应该落在哪里，偏离多少才值得停下来查。</p>
       </header>
       <section id="batch">
         <h2>拆开窗口 209，检查模型学到的相邻关系</h2>
@@ -58,6 +59,7 @@
       </section>
       <section id="model">
         <h2>同一个前缀，训练时出题，生成时续写</h2>
+        <p>先给模型加一道约束。将来用户只会给半句话，训练时哪怕能读到整段原文，也得让每个位置在同样的条件下作答。这个要求先决定注意力能看哪里，才轮到层数和宽度。</p>
         <p>训练时整篇文本都在内存里，生成时只拿得到已经写出的前缀。为了让这两种输入遵守同一条规则，每个位置只能读取本段中自己和更早的位置。这样用一次因果解码器前向，就能同时给窗口里的两千多个前缀做下一词预测。将来换成生成，只要取最后一个位置的判断。</p>
         <p>先把训练和交付的约束放在一起。单卡要容纳权重、梯度、优化器状态和激活，还要能把训练产物导出给推理服务。可以先做一个只有几层的玩具模型，但那样就绕开了真实模型的显存压力、切片布局和导出兼容性。更有用的办法是保留目标模型的层数和宽度，先缩短序列与训练步数。这样最早就能发现完整模型上的问题，代价是短程权重学到的语言规律很有限。</p>
 <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L226-L229"><code>xllm/models/transformer.py</code> · 023d5e0 · 第 226–229 行</a></p>
@@ -96,6 +98,7 @@
       </section>
       <section id="init">
         <h2>第一步之前，先排除旧权重悄悄接管训练</h2>
+        <p>我打算把第一次更新当成后面所有比较的起点。要让这个起点说得清楚，就得排除一个很容易忽视的变量，运行目录里是否已经有能被自动恢复的状态。</p>
         <p>要让损失曲线从随机参数开始，就要检查两件事。第一，权重构造器怎样抽样。第二，构造完后训练器还会不会从磁盘覆盖刚生成的参数。只读随机种子容易漏掉第二点。</p>
 <p class="sources"><a href="https://github.com/ifm-ai/xllm/blob/023d5e09652f3d89b2801a8d2879ce553e171024/xllm/models/transformer.py#L48-L51"><code>xllm/models/transformer.py</code> · 023d5e0 · 第 48–51 行</a></p>
 <pre tabindex="0"><code><span class="src-no" aria-hidden="true" data-line="48"></span>        init_fn = get_init_fn('gaussian', dim=self.model_dim, std=cfg.init_embed_std)
@@ -149,6 +152,7 @@
       </section>
       <section id="pilot">
         <h2>第三步梯度跳到 379，先查哪一层</h2>
+        <p>到了真正按下训练开关的时候，我最担心的是一个静悄悄的错误。输入形状全对，输出也有数字，可反向传播用错了文档边界。先拿两段长度已知的序列检查，再让真实文本进来。</p>
         <p>先用两段各 1,024 token 的人工边界检查 FA4 的前向与反向。Q 的实际形状为 <code>[1,2048,32,64]</code>，K 和 V 都为 <code>[1,2048,8,64]</code>，输出和梯度全部有限。这只覆盖一组内核输入。于是把真实装箱后的文本交给完整训练器，两次从随机初始化开始，保持种子、批次、分词器与两步预热相同，切换 Swift 和 FA4 后端。</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="单卡五步对照 · 每个有效目标的损失及裁剪前 L2 范数"><table><caption>单卡五步对照 · 每个有效目标的损失及裁剪前 L2 范数</caption><thead><tr><th scope="col">步</th><th scope="col">有效目标</th><th scope="col">Swift 损失</th><th scope="col">FA4 损失</th><th scope="col">Swift 梯度范数</th><th scope="col">FA4 梯度范数</th></tr></thead><tbody><tr><th scope="row">1</th><td>2039</td><td>11.516</td><td>11.516</td><td>18.519</td><td>18.523</td></tr><tr><th scope="row">2</th><td>2046</td><td>11.572</td><td>11.572</td><td>22.860</td><td>22.869</td></tr><tr><th scope="row">3</th><td>2036</td><td>13.965</td><td>13.962</td><td>378.814</td><td>379.076</td></tr><tr><th scope="row">4</th><td>2048</td><td>10.336</td><td>10.338</td><td>17.685</td><td>17.529</td></tr><tr><th scope="row">5</th><td>2048</td><td>14.453</td><td>14.502</td><td>16.823</td><td>12.510</td></tr></tbody></table></div>
         <p>前三步里，FA4 的裁剪前梯度范数从 18.523、22.869 跳到 379.076。只看这条曲线，很容易先去换内核。再看同一步的 Swift，范数也达到 378.814。两者第四步都回到 18 左右。这个共同变化降低了某一个后端单独出错的可能性。两个后端共有的数据、学习率和模型仍可能参与其中。</p>
@@ -158,6 +162,7 @@
       </section>
       <section id="baseline">
         <h2>训练到一百步，怎么读一条不平滑的曲线</h2>
+        <p>五次更新足够发现明显故障，拿它判断模型学得怎样则太早。我另外建了运行目录，把起点放回随机初始化。这次要留出足够多的步骤，看最初的剧烈波动会不会一直持续。</p>
         <p>百步训练固定序列长 2,048、batch 1、BF16、AdamW 和 FA4，预热改为 10 步，之后学习率保持 0.001。每 10 步保存一次。这轮预热与五步试跑不同，前五个点也要重新测。实际第一步有 2,039 个目标，百步共计 204,595 个，占 204,800 个输入位置约 99.90%。</p>
 <figure class="diagram">
           <svg width="100%" viewBox="0 0 560 204" role="img" aria-labelledby="train-curve-title train-curve-desc">
@@ -178,6 +183,24 @@
         <p>第 100 步的累计裁剪计数也达到 100。损失在下降，裁剪却贯穿整个过程。若后续要研究优化稳定性，可以固定输入顺序、初始化和预热，只改变裁剪阈值，同时看固定留出损失和更新前后的参数差。已有数据还没有进行这项对照。</p>
         <p class="sources"><a href="evidence/blackwell-training-fa4-baseline.json">gpu0-baseline 百步配置、损失、梯度、学习率和显存</a></p>
       </section>
+    <section aria-labelledby="inspect">
+      <h2 id="inspect">遇到一次损失尖峰，先改学习率吗？</h2>
+      <p>我把光标停在第 67 步。损失突然跳回 10.974，几乎回到起跑时的水平。此时有两种很不同的解释。学习率可能过高，已经把参数推离了稳定区域。也可能恰好读到一批很难预测的文本。下一步该查哪一项？</p>
+      <figure class="diagram" hidden data-steps="evidence/blackwell-training-fa4-baseline.json">
+        <svg viewBox="0 0 460 176" width="100%" role="img" aria-label="百步训练的逐步损失，竖线标出下方滑块选中的更新">
+          <path d="M42 18H438M42 50H438M42 82H438M42 114H438M42 146H438" stroke="#d5d2c5"/>
+          <g fill="currentColor" font-size="13"><text x="9" y="23">14</text><text x="9" y="55">12</text><text x="9" y="87">10</text><text x="16" y="119">8</text><text x="16" y="151">6</text><text x="39" y="167">1</text><text x="230" y="167">50</text><text x="398" y="167">100 步</text></g>
+          <polyline fill="none" stroke="#24654e" stroke-width="1.8"/>
+          <line data-cursor y1="10" y2="146" stroke="#a85835" stroke-width="2"/>
+        </svg>
+        <label for="step-reader">选择更新步，比较相邻批次</label>
+        <input type="range" min="1" max="100" value="67" id="step-reader" style="width:100%;accent-color:var(--accent)">
+        <output for="step-reader" style="display:block;font-variant-numeric:tabular-nums"></output>
+        <figcaption>每一步的纵坐标是该批次有效目标上的平均损失。梯度范数取自裁剪前，学习率读取于调度器更新后。</figcaption>
+      </figure>
+      <p>先看相邻三步。第 66、67、68 步的损失分别为 9.627、10.974、7.622，记录的学习率都为 0.001。第 67 步梯度范数从 3.879 降到 3.657，下一批损失也回落了。单看这段曲线，找不到支持立刻降低学习率的持续恶化迹象。要区分批次难度和参数变化，还得把不同检查点放回同一批留出文本上比较。</p>
+      <p class="sources"><a href="evidence/blackwell-training-fa4-baseline.json">逐步训练数据</a></p>
+    </section>
       <section id="resume">
         <h2>拿第 90 步做恢复测试，再用留出文本检查预测</h2>
         <p>第 100 步结束时，手里有了可验证恢复的参照。把第 90 步完整检查点放进独立运行目录，另起进程跑完 91–100 步。原任务一路跑到终点，它的最后十步恰好提供一份对照。若只复制模型，AdamW 的历史矩估计、调度进度和数据游标都可能从头开始。</p>
@@ -194,6 +217,7 @@
       </section>
       <section id="context">
         <h2>把读过的文档放回长窗口</h2>
+        <p>接下来我才愿意为更长的上下文多付计算成本。还记得第一章被切开的长网页吗？它的后半篇已经参与了训练，可当答案引用开头的条件时，模型有机会把两端放在一起看吗？</p>
         <p>第一章里，4,096 篇训练文本中有 830 篇至少达到 2,048 token。切块让后半篇也能产生训练目标，但一个新窗口通常看不到已经离开窗口的前文。延长窗口值得尝试。代价可以先算一笔，单段长度为 <var>L</var> 时，第一行只能看自己，第二行能看两个位置，直到第 <var>L</var> 行。首尾相加，每对都是 <var>L</var>+1，因此总共是 <var>L</var>(<var>L</var>+1)/2 个可见位置对。单段从 2K 加到 16K，位置对约增至 64 倍。装箱里的多个独立段分别计算，真实耗时还受内核、重算和段长分布影响。</p>
         <p>于是把一次跳跃拆成三个可单独检查的阶段。每一段先验证能载入上一个终点，再用较短的步数检查数值和显存。这里从已有模型继续适应新的训练条件，和刚才完全恢复第 90 步的目的不同。</p>
 <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/4285231e6840f7475eec6f94560e85ebea918b13/scripts/stages-run-midtraining.sh#L47-L51"><code>scripts/stages-run-midtraining.sh</code> · 4285231 · 第 47–51 行</a></p>
@@ -228,13 +252,14 @@
 <span class="src-no" aria-hidden="true" data-line="144"></span>            target_delta = a - b if case["expected"] == "A" else b - a</code></pre>
         <p>第 139 行只抽取带空格的 A、B 两列，实际 ID 为 354、406。第 140 行先用完整词表算对数概率，保留候选在全部词中的原始位置。第 141 行再对两个候选单独归一化，得到限定答案只能二选一时的概率。第 142–143 行比较两个分数，平局记作未答对。第 144 行用正确分数减另一分数，正值才意味着正确候选领先。</p>
         <p>这组提示里，当键值为 A，自训模型给 A 和 B 的 logits 分别为 0.7422、0.4941。当键值改成 B，读数变为 0.7422、0.4922。两次都选 A，单题统计却已经有一半答对。把两条输入配成一对，才看得出它没有随关键字母改变判断。</p>
-<div class="table-wrap" tabindex="0" role="region" aria-label="每个长度放在 10%、50%、90% 三处，各换一次标签"><table><caption>每个长度放在 10%、50%、90% 三处，各换一次标签</caption><thead><tr><th scope="col">输入长度</th><th scope="col">自训单题</th><th scope="col">自训两题都对</th><th scope="col">发布权重单题</th><th scope="col">发布权重两题都对</th></tr></thead><tbody><tr><th scope="row">2K</th><td>3/6</td><td>0/3</td><td>4/6</td><td>1/3</td></tr><tr><th scope="row">8K</th><td>3/6</td><td>0/3</td><td>4/6</td><td>1/3</td></tr><tr><th scope="row">16K</th><td>3/6</td><td>0/3</td><td>5/6</td><td>2/3</td></tr></tbody></table></div>
-        <p>自训权重在 2K 和 8K 全选 A，16K 全选 B。它对长度有反应，九组里却没有一次随答案线索翻转。用成熟的发布权重做独立参照，有四组能两条都对，说明这套探针至少可以测到一部分线索响应。参照模型的训练历史和位置编码设置都不同，这组读数无法把差距归因给其中一个变量。</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="每个长度放在 10%、50%、90% 三处，各换一次标签"><table><caption>每个长度放在 10%、50%、90% 三处，各换一次标签</caption><thead><tr><th scope="col">输入长度</th><th scope="col">自训单题</th><th scope="col">自训两题都对</th><th scope="col">参照权重单题</th><th scope="col">参照权重两题都对</th></tr></thead><tbody><tr><th scope="row">2K</th><td>3/6</td><td>0/3</td><td>4/6</td><td>1/3</td></tr><tr><th scope="row">8K</th><td>3/6</td><td>0/3</td><td>4/6</td><td>1/3</td></tr><tr><th scope="row">16K</th><td>3/6</td><td>0/3</td><td>5/6</td><td>2/3</td></tr></tbody></table></div>
+        <p>自训权重在 2K 和 8K 全选 A，16K 全选 B。它对长度有反应，九组里却没有一次随答案线索翻转。换用训练更充分的参照模型，有四组能两条都对，说明这套探针至少可以测到一部分线索响应。参照模型的训练历史和位置编码设置都不同，这组读数无法把差距归因给其中一个变量。</p>
         <aside class="decision"><p>这次训练跑到了 16K，也交出了能恢复、能加载的权重。真正欠缺的是目标任务上的稳定选择。下一章换一种反馈，先让模型为同一问题采样多条回答，再看奖励能否区分它们。哪怕这个问题非常简单，组内全同分时也必须先查评分和采样。</p></aside>
         <p class="sources"><a href="evidence/blackwell-mid2-export-context-probe.json">真实长文前向</a> · <a href="evidence/blackwell-context-passkey.json">两组权重、36 次前向和逐题 logits</a> · <a href="11-context-stages.html#passkey">配对输入与完整探针</a></p>
       </section>
     </article>
   </main>
   <footer class="shell footer"><a href="data.html">上一章 · 数据准备</a><a href="./">报告目录</a><a href="post-training.html">下一章 · 后训练与奖励</a></footer>
+  <script src="step-inspector.js"></script>
 </body>
 </html>

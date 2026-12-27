@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>从一串重复数字追到可用的推理服务 · K2-Horizon 技术报告</title>
-  <meta name="description" content="以真实的百步检查点和发布权重为例，沿输入、缓存、解码、评分与工具回传，定位服务何时能正确交付一次模型回复。">
+  <meta name="description" content="以真实的百步检查点和参照权重为例，沿输入、缓存、解码、评分与工具回传，定位服务何时能正确交付一次模型回复。">
   <link rel="stylesheet" href="style.css">
   <style>
     .report-source::before { content:attr(data-n); display:inline-block; min-width:4ch; padding-right:1.1em; color:var(--muted); user-select:none; text-align:right; }
@@ -36,11 +36,11 @@
       <header class="article-head">
         <p class="meta">第四章 · 推理、评估与部署</p>
         <h1>从一串重复数字追到可用的推理服务</h1>
-        <p class="lead">给刚训练完的模型半句话，<samp>The capital of France is</samp>。它接了一个 <samp>the</samp>，四个 1，接下来全是空格。现在有三件事值得查清。读进来的权重对吗？模型真的在反复选择同一个 token 吗？如果服务把这串字符原样交给用户，评估器又会怎样记分？</p>
+        <p class="lead">训练器交出的检查点已经能恢复下一步更新。现在我想让它离开训练进程，独立回答一句话。这样做有个好处，连最小的一条请求出错，都可以沿着权重、输入、输出逐项往回查。</p>
       </header>
       <section id="export">
         <h2>先让一次失败可以重来</h2>
-        <p>上一章已经跑到后训练，手里同时有百步预训练、16K 中训练和改过奖励的权重。要定位第一次生成中的异常，最省事的办法是先固定一个来源最清楚的输入。百步基线保留了逐步训练读数，另有从第 90 步恢复到第 100 步的独立对照。这里选择首次完整跑完百步的那份检查点。这样，两次启动若给出不同结果，可以回到同一份原始参数，逐项排查转换与解码。</p>
+        <p>上一章已经跑到后训练，手里同时有百步预训练、16K 中训练和改过奖励的权重。第一条请求用哪一份权重？我希望一旦出现异常，就能追到它具体经历过的更新。百步基线保留了逐步训练读数，另有从第 90 步恢复到第 100 步的独立对照。这里选择首次完整跑完百步的那份检查点。这样，两次启动若给出不同结果，可以回到同一份原始参数，逐项排查转换与解码。</p>
         <p>训练器要接着更新参数，需要优化器矩、调度状态和数据游标。生成请求则需要重建模型、定位每块权重、用相同词表解释 ID。原生检查点总计 12,940,187,741 字节，其中优化器文件占 8,626,566,323 字节。按两者相除，约三分之二的体积服务于续训。于是保留原目录，单独导出一份面向推理的模型。</p>
         <figure class="diagram">
           <p class="diagram-head">从同一个百步检查点出发</p>
@@ -64,20 +64,32 @@
         <p class="sources"><a href="evidence/blackwell-training-fa4-baseline.json">原生状态与字节数</a> · <a href="evidence/blackwell-training-fa4-resume.json">独立续跑</a> · <a href="evidence/blackwell-fa4-baseline-export.json">导出目录与逐文件摘要</a> · <a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/b9adf7bfff0a12ba880024cbff430082e24cb122/scripts/blackwell-export.sh#L8-L25">转换命令与校验入口</a></p>
       </section>
       <section id="generate">
-        <h2>看见重复输出，先拆掉聊天模板这个变量</h2>
-        <p>续写半句话足以触发解码。这里暂时只给纯文本，让模型在 5 个输入 token 之后贪心选择下一个 ID，最多走 32 步。把采样随机性降到最低，还可以直接比较首次出现差异的位置。若不同权重都从同一处开始反复输出空格，就要优先检查共享的输入处理和解码器。</p>
+        <h2>先接半句话，看看生成从哪一步开始重复</h2>
+        <p>从这里开始，我每次只多加一个条件。先让模型接半句英语，再加对话模板，最后才把请求交给服务。这样哪一步开始出现重复，排查就从哪一步开始。</p>
+        <p>我还需要一个对照。如果两份权重走同一条程序都只输出空格，首先就得怀疑解码器。这里拿训练得更充分的 K2-Horizon 成品权重跑同一条输入，后文称它为参照模型。</p>
+        <p>续写半句话足以触发解码。这里暂时只给纯文本，让模型在 5 个输入 token 之后贪心选择下一个 ID，最多走 32 步。把采样随机性降到最低，还可以直接比较首次出现差异的位置。</p>
         <div class="table-wrap" tabindex="0" role="region" aria-label="相同前缀的生成差异">
           <table>
             <caption>同机 BF16 eager 直接生成，输入相同，均生成 32 个 token</caption>
             <thead><tr><th scope="col">参数来源</th><th scope="col">前六个新 ID</th><th scope="col">可见的续写</th></tr></thead>
             <tbody>
               <tr><th scope="row">自训百步</th><td><code>294 222 18 18 18 18</code></td><td><samp> the 1111</samp>，之后连续 26 个 ID 222</td></tr>
-              <tr><th scope="row">发布权重</th><td><code>294 7030 329 8304 15 200</code></td><td><samp> the capital of France.</samp>，下一行提到 Paris</td></tr>
+              <tr><th scope="row">参照权重</th><td><code>294 7030 329 8304 15 200</code></td><td><samp> the capital of France.</samp>，下一行提到 Paris</td></tr>
             </tbody>
           </table>
         </div>
-        <p>首个 ID 都是 294，第二步已经分叉。自训模型的重复直接出现在 ID 序列中，解码器只是把它还原成空格。换成发布权重后，同一套生成入口能产生连贯文字，下一步应把检查重点放在模型生成的分布，以及服务是否忠实传递了它。两份权重训练经历差异很大，这个试验只用来排除一些共同故障。</p>
-        <p>再给发布模型一个明确的对话任务，要求用一句话回答法国首都。这里输入文本经过角色模板，提示长度变成 22。模板已经附带控制标记，重复加入特殊 token 会改变实际前缀。</p>
+      <figure class="request-example">
+        <figcaption>同一条输入，两次真实续写</figcaption>
+        <div><strong>输入</strong><samp lang="en">The capital of France is</samp></div>
+        <div><strong>随机初始化，训练 100 步</strong><samp lang="en"> the 1111<span class="spaces" aria-label="26 个空格">                          </span></samp></div>
+        <div><strong>参照权重</strong><samp lang="en"> the capital of France.
+* The capital of France is Paris.
+* The capital of France is not Berlin.
+* The capital of France is not Rome.</samp></div>
+        <p class="sources">阴影标出自训输出末尾的空格。两次均为 BF16 贪心续写。<br><a href="evidence/blackwell-fa4-baseline-completion.json">百步输出</a> · <a href="evidence/blackwell-official-reference-completion.json">发布输出</a> · <a href="evidence/blackwell-training-fa4-baseline.json">训练读数</a></p>
+      </figure>
+        <p>首个 ID 都是 294，第二步已经分叉。自训模型的重复直接出现在 ID 序列中，解码器只是把它还原成空格。换成参照权重后，同一套生成入口能产生连贯文字，下一步应把检查重点放在模型生成的分布，以及服务是否忠实传递了它。两份权重训练经历差异很大，这个试验只用来排除一些共同故障。</p>
+        <p>再给参照模型一个明确的对话任务，要求用一句话回答法国首都。这里输入文本经过角色模板，提示长度变成 22。模板已经附带控制标记，重复加入特殊 token 会改变实际前缀。</p>
 <p class="sources"><a href="https://github.com/xinzhuwang-wxz/k2-horizon-lab/blob/b9adf7bfff0a12ba880024cbff430082e24cb122/scripts/replay-hf.py#L36-L38">scripts/replay-hf.py · L36–38</a></p>
 <pre tabindex="0"><code><span class="report-source" data-n="36">    inputs = tokenizer(prompt, return_tensors="pt", add_special_tokens=not args.chat)</span>
 <span class="report-source" data-n="37">    inputs.pop("token_type_ids", None)</span>
@@ -88,11 +100,12 @@
 <span class="report-source" data-n="49">    decoded = tokenizer.decode(generated, skip_special_tokens=False)</span></code></pre>
 <ol class="call-path" start="48"><li>输出序列开头仍是输入的 22 个 ID。从实际输入长度处切开，就不会把提示中的答案、角色或格式当作模型生成。</li><li>保留消息结束符和推理段分界，便于对照后续 API 在哪里停止。</li></ol>
 <p>本地对话共生成 48 个 token，最后两个 ID 为 64019 和 1。按解码文本，分别对应消息结束和文本结束。正文写出 <samp>The capital of France is Paris.</samp>。后面的服务验证会再次用到这两个位置。</p>
-        <p class="sources"><a href="evidence/blackwell-fa4-baseline-completion.json">自训生成 ID</a> · <a href="evidence/blackwell-official-reference-completion.json">发布权重续写</a> · <a href="evidence/blackwell-official-reference-chat.json">带控制符的本地对话</a></p>
+        <p class="sources"><a href="evidence/blackwell-fa4-baseline-completion.json">自训生成 ID</a> · <a href="evidence/blackwell-official-reference-completion.json">参照权重续写</a> · <a href="evidence/blackwell-official-reference-chat.json">带控制符的本地对话</a></p>
       </section>
+
       <section id="cache">
         <h2>为什么第二步只需要送回一个 token</h2>
-        <p>把 22 个输入 ID 展开成一条具体的张量路径。下图按发布配置和源码推算，假定单条请求、开启动态缓存、每步只保留末位置分数。它说明生成器怎样省下重复计算，实际运行回执只记录了输入输出 token 数。</p>
+        <p>把 22 个输入 ID 展开成一条具体的张量路径。下图按参照模型的配置和源码推算，假定单条请求、开启动态缓存、每步只保留末位置分数。它说明生成器怎样省下重复计算，实际运行回执只记录了输入输出 token 数。</p>
         <figure class="diagram">
           <div class="table-wrap" tabindex="0" role="region" aria-label="两次前向的张量变化">
             <table>
@@ -125,6 +138,7 @@
       </section>
       <section id="serve">
         <h2>同一份权重可以续写，为什么服务还起不来</h2>
+        <p>直接生成已经给了我一份可以比对的输出。下一步把模型放到一个常驻进程里，让评估器也能发同样的请求。最先拦住请求的，是配置里一个在前面一直工作正常的空值。</p>
         <p>为了让 Eval360 逐题提交请求，先把刚才验证过的模型接到 SGLang 的回环接口。第一次加载自训导出时，错误发生在服务构造注意力模块的阶段。还没有题目进入，就已经出现 <code>NoneType</code> 与整数比较的异常。此时改提示、并发或生成长度都碰不到出错的地方。</p>
 <p class="sources"><a href="https://github.com/ifm-ai/xbridges/blob/8b3874ff649e8eb7f968918b1e0afc2280cbeda4/xbridges/huggingface/k2_horizon/modeling_k2_horizon.py#L210-L210">xbridges/huggingface/k2_horizon/modeling_k2_horizon.py · L210–210</a></p>
 <pre tabindex="0"><code><span class="report-source" data-n="210">        self.rope_head_dim = self.head_dim if config.rope_head_dim is None else config.rope_head_dim</span></code></pre>
@@ -149,14 +163,15 @@
           <tr><th scope="row"><code>k2-official</code> 聊天</th><td>22 / 47</td><td>stop，匹配消息结束 ID 64019，正文回答 Paris</td></tr></tbody>
         </table></div>
         <p>本地直接生成是 48 个，服务返回了 47 个。回到原始 ID 序列，64019 正是第 47 个新 token，后面还有一个 ID 1。服务在消息边界停下，已经解释了这次长度差。这个检查比单独盯着两个长度更有效，也提醒下一步评估必须保留终止原因。</p>
-        <p class="sources"><a href="evidence/blackwell-serving-startup-trace.json">异常与启动日志</a> · <a href="evidence/blackwell-fa4-native-api-eval360.json">自训权重 HTTP 回执</a> · <a href="evidence/blackwell-official-native-api-eval360.json">发布权重 HTTP 回执</a> · <a href="13-native-serving.html#route">启动参数和本地转发</a></p>
+        <p class="sources"><a href="evidence/blackwell-serving-startup-trace.json">异常与启动日志</a> · <a href="evidence/blackwell-fa4-native-api-eval360.json">自训权重 HTTP 回执</a> · <a href="evidence/blackwell-official-native-api-eval360.json">参照权重 HTTP 回执</a> · <a href="13-native-serving.html#route">启动参数和本地转发</a></p>
       </section>
       <section id="evaluate">
         <h2>12 道题判对 10 道，为什么只有两条完整答案</h2>
-        <p>先用 12 道整数应用题把请求、评分、汇总逐项接起来。每题只生成一次，固定上限 256 token，并发 4。自训模型走纯文本续写，发布模型走对话模板。两边题目 ID 和数据文件摘要完全一致，但训练阶段和提示渲染都不同，因此把两组当作各自路径的诊断。</p>
-        <p>最值得检查的是 <code>arith-04</code>。要求回答水箱中的升数，发布模型写出 <samp>\boxed{180}</samp> 后继续讨论题意，最终收到 <code>length</code>。评分器已经能提取 180，用户却等不到正常结束的回复。要同时讲清这两件事，必须给每道题保留两个字段。</p>
+        <p>该把开篇那盒弹珠拿出来了。为了避免碰巧答对一道就过早停下，我把它和另外十一道有明确整数答案的题放到一起。除了答案，我还想知道每次回复为什么结束。</p>
+        <p>先用 12 道整数应用题把请求、评分、汇总逐项接起来。每题只生成一次，固定上限 256 token，并发 4。自训模型走纯文本续写，参照模型走对话模板。两边题目 ID 和数据文件摘要完全一致，但训练阶段和提示渲染都不同，因此把两组当作各自路径的诊断。</p>
+        <p>最值得检查的是 <code>arith-04</code>。要求回答水箱中的升数，参照模型写出 <samp>\boxed{180}</samp> 后继续讨论题意，最终收到 <code>length</code>。评分器已经能提取 180，用户却等不到正常结束的回复。要同时讲清这两件事，必须给每道题保留两个字段。</p>
         <figure class="diagram">
-          <p class="diagram-head">发布权重的十二题如何分布</p>
+          <p class="diagram-head">参照权重的十二题如何分布</p>
           <div class="table-wrap" tabindex="0"><table>
             <thead><tr><th scope="col">终止原因</th><th scope="col">评分通过</th><th scope="col">评分未通过</th><th scope="col">合计</th></tr></thead>
             <tbody><tr><th scope="row">stop</th><td>2</td><td>0</td><td>2</td></tr><tr><th scope="row">length</th><td>8</td><td>2</td><td>10</td></tr><tr><th scope="row">合计</th><td>10</td><td>2</td><td>12</td></tr></tbody>
@@ -176,7 +191,7 @@
       </section>
       <section id="aime">
         <h2>把输出预算放到 32K，哪些问题仍然存在</h2>
-        <p>短题上十次触顶，说明这组请求的输出预算会影响读数。要观察实际竞赛数学题，先给模型留出足够宽的生成空间。这里选发布权重，服务上下文调至 40,960，单次最多输出 32,768，差额 8,192 位置可容纳输入和模板。采用公开 AIME 2025 两场共 30 题，每题一次，推理档 high，温度 0.6，top_p 0.95。题集、模板和采样方式同时变化，因此这轮单独报告成绩，输出上限的因果对照留到下一章。</p>
+        <p>短题上十次触顶，说明这组请求的输出预算会影响读数。要观察实际竞赛数学题，先给模型留出足够宽的生成空间。这里选参照权重，服务上下文调至 40,960，单次最多输出 32,768，差额 8,192 位置可容纳输入和模板。采用公开 AIME 2025 两场共 30 题，每题一次，推理档 high，温度 0.6，top_p 0.95。题集、模板和采样方式同时变化，因此这轮单独报告成绩，输出上限的因果对照留到下一章。</p>
         <p>约 56 分钟后，30 个唯一 ID 都在题集、生成文件和评分文件中出现。逐题重算得到 11 / 30，和 Eval360 的 pass@1 一致。模型卡给出的 41.7% 使用其原始评估流程，本轮公开题源、提示模板和单次采样口径得到 <strong>36.7%</strong>。原评测的模板与重复次数尚未对齐。</p>
         <figure class="diagram">
           <p class="diagram-head">同一轮评估，按题目数与输出 token 数各看一次</p>
@@ -192,7 +207,8 @@
       </section>
       <section id="deploy">
         <h2>最后一关，客户端能否把工具结果送回来</h2>
-        <p>单轮聊天成功以后，还缺一条跨请求的验证。让发布模型通过 <code>lookup_book</code> 查询目录号 <code>BK-17</code>。客户端只在内存里保留一行固定记录，书名为 <samp>The Paper Bridge</samp>。固定查找结果可以把外部网络、数据变化和权限问题从这次测试中移走。</p>
+        <p>最后我想让客户端做一次真正依赖上一轮的操作。挑一个模型事先无从知道的书名，把它藏在客户端的目录里。只有调用参数和返回消息都传对，模型才有机会把书名说出来。</p>
+        <p>单轮聊天成功以后，还缺一条跨请求的验证。让参照模型通过 <code>lookup_book</code> 查询目录号 <code>BK-17</code>。客户端只在内存里保留一行固定记录，书名为 <samp>The Paper Bridge</samp>。固定查找结果可以把外部网络、数据变化和权限问题从这次测试中移走。</p>
         <figure class="diagram">
           <ol class="flow">
             <li><strong>请求工具</strong><span>服务返回函数名、结构化参数和调用 ID，结束原因是 tool_calls。流式事件也能拼出同一组参数。</span></li>
@@ -208,7 +224,7 @@
 <span class="report-source" data-n="974">            {%- set think_tag = 'ifm|think' -%}</span></code></pre>
 <ol class="call-path" start="972"><li>模板检查字段是否存在并且类型为字符串。空串满足这两个条件。</li><li>保存原值，空内容也能用于重建合法的历史消息。</li><li>指定历史推理段的标签。后面的分支在所有推理字段都缺失时显式报错。</li></ol>
 <p>第一次成功重试同时补了字段和工具名，还无法分辨是哪一个起作用。于是从失败请求分别只改一个字段。单独补工具名仍为 400，单独补回空的 <code>reasoning_content</code> 得到 200，模型输出正确书名并以 <code>stop</code> 结束。这个例子给客户端留下了一条具体的回归测试，序列化历史时必须保留模板要求的空字符串。</p>
-        <p>从开头那串 1 到这里，系统的几种失败已经能被分开定位。重复在生成 ID 中已经存在，服务启动异常来自配置解释，短题得分受截断影响，多轮工具异常来自历史消息。下一章就可以针对不同原因选变量，逐项比较完成率、吞吐、留出正确率与参数改变。</p>
+        <p>从第一次续写的那串 1 到这里，系统的几种失败已经能被分开定位。重复在生成 ID 中已经存在，服务启动异常来自配置解释，短题得分受截断影响，多轮工具异常来自历史消息。下一章就可以针对不同原因选变量，逐项比较完成率、吞吐、留出正确率与参数改变。</p>
         <p class="sources"><a href="evidence/blackwell-official-tool-call.json">真实工具请求、逐字段对照和 SSE 事件</a> · <a href="13-native-serving.html#tool-call">工具解析与模板分支</a> · <a href="evidence/blackwell-eval-archives.json">原始结果归档</a></p>
       </section>
     </article>
